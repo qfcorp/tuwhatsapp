@@ -887,3 +887,19 @@ ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS original_idioma text NOT NULL DEFA
 -- traducciones (al cliente le llegaban como saludo). Se borran (en JSON la barra puede venir como \/). Idempotente.
 UPDATE lineas SET traducciones = regexp_replace(traducciones, '<!--\\?/?notr-->', '', 'g') WHERE traducciones LIKE '%notr-->%';
 UPDATE flujos SET traducciones = regexp_replace(traducciones, '<!--\\?/?notr-->', '', 'g') WHERE traducciones LIKE '%notr-->%';
+
+-- =====================================================================
+-- (28 nov 2026) Bot de soporte Tukán (src/Soporte.php): clientes que mandan fotos y listas por este WhatsApp.
+--   soporte_cache:  memoria corta de qué números son de un cliente del Panel (para no preguntarle al Panel en cada mensaje de ventas)
+--   soporte_estado: en qué parte del menú de soporte va cada conversación (menu, foto, lista, humano, ventas)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS soporte_cache (
+    telefono      text PRIMARY KEY,
+    coincidencias text NOT NULL DEFAULT '[]',
+    hasta         timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS soporte_estado (
+    contacto_id integer PRIMARY KEY REFERENCES contactos(id) ON DELETE CASCADE,
+    estado      text NOT NULL CHECK (estado IN ('menu', 'foto', 'lista', 'humano', 'ventas')),
+    actualizado timestamptz NOT NULL DEFAULT now()
+);

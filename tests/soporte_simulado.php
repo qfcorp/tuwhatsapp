@@ -1,0 +1,55 @@
+<?php
+// Panel Tukán Central de mentira SOLO para soporte_api.php (bot de soporte). Uso: SOP_LOG=archivo SOP_SECRETO=... php -S 127.0.0.1:8092 tests/soporte_simulado.php
+// Revisa el token v2 igual que el Panel de verdad (tipo, firma, vida, huella del cuerpo) y contesta según el texto, para probar todos los caminos.
+declare(strict_types=1);
+
+$log = getenv('SOP_LOG') ?: sys_get_temp_dir() . '/tuwa_soporte.log';
+$secreto = (string) getenv('SOP_SECRETO');
+$cuerpo = (string) file_get_contents('php://input');
+header('Content-Type: application/json');
+function sale(int $c, array $d): never { http_response_code($c); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
+$unb = fn (string $s) => base64_decode(strtr($s, '-_', '+/'), true);
+$b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+
+if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/soporte_api.php' || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    sale(404, ['ok' => false, 'codigo' => 'no_encontrado']);
+}
+$token = (string) ($_SERVER['HTTP_X_TUKAN_TOKEN'] ?? '');
+[$a, $f] = array_pad(explode('.', $token, 2), 2, '');
+$p = json_decode((string) $unb($a), true);
+$bien = is_array($p) && hash_equals($b64(hash_hmac('sha256', $a, $secreto, true)), $f)
+    && ($p['v'] ?? null) === 2 && ($p['tipo'] ?? null) === 'soporte' && ($p['exp'] ?? 0) >= time() && ($p['exp'] ?? 0) - ($p['iat'] ?? 0) <= 60
+    && hash_equals($b64(hash('sha256', $cuerpo, true)), (string) ($p['bh'] ?? '')) && preg_match('/^[0-9a-f]{32}$/', (string) ($p['nonce'] ?? ''));
+if (!$bien) {
+    file_put_contents($log, json_encode(['accion' => 'TOKEN_MALO']) . "\n", FILE_APPEND | LOCK_EX);
+    sale(401, ['ok' => false, 'codigo' => 'token']);
+}
+$d = json_decode($cuerpo, true) ?: [];
+$accion = (string) ($d['accion'] ?? '');
+file_put_contents($log, json_encode(['accion' => $accion, 'numero_id' => $d['numero_id'] ?? null, 'telefono' => $d['telefono'] ?? null, 'texto' => $d['texto'] ?? null,
+    'imagen_bytes' => isset($d['imagen_base64']) ? strlen((string) base64_decode((string) $d['imagen_base64'])) : 0, 'ref' => $d['ref_externa'] ?? null], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+
+if ($accion === 'identificar') {
+    $tel = (string) ($d['telefono'] ?? '');
+    $lista = match ($tel) {
+        '593986833077' => [['numero_id' => 7, 'programa' => 'tuvocalia', 'cliente_nombre' => 'Torneo SDQ', 'nombre' => 'Danny']],
+        '593992222222' => [['numero_id' => 9, 'programa' => 'tuvocalia', 'cliente_nombre' => 'Liga X', 'nombre' => 'Rosa']],
+        default => [],
+    };
+    sale(200, ['ok' => true, 'coincidencias' => $lista]);
+}
+if ($accion === 'crear') {
+    $texto = (string) ($d['texto'] ?? '');
+    if ((int) ($d['numero_id'] ?? 0) === 9) sale(200, ['ok' => false, 'codigo' => 'no_autorizado']);
+    if (str_contains($texto, 'LIMITE')) sale(200, ['ok' => false, 'codigo' => 'limite']);
+    if (str_contains($texto, 'ADJUNTO')) sale(200, ['ok' => false, 'codigo' => 'adjunto']);
+    if (str_contains($texto, 'CAIDO')) { http_response_code(500); echo '<html>error</html>'; exit; }
+    $vistos = $log . '.vistos';
+    $ya = is_file($vistos) ? (array) json_decode((string) file_get_contents($vistos), true) : [];
+    $ref = (string) ($d['ref_externa'] ?? '');
+    $dup = $ref !== '' && isset($ya[$ref]);
+    $n = $dup ? $ya[$ref] : count($ya) + 1;
+    if ($ref !== '') { $ya[$ref] = $n; file_put_contents($vistos, json_encode($ya)); }
+    sale(200, ['ok' => true, 'solicitud' => $n, 'duplicada' => $dup, 'estado' => 'pendiente', 'tipo' => 'vocalia', 'resumen' => 'Acta recibida: ' . mb_substr($texto, 0, 40), 'avisados' => 1]);
+}
+sale(422, ['ok' => false, 'codigo' => 'datos']);

@@ -563,3 +563,12 @@ Pedido de Dimitry: «asegúrate que el chatbot tenga uno para la tienda, no hab�
 - Sin la palabra «gratis» (regla de la prueba): el panel UTC va «incluido» y el de socio «de regalo».
 - Instalar en el VPS-1: actualizar tuwhatsapp y correr `sudo php /var/www/tuwhatsapp/deploy/chatbots_tukan.php` (crea el nuevo y vuelve a poner los textos de fábrica de los otros 4).
 - Pruebas: chatbots Tukán 1042 (antes 902), suite completa TODO BIEN.
+
+## Bot de soporte Tukán (28 nov 2026)
+- Qué es: los clientes a los que Tukán les maneja un programa (vocalías, listas) mandan la foto o el texto a ESTE WhatsApp. Un número que el Panel Tukán Central tiene como autorizado (máx. 4 por cliente) entra al modo soporte; cualquier otro sigue en ventas igual que siempre.
+- Código: `src/Soporte.php` (conversación y llamadas al Panel), enganche en `Webhook::entrante` (antes del chatbot/IA/menú), operación `soporte_responder` en `TukanCentralV2` (el Panel le contesta al cliente).
+- Tablas nuevas: `soporte_cache` (memoria 5 min de qué números son de un cliente) y `soporte_estado` (menu, foto, lista, humano, ventas).
+- Se prende con `SOPORTE_ACTIVO=1` en `config/.env` (necesita TUKAN_CENTRAL_ID/SECRET). Apagado = el programa se comporta exactamente como antes.
+- Menú: 1 subir foto/vocalía, 2 actualizar lista, 3 hablar con una persona (el bot calla 4 h), 4 ventas (24 h). «menu» siempre vuelve.
+- Si el Panel no contesta, el mensaje no se pierde: pasa a una persona. Nada se aplica sin que Dimitry apruebe en Telegram (eso lo hace el Panel).
+- Pruebas: `tests/prueba_soporte.php` (70) con `tests/soporte_simulado.php` (Panel de mentira). Suite completa: todo en 0 mal.

@@ -1,0 +1,307 @@
+<?php
+declare(strict_types=1);
+
+namespace TuWhatsApp;
+
+use DateTimeImmutable;
+use PDO;
+
+/**
+ * Bot de soporte Tukán (28 nov 2026). Cuando Tukán maneja un programa POR el cliente (vocalías, listas), el cliente le escribe
+ * a este mismo WhatsApp y manda la foto o la lista. Aquí solo se RECIBE: el pedido va al Panel Tukán Central (soporte_api.php),
+ * que lo lee con IA y se lo manda a Dimitry por Telegram con botones. Nada se cambia en ningún programa sin que él apruebe.
+ *
+ *  - Un número desconocido sigue exactamente igual que siempre (ventas / atención). Solo los números que el Panel tiene
+ *    registrados como autorizados de un cliente (máximo 4 por cliente) entran al modo soporte.
+ *  - El cliente siempre puede volver a ventas (opción 4) o hablar con una persona (opción 3).
+ *  - Si algo falla (Panel caído, foto rara), el mensaje igual queda en el chat y se pasa a una persona. Nunca se pierde.
+ *  - Lo que escribe o muestra el cliente es DATO: este código nunca lo obedece ni lo mezcla con instrucciones.
+ *
+ * Se prende con SOPORTE_ACTIVO=1 en config/.env (y necesita el conector con el Panel: TUKAN_CENTRAL_ID y TUKAN_CENTRAL_SECRET).
+ */
+final class Soporte
+{
+    public const CACHE_SI = 300;          // segundos que se recuerda que un número SÍ es de un cliente
+    public const CACHE_NO = 120;          // y que NO lo es (así los mensajes de ventas no le piden nada al Panel cada vez)
+    public const MENU_SI_PASARON = 7200;  // pasadas 2 horas sin hablar, vuelve a salir el menú
+    public const HUMANO_SEGUNDOS = 14400; // «hablar con una persona»: el bot calla 4 horas
+    public const VENTAS_SEGUNDOS = 86400; // «ventas»: el flujo de ventas manda 24 horas
+    public const TEXTO_LARGO = 30;        // un texto así de largo sin haber elegido nada se toma como pedido
+    public const MAX_FOTO = 5242880;      // 5 MB: lo mismo que acepta el Panel
+    public const ESPERA_PANEL = 45;       // segundos (la IA lee la foto mientras tanto)
+
+    public static function activo(): bool
+    {
+        return trim((string) getenv('SOPORTE_ACTIVO')) === '1' && TukanCentral::config() !== null;
+    }
+
+    // ------------------------------------------------------------------
+    // Hablar con el Panel
+    // ------------------------------------------------------------------
+
+    /**
+     * Le pide algo a soporte_api.php del Panel. Siempre devuelve ['ok'=>bool, ...]; si no se pudo hablar con el Panel,
+     * ['ok'=>false,'codigo'=>'red'] (nunca lanza error). $http se usa en las pruebas: fn(string $url, string $cuerpo, string $token): ?string.
+     */
+    public static function llamar(array $cuerpoArr, int $espera = 10, ?callable $http = null): array
+    {
+        $c = TukanCentral::config();
+        $red = ['ok' => false, 'codigo' => 'red'];
+        if ($c === null) {
+            return $red;
+        }
+        $cuerpo = (string) json_encode($cuerpoArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $ahora = time();
+        $token = TukanCentral::firmar(['v' => 2, 'tipo' => 'soporte', 'inst' => $c['id'], 'email' => 'sistema@tukanec.com', 'nombre' => TukanCentral::NOMBRE,
+            'rol' => 'dueno', 'iat' => $ahora, 'exp' => $ahora + 30, 'nonce' => bin2hex(random_bytes(16)),
+            'bh' => TukanCentral::b64(hash('sha256', $cuerpo, true))], $c['secreto']);
+        $url = TukanCentral::urlCentral() . '/soporte_api.php';
+        if ($http !== null) {
+            $r = $http($url, $cuerpo, $token);
+        } else {
+            if (!function_exists('curl_init')) {
+                return $red;
+            }
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 4,
+                CURLOPT_TIMEOUT => $espera, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', 'X-Tukan-Token: ' . $token]]);
+            $r = curl_exec($ch);
+            curl_close($ch);
+            $r = $r === false ? null : (string) $r;
+        }
+        $j = $r === null ? null : json_decode($r, true);
+        return is_array($j) && array_key_exists('ok', $j) ? $j : $red;
+    }
+
+    /**
+     * ¿Este número es de un cliente con soporte? Devuelve su registro del Panel o null. Con memoria corta en la base:
+     * un mensaje de ventas no espera al Panel. Si el Panel no contesta, null (se sigue como venta) y no se guarda nada.
+     * @return ?array{numero_id:int, programa:string, cliente_nombre:string, nombre:string}
+     */
+    public static function identificar(PDO $db, string $telefono, ?callable $http = null, ?DateTimeImmutable $ahora = null): ?array
+    {
+        $ahora ??= new DateTimeImmutable();
+        $tel = preg_replace('/\D+/', '', $telefono);
+        if (strlen((string) $tel) < 8) {
+            return null;
+        }
+        $st = $db->prepare('SELECT coincidencias FROM soporte_cache WHERE telefono = ? AND hasta > ?');
+        $st->execute([$tel, $ahora->format('c')]);
+        $guardado = $st->fetchColumn();
+        if ($guardado !== false) {
+            $lista = json_decode((string) $guardado, true);
+        } else {
+            $r = self::llamar(['accion' => 'identificar', 'telefono' => $tel], 8, $http);
+            if (empty($r['ok']) || !is_array($r['coincidencias'] ?? null)) {
+                return null;
+            }
+            $lista = array_values(array_filter($r['coincidencias'], fn ($x) => is_array($x) && (int) ($x['numero_id'] ?? 0) > 0));
+            $seg = $lista ? self::CACHE_SI : self::CACHE_NO;
+            $db->prepare('INSERT INTO soporte_cache (telefono, coincidencias, hasta) VALUES (?, ?, ?)
+                          ON CONFLICT (telefono) DO UPDATE SET coincidencias = EXCLUDED.coincidencias, hasta = EXCLUDED.hasta')
+               ->execute([$tel, json_encode($lista, JSON_UNESCAPED_UNICODE), $ahora->modify("+$seg seconds")->format('c')]);
+        }
+        if (!is_array($lista) || !$lista) {
+            return null;
+        }
+        $x = $lista[0];   // si el mismo número sirve en dos clientes se usa el primero; en el Panel cada pedido dice de cuál es
+        return ['numero_id' => (int) $x['numero_id'], 'programa' => (string) ($x['programa'] ?? ''),
+                'cliente_nombre' => (string) ($x['cliente_nombre'] ?? ''), 'nombre' => (string) ($x['nombre'] ?? '')];
+    }
+
+    // ------------------------------------------------------------------
+    // La conversación
+    // ------------------------------------------------------------------
+
+    public static function menu(string $nombre): string
+    {
+        $hola = trim($nombre) !== '' ? 'Hola ' . mb_substr(trim($nombre), 0, 30) . ' 👋' : 'Hola 👋';
+        return $hola . ' Soy el asistente de soporte de Tukán. ¿Qué necesitas?' . "\n\n"
+            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n\n"
+            . 'Responde con el número, o mándame directamente la foto.';
+    }
+
+    /**
+     * Se llama cuando llega un mensaje de un cliente (antes del chatbot, la IA y el menú de ventas).
+     * Devuelve el motivo (para el registro del mensaje) si el soporte se encargó, o null si NO es de soporte y sigue el flujo de siempre.
+     * @param array{id:int, wamid:string, tipo:string} $msg el mensaje ya guardado (tipo: texto, imagen, audio...)
+     */
+    public static function alLlegar(PDO $db, array $linea, array $contacto, array $msg, string $texto, string $idBoton, DateTimeImmutable $ahora,
+                                    ?callable $http = null, ?DateTimeImmutable $reloj = null): ?string
+    {
+        if (!self::activo() || ($contacto['tipo'] ?? '') === 'personal') {
+            return null;
+        }
+        $reg = self::identificar($db, (string) $contacto['telefono'], $http, $ahora);
+        if ($reg === null) {
+            return null;
+        }
+        $estado = self::estado($db, (int) $contacto['id'], $ahora);
+        $limpio = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $texto) ?? ''));
+        $limpio = trim($limpio, " \t.!¡¿?");
+        $esTexto = $msg['tipo'] === 'texto';
+        $mens = new Mensajeria($db, $reloj);
+        $decir = function (string $t) use ($mens, $linea, $contacto): void {
+            $r = $mens->texto($linea, $contacto, $t, 'auto');
+            if (!$r['ok']) {
+                error_log('tuwhatsapp soporte: no se pudo contestar: ' . ($r['error'] ?? ''));
+            }
+        };
+        $fija = fn (string $e, int $seg = 0) => self::fijarEstado($db, (int) $contacto['id'], $e, $ahora);
+
+        // Palabras que siempre se entienden
+        if ($esTexto && in_array($limpio, ['menu', 'menú', 'soporte', 'ayuda', 'inicio'], true)) {
+            $fija('menu');
+            $decir(self::menu($reg['nombre']));
+            return 'Soporte: se mostró el menú';
+        }
+        if ($estado === 'humano') {
+            return 'Soporte: espera a una persona';   // no se le contesta solo
+        }
+        if ($estado === 'ventas') {
+            return null;                              // el flujo de ventas de siempre
+        }
+        if ($esTexto && in_array($limpio, ['cancelar', 'cancel'], true)) {
+            $fija('menu');
+            $decir('Listo, cancelado. Escribe *menu* cuando quieras.');
+            return 'Soporte: canceló';
+        }
+
+        // Una opción del menú
+        if ($esTexto && in_array($estado, ['menu', 'foto', 'lista'], true) && in_array($limpio, ['1', '2', '3', '4'], true)) {   // un pedido que sea solo un dígito no existe
+            switch ($limpio) {
+                case '1':
+                    $fija('foto');
+                    $decir("Perfecto. Mándame la foto de la vocalía (o varias, una por una). Si quieres, escribe abajo el partido y la fecha.\nPara volver, escribe *menu*.");
+                    return 'Soporte: pidió subir una foto';
+                case '2':
+                    $fija('lista');
+                    $decir("Perfecto. Pégame aquí la lista (o mándame la foto de la lista) y dime de qué es.\nPara volver, escribe *menu*.");
+                    return 'Soporte: pidió actualizar una lista';
+                case '3':
+                    return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, 'Listo, ya aviso a una persona del equipo. Te escribe por aquí en cuanto pueda.');
+                default:
+                    $fija('ventas');
+                    $decir('Listo, volvemos a ventas e información. ¿En qué te puedo ayudar? (Para soporte escribe *menu*).');
+                    return 'Soporte: volvió a ventas';
+            }
+        }
+
+        $esFoto = $msg['tipo'] === 'imagen';
+        $textoLargo = $esTexto && mb_strlen($texto) >= self::TEXTO_LARGO;
+        $esperando = in_array($estado, ['foto', 'lista'], true);
+        if ($esFoto || $textoLargo || ($esperando && $esTexto && trim($texto) !== '')) {
+            return self::pedido($db, $linea, $contacto, $reg, $msg, $texto, $ahora, $http, $decir, $fija);
+        }
+        if (!$esTexto && !$esFoto) {   // audio, video, documento, ubicación...
+            $decir("Por ahora solo puedo leer fotos y texto. Mándalo así, o escribe *3* para hablar con una persona.");
+            return 'Soporte: ese tipo de archivo no se lee';
+        }
+        // Texto corto sin haber elegido nada ("hola", "buenas"): el menú
+        $fija('menu');
+        $decir(self::menu($reg['nombre']));
+        return 'Soporte: se mostró el menú';
+    }
+
+    /** Manda el pedido (texto y/o foto) al Panel y le contesta al cliente. Nunca lanza error. */
+    private static function pedido(PDO $db, array $linea, array $contacto, array $reg, array $msg, string $texto, DateTimeImmutable $ahora,
+                                   ?callable $http, callable $decir, callable $fija): string
+    {
+        $body = ['accion' => 'crear', 'numero_id' => $reg['numero_id'], 'telefono' => (string) $contacto['telefono'],
+                 'texto' => mb_substr(trim($texto), 0, 4000), 'ref_externa' => (string) $msg['wamid']];
+        if ($msg['tipo'] === 'imagen') {
+            $st = $db->prepare('SELECT media_ruta FROM mensajes WHERE id = ?');
+            $st->execute([$msg['id']]);
+            $ruta = (string) $st->fetchColumn();
+            if ($ruta === '') {   // no se había podido bajar: se intenta otra vez
+                $st = $db->prepare('SELECT * FROM mensajes WHERE id = ?');
+                $st->execute([$msg['id']]);
+                $fila = $st->fetch();
+                $ruta = $fila ? (string) Archivos::bajarDeMensaje($db, $fila, $linea) : '';
+            }
+            $archivo = $ruta !== '' ? Archivos::ruta($ruta) : null;
+            $bytes = $archivo !== null ? (string) file_get_contents($archivo) : '';
+            if ($bytes === '') {
+                return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, 'No pude abrir esa foto. Ya aviso a una persona del equipo para que la revise.', 'Soporte: no se pudo bajar la foto');
+            }
+            if (strlen($bytes) > self::MAX_FOTO) {
+                $decir('Esa foto pesa demasiado (máximo 5 MB). Mándala de nuevo como foto normal, no como archivo.');
+                return 'Soporte: foto muy pesada';
+            }
+            $body['imagen_base64'] = base64_encode($bytes);
+        } elseif (trim($texto) === '') {
+            $decir('No recibí nada para anotar. Mándame la foto o el texto.');
+            return 'Soporte: mensaje vacío';
+        }
+        $r = self::llamar($body, self::ESPERA_PANEL, $http);
+        if (!empty($r['ok'])) {
+            $fija('menu');
+            $resumen = trim((string) preg_replace('/\s+/u', ' ', (string) ($r['resumen'] ?? '')));
+            $decir('✅ Recibido' . ($resumen !== '' ? ': ' . mb_substr($resumen, 0, 200) : '') . "\n\nLo revisamos y te confirmamos por aquí cuando esté aplicado.\n¿Otra foto? Mándala, o escribe *menu*.");
+            return 'Soporte: pedido #' . (int) ($r['solicitud'] ?? 0) . (!empty($r['duplicada']) ? ' (repetido)' : '') . ' enviado al Panel';
+        }
+        $codigo = (string) ($r['codigo'] ?? 'red');
+        if ($codigo === 'limite') {
+            $decir('Has mandado muchos pedidos en esta hora. Espera un rato y vuelve a intentarlo, o escribe *3* para hablar con una persona.');
+            return 'Soporte: llegó al límite por hora';
+        }
+        if ($codigo === 'adjunto') {
+            $decir('No pude leer esa foto. Mándala de nuevo como foto normal (JPG o PNG), o escribe *3* para hablar con una persona.');
+            return 'Soporte: foto no válida';
+        }
+        if ($codigo === 'no_autorizado') {
+            self::olvidar($db, (string) $contacto['telefono']);   // ya no está autorizado: vuelve a ventas
+            $fija('ventas');
+            return 'Soporte: el número ya no está autorizado';
+        }
+        // Panel caído u otro error: el mensaje no se pierde, queda en el chat y lo ve una persona
+        return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir,
+            'Recibimos tu mensaje, pero no pude registrarlo ahora. Una persona del equipo lo revisa y te escribe por aquí.', 'Soporte: el Panel no contestó, lo atiende una persona');
+    }
+
+    /** Pasa la conversación a una persona: el bot calla un rato y suena el aviso normal del equipo. */
+    private static function aPersona(PDO $db, array $linea, array $contacto, string $texto, DateTimeImmutable $ahora, callable $decir, string $aviso,
+                                     string $motivo = 'Soporte: pidió hablar con una persona'): string
+    {
+        self::fijarEstado($db, (int) $contacto['id'], 'humano', $ahora);
+        $db->prepare('UPDATE contactos SET silencio_hasta = ? WHERE id = ?')
+           ->execute([$ahora->modify('+' . self::HUMANO_SEGUNDOS . ' seconds')->format('c'), $contacto['id']]);
+        $decir($aviso);
+        try {
+            Reparto::alLlegar($db, $linea, Contactos::buscar($db, (int) $linea['id'], (int) $contacto['id']), $texto, $ahora);
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp soporte reparto: ' . $e->getMessage());
+        }
+        return $motivo;
+    }
+
+    // ------------------------------------------------------------------
+    // Estado de cada conversación y memoria de números
+    // ------------------------------------------------------------------
+
+    /** menu | foto | lista | humano | ventas, o null si no hay (o ya venció). */
+    public static function estado(PDO $db, int $contactoId, DateTimeImmutable $ahora): ?string
+    {
+        $st = $db->prepare('SELECT estado, actualizado FROM soporte_estado WHERE contacto_id = ?');
+        $st->execute([$contactoId]);
+        $f = $st->fetch();
+        if (!$f) {
+            return null;
+        }
+        $vida = match ($f['estado']) { 'humano' => self::HUMANO_SEGUNDOS, 'ventas' => self::VENTAS_SEGUNDOS, default => self::MENU_SI_PASARON };
+        return new DateTimeImmutable((string) $f['actualizado']) > $ahora->modify("-$vida seconds") ? (string) $f['estado'] : null;
+    }
+
+    public static function fijarEstado(PDO $db, int $contactoId, string $estado, DateTimeImmutable $ahora): void
+    {
+        $db->prepare('INSERT INTO soporte_estado (contacto_id, estado, actualizado) VALUES (?, ?, ?)
+                      ON CONFLICT (contacto_id) DO UPDATE SET estado = EXCLUDED.estado, actualizado = EXCLUDED.actualizado')
+           ->execute([$contactoId, $estado, $ahora->format('c')]);
+    }
+
+    /** Olvida lo que se sabía de un número (por ejemplo si el Panel dice que ya no está autorizado). */
+    public static function olvidar(PDO $db, string $telefono): void
+    {
+        $db->prepare('DELETE FROM soporte_cache WHERE telefono = ?')->execute([preg_replace('/\D+/', '', $telefono)]);
+    }
+}

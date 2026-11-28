@@ -14,6 +14,7 @@ PANEL_PUERTO="${PANEL_PUERTO:-8095}"
 SMTP_PUERTO="${SMTP_PUERTO:-8099}"
 TG_PUERTO="${TG_PUERTO:-8094}"
 FCM_PUERTO="${FCM_PUERTO:-8093}"
+SOP_PUERTO="${SOP_PUERTO:-8092}"
 export SIM_LOG="$(mktemp)"
 export SIM_URL="http://127.0.0.1:$SIM_PUERTO"
 export TUWA_ARCHIVOS="$(mktemp -d)"
@@ -54,7 +55,12 @@ export FCM_LOG="$PLUX_DIR/fcm.log" FCM_URL="http://127.0.0.1:$FCM_PUERTO" FCM_SI
 : > "$FCM_LOG"
 php -S "127.0.0.1:$FCM_PUERTO" tests/fcm_simulado.php > /dev/null 2>&1 &
 FCMF=$!
-trap 'kill $SIM $PLUXF $PANELF $SMTPF $TGF $FCMF ${WEB:-} 2>/dev/null; rm -rf "$TUWA_ARCHIVOS" "$PLUX_DIR"' EXIT
+# Panel Tukán Central SIMULADO solo para el bot de soporte (soporte_api.php): revisa el token como el de verdad
+export SOP_LOG="$PLUX_DIR/soporte.log" SOP_URL="http://127.0.0.1:$SOP_PUERTO" SOP_SECRETO="$(printf 'c3%.0s' $(seq 32))"
+: > "$SOP_LOG"
+php -S "127.0.0.1:$SOP_PUERTO" tests/soporte_simulado.php > /dev/null 2>&1 &
+SOPF=$!
+trap 'kill $SIM $PLUXF $PANELF $SMTPF $TGF $FCMF $SOPF ${WEB:-} 2>/dev/null; rm -rf "$TUWA_ARCHIVOS" "$PLUX_DIR"' EXIT
 sleep 0.5
 
 export TUWA_DB_HOST="$PGHOST" TUWA_DB_PORT="$PGPORT" TUWA_DB_NAME="$DB" TUWA_DB_USER="$PGUSER" TUWA_DB_PASS="${PGPASSWORD:-}"
@@ -75,6 +81,10 @@ php -d display_errors=1 -d error_reporting=-1 tests/prueba_tufactura.php || exit
 echo "######## Panel Tukán Central v2"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_central_v2.php || exit 1
+
+echo "######## Bot de soporte Tukán (Panel de mentira)"
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_soporte.php || exit 1
 
 echo "######## Súper usuario en el login (Panel Tukán de mentira)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1

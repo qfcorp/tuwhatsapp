@@ -234,6 +234,21 @@ final class Webhook
                 $this->motivo((int) $id, Llamadas::permiso($this->db, (int) $contacto['id'], (array) ($m['interactive']['call_permission_reply'] ?? [])) . ': no se contesta solo');
                 return;
             }
+            // Bot de soporte (28 nov 2026): si es un número autorizado de un cliente, el soporte se encarga (src/Soporte.php).
+            // Cualquier otro número, o si algo falla, sigue el flujo de siempre. Se prende con SOPORTE_ACTIVO=1.
+            if (Soporte::activo() && !Campanias::pideBaja($texto)) {
+                try {
+                    $tipoMsg = in_array((string) ($m['type'] ?? ''), ['interactive', 'button'], true) ? 'texto' : self::tipoDe($m);
+                    $s = Soporte::alLlegar($this->db, $linea, $contacto, ['id' => (int) $id, 'wamid' => $wamid, 'tipo' => $tipoMsg], $texto,
+                        (string) ($m['interactive']['button_reply']['id'] ?? $m['interactive']['list_reply']['id'] ?? ''), $ahora, null, $this->ahora);
+                    if ($s !== null) {
+                        $this->motivo((int) $id, $s);
+                        return;
+                    }
+                } catch (\Throwable $e) {
+                    error_log('tuwhatsapp soporte: ' . $e->getMessage());
+                }
+            }
             if (!in_array((string) ($m['type'] ?? ''), self::CON_RESPUESTA, true)) {
                 $this->motivo((int) $id, 'No es texto: contestas tú');
                 return;

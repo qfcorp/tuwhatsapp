@@ -37,9 +37,9 @@ final class TukanCentralV2
     /** Las que WhatsApp Tukán contesta. Las demás pasan por toda la validación y terminan en 403 no_permitido. */
     public const ACCIONES = ['capacidades', 'clientes', 'cliente', 'planes', 'ejecutar', 'modulos', 'ia_uso'];
     public const OPERACIONES = ['crear_demo', 'extender_prueba', 'registrar_pago', 'suspender', 'reactivar', 'cambiar_plan', 'nueva_clave_dueno',
-                                'nota_interna', 'cambiar_modulos', 'ia_tope'];
+                                'nota_interna', 'cambiar_modulos', 'ia_tope', 'soporte_responder'];
     /** Operaciones que no son sobre un cliente que ya existe. */
-    public const SIN_CLIENTE = ['crear_demo'];
+    public const SIN_CLIENTE = ['crear_demo', 'soporte_responder'];
     public const ESTADOS = ['prueba', 'activo', 'por_vencer', 'vencido', 'suspendido'];
     public const ESTADOS_DETALLE = ['demo' => 'Demo', 'demo_terminada' => 'Demo terminada', 'activa' => 'Activa', 'sin_limite' => 'Sin vencimiento',
                                     'vencida' => 'Vencida', 'suspendida' => 'Suspendida'];
@@ -720,7 +720,11 @@ final class TukanCentralV2
 
         // 2. Hacerla en una transacción (con la fila del cliente bloqueada) y guardar la respuesta sin claves
         try {
-            $this->db->beginTransaction();
+            // soporte_responder manda un WhatsApp (Mensajeria abre su propia transacción) y no toca ninguna cuenta: va sin la transacción de aquí
+            $conTransaccion = $accion !== 'soporte_responder';
+            if ($conTransaccion) {
+                $this->db->beginTransaction();
+            }
             $id = null;
             if (!in_array($accion, self::SIN_CLIENTE, true)) {
                 if ($clienteId === null) {
@@ -730,15 +734,19 @@ final class TukanCentralV2
             }
             $r = $this->operar($accion, $id, $datos);
             $id = $r['cliente_id'] ?? $id;
-            $this->anotar((int) $id, $r['registro'] . (!empty($r['sin_cambios']) ? ' (sin cambios)' : '') . ' (op ' . substr($op, 0, 8) . ')');
-            $fila = $this->fila((int) $id);
+            if ($id !== null) {   // (soporte_responder no es sobre un cliente: no hay a quién anotarle nada)
+                $this->anotar((int) $id, $r['registro'] . (!empty($r['sin_cambios']) ? ' (sin cambios)' : '') . ' (op ' . substr($op, 0, 8) . ')');
+            }
+            $fila = $id !== null ? $this->fila((int) $id) : null;
             $json = $this->sobre('ejecutar') + [
                 'operacion' => $accion, 'operacion_id' => $op, 'repetida' => false, 'sin_cambios' => (bool) ($r['sin_cambios'] ?? false),
                 'mensaje' => $r['mensaje'], 'resultado' => $r['resultado'], 'cliente' => $fila ? $this->cliente($fila) : null, 'solicitud' => null,
             ] + ($r['arriba'] ?? []);
             $this->db->prepare("UPDATE tukan_central_operaciones SET estado = 'ok', http = 200, respuesta = ?, cliente_id = ?, terminado = now() WHERE operacion_id = ?")
                      ->execute([json_encode(self::sinClaves($json), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION), (string) $id, $op]);
-            $this->db->commit();
+            if ($conTransaccion) {
+                $this->db->commit();
+            }
             return [200, $json];
         } catch (TukanCentralError $e) {
             if ($this->db->inTransaction()) {
@@ -826,6 +834,7 @@ final class TukanCentralV2
                 'nota_interna' => $this->opNota($id, $d),
                 'cambiar_modulos' => $this->opCambiarModulos($id, $d),
                 'ia_tope' => $this->opIaTope($id, $d),
+                'soporte_responder' => $this->opSoporteResponder($d),
             };
         } catch (TukanCentralError | PDOException $e) {
             throw $e;
@@ -1063,6 +1072,37 @@ final class TukanCentralV2
                 'resultado' => ['usuario' => (string) $u['correo'], 'clave' => $clave, 'mensaje_whatsapp' => $msg,
                                 'whatsapp_url' => $wa ? 'https://wa.me/' . $wa . '?text=' . rawurlencode($msg) : null],
                 'registro' => 'Nueva contraseña para ' . $u['correo']];
+    }
+
+    /**
+     * ejecutar soporte_responder (bot de soporte, 28 nov 2026): el Panel le contesta por WhatsApp a quien mandó el pedido
+     * ("Ya quedó cargada la vocalía"). Datos: {"telefono": "5939...", "texto": "..."}; "solicitud" es solo el número del pedido.
+     * Solo a personas que YA escribieron a alguna línea (no se le escribe a nadie nuevo) y dentro de las 24 horas de Meta.
+     */
+    private function opSoporteResponder(array $d): array
+    {
+        $tel = Telefono::normalizar(is_string($d['telefono'] ?? null) ? $d['telefono'] : '');
+        if ($tel === null) {
+            throw TukanCentralError::campo('datos.telefono', 'El teléfono no es válido.');
+        }
+        $texto = $d['texto'] ?? null;
+        if (!is_string($texto) || trim($texto) === '' || mb_strlen($texto) > 1000) {
+            throw TukanCentralError::campo('datos.texto', 'El mensaje debe tener entre 1 y 1000 letras.');
+        }
+        $st = $this->db->prepare('SELECT * FROM contactos WHERE telefono = ? AND ultimo_entrante IS NOT NULL ORDER BY ultimo_entrante DESC LIMIT 1');
+        $st->execute([$tel]);
+        $contacto = $st->fetch();
+        $linea = $contacto ? Lineas::buscar($this->db, (int) $contacto['linea_id']) : null;
+        if (!$contacto || !$linea) {
+            throw new TukanCentralError('invalido', 'Esa persona no le ha escrito a WhatsApp Tukán: no se le puede escribir primero.', 422);
+        }
+        $r = (new Mensajeria($this->db))->texto($linea, $contacto, trim($texto), 'auto');
+        if (!$r['ok']) {
+            throw new TukanCentralError('invalido', !empty($r['ventana'])
+                ? 'Pasaron más de 24 horas desde que esa persona escribió: WhatsApp no deja contestarle (hazlo desde el celular).'
+                : 'No se pudo enviar: ' . ($r['error'] ?? 'error desconocido'), 422);
+        }
+        return ['mensaje' => 'Mensaje enviado.', 'resultado' => ['enviado' => true], 'registro' => 'Soporte: se contestó a ' . $tel];
     }
 
     private function opNota(int $id, array $d): array
