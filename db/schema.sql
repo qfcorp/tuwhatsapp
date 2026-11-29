@@ -977,3 +977,58 @@ BEGIN
             || (SELECT string_agg(quote_literal(x), ', ') FROM unnest(valores) AS x) || '))';
     END IF;
 END $$;
+-- =====================================================================
+-- (29 nov 2026) Formularios de WhatsApp (Flows de Meta), módulo "formularios" (src/FormulariosWa.php)
+--   formularios:       los formularios de cada número (estado de Meta, preguntas del editor, Flow JSON, mapeo al contacto)
+--   formulario_envios: cada vez que se manda uno (flow_token propio, a quién, de qué paso de chatbot)
+--   flow_respuestas:   lo que contesta el cliente (nfm_reply)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS formularios (
+    id          serial PRIMARY KEY,
+    linea_id    integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    flow_id     text NOT NULL DEFAULT '',
+    nombre      text NOT NULL,
+    categoria   text NOT NULL DEFAULT 'OTHER',
+    estado      text NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador', 'publicado', 'obsoleto', 'bloqueado', 'limitado')),
+    plantilla   text NOT NULL DEFAULT '',
+    definicion  text NOT NULL DEFAULT '',
+    flow_json   text NOT NULL DEFAULT '',
+    pantalla    text NOT NULL DEFAULT '',
+    errores     text NOT NULL DEFAULT '[]',
+    mapeo       text NOT NULL DEFAULT '{}',
+    creado      timestamptz NOT NULL DEFAULT now(),
+    actualizado timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS formularios_flow ON formularios (linea_id, flow_id) WHERE flow_id <> '';
+CREATE TABLE IF NOT EXISTS formulario_envios (
+    id            bigserial PRIMARY KEY,
+    linea_id      integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    contacto_id   integer NOT NULL REFERENCES contactos(id) ON DELETE CASCADE,
+    formulario_id integer NOT NULL REFERENCES formularios(id) ON DELETE CASCADE,
+    token         text NOT NULL UNIQUE,
+    mensaje_id    bigint,
+    flujo_id      integer REFERENCES flujos(id) ON DELETE SET NULL,
+    flujo_paso    text,
+    continuar_en  timestamptz,
+    continuado    boolean NOT NULL DEFAULT false,
+    respondido_en timestamptz,
+    respuestas    integer NOT NULL DEFAULT 0,
+    creado        timestamptz NOT NULL DEFAULT now(),
+    expira        timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS formulario_envios_pend ON formulario_envios (continuar_en) WHERE NOT continuado AND respondido_en IS NULL AND flujo_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS flow_respuestas (
+    id            bigserial PRIMARY KEY,
+    empresa_id    integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    linea_id      integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    contacto_id   integer NOT NULL REFERENCES contactos(id) ON DELETE CASCADE,
+    formulario_id integer REFERENCES formularios(id) ON DELETE SET NULL,
+    flow_id       text NOT NULL DEFAULT '',
+    token         text NOT NULL DEFAULT '',
+    respuestas    jsonb NOT NULL DEFAULT '{}',
+    mensaje_id    bigint,
+    verificado    boolean NOT NULL DEFAULT false,
+    creado        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS flow_respuestas_form ON flow_respuestas (linea_id, formulario_id, id DESC);
+CREATE INDEX IF NOT EXISTS flow_respuestas_contacto ON flow_respuestas (contacto_id);

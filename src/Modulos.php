@@ -54,6 +54,7 @@ final class Modulos
         'Tienda en línea: Shopify y WooCommerce', 'Enlaces, QR y botón para la web', 'Integraciones (Excel, Make, Zapier, n8n)',
         'App en el celular con avisos',
         'Diagnóstico de entregas: mensajes fallidos explicados, reintento y salud del número',   // clave `diagnostico` (29 nov 2026): viene siempre
+        'Formularios de WhatsApp (Flows): crear, enviar y recibir respuestas',
     ];
 
     /**

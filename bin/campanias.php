@@ -42,3 +42,9 @@ if ($tg['mensajes'] + $tg['fallidos'] > 0) {
 
 // (14 nov 2026) Avisos nativos de la app, una vez al día: registros por IP viejos y celulares nunca vinculados de más de 7 días
 \TuWhatsApp\Fcm::limpiar(db());
+
+// (29 nov 2026) Chatbots que esperaban un formulario de WhatsApp y no lo contestaron a tiempo: siguen con el paso que viene (src/FormulariosWa.php)
+$fw = \TuWhatsApp\FormulariosWa::procesarVencidos(db());
+if ($fw > 0) {
+    echo date('Y-m-d H:i') . " chatbots que siguieron sin formulario: $fw\n";
+}

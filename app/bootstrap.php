@@ -551,6 +551,7 @@ function menu_mas_grupos(): array
         ],
         'Automático' => [
             ['reglas', 'Respuestas automáticas', 'Menú con botones, horario y palabras clave.', true],
+            ['formularios', 'Formularios', 'Formularios dentro del chat de WhatsApp: contacto, citas y encuestas. Guarda las respuestas en el contacto.', true],
             ['flujos', 'Chatbots', 'Conversaciones por pasos con botones y preguntas, sin programar.', true],
             ['ia', 'Agente con IA', 'Contesta solo las 24 horas con lo que sabe tu negocio y tu catálogo.', true],
             ['asistente', 'Pregúntale a la IA', 'Pide en palabras: quién está listo para comprar, arma una campaña, cómo te fue. Resumen cada mañana.', false],
@@ -581,7 +582,7 @@ function icono_menu(string $ruta): string
     return [
         'inicio' => '📊', 'bandeja' => '💬', 'pendientes' => '📲', 'pedidos' => '🛒', 'contactos' => '👥', 'embudo' => '🎯', 'mas' => '☰',
         'catalogo' => '📦', 'cobros' => '💳', 'tufactura' => '🧾', 'campanias' => '📣', 'seguimientos' => '⏰', 'enlaces' => '🔗', 'tienda' => '🛍️',
-        'reglas' => '🤖', 'flujos' => '🧩', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
+        'reglas' => '🤖', 'flujos' => '🧩', 'formularios' => '📋', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
         'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
         'clientes' => '🏢',
     ][$ruta] ?? '•';

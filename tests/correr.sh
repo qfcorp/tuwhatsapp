@@ -101,6 +101,9 @@ php -d display_errors=1 -d error_reporting=-1 tests/prueba_api_v2.php || exit 1
 echo "######## Servidor MCP (módulo B)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_mcp.php || exit 1
+echo "######## Formularios de WhatsApp (Flows, Meta simulado)"
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_formularios.php || exit 1
 
 echo "######## Pantallas"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1

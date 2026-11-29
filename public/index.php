@@ -17,6 +17,7 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones', 'claves_api',
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico'];
+array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -34,6 +35,7 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
               'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api'];
+array_push($soloAdmin, 'formularios', 'formulario');
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -286,6 +288,10 @@ if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat
     }
     aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
     redirigir('linea');
+}
+if ($linea === null && in_array($ruta, ['formularios', 'formulario'], true)) {
+    aviso(es_admin() ? 'Primero conecta tu número de WhatsApp de Meta.' : 'El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
+    redirigir(es_admin() ? 'linea' : 'cuenta');
 }
 $lid = $linea ? (int) $linea['id'] : 0;
 
@@ -598,6 +604,17 @@ try {
                     $_SESSION['borrador'][$cid] = (string) ($_POST['texto'] ?? '');
                     aviso($r['error'], 'error');
                 }
+            } elseif ($accion === 'enviar_formulario') {
+                $ff = \TuWhatsApp\FormulariosWa::buscar(db(), $lid, (int) ($_POST['formulario_id'] ?? 0));
+                if (!$ff) {
+                    throw new RuntimeException('Elige un formulario.');
+                }
+                $r = \TuWhatsApp\FormulariosWa::enviar(db(), $linea, $c, $ff, (string) ($_POST['texto_formulario'] ?? ''), (string) ($_POST['boton_formulario'] ?? ''), 'panel', (int) usuario()['id']);
+                if ($r['ok']) {
+                    Contactos::tomarSiLibre(db(), $cid, (int) usuario()['id']);
+                    Contactos::callar(db(), $linea, $cid);
+                }
+                aviso_envio($r, 'Formulario enviado');
             } elseif ($accion === 'pendiente') {
                 Pendientes::agregar(db(), $lid, (string) $c['telefono'], Contactos::nombre($c), (string) ($_POST['texto'] ?? ''), 'chat');
                 aviso('Agregado a Pendientes.');
@@ -1541,6 +1558,10 @@ try {
             }
         }
         vista('flujo', $f['nombre'], ['linea' => $linea, 'f' => $f, 'pasos' => \TuWhatsApp\Flujos::pasos($f), 'campos' => $camposF, 'prueba' => $prueba, 'entradas' => $entradas]);
+
+    case 'formularios':
+    case 'formulario':
+        require RAIZ . '/app/rutas_formularios.php';
 
     case 'equipo':
         $emp = empresa_actual();
