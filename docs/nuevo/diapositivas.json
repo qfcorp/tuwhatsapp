@@ -1,6 +1,78 @@
 {
-  "_ayuda": "Una entrada por modulo nuevo (puntos: 3 o 4 cortos). 'comparacion' puede ser true, false, o {\"filas\":[{\"funcion\":\"...\",\"nosotros\":\"Sí\",\"kapso\":\"Sí/No/texto\"}]} para llenar la columna Kapso.",
-  "modulos": [],
-  "comparacion": true,
-  "_ejemplo_modulo": {"id": "diagnostico", "etiqueta": "Diagnóstico de entregas", "titulo": "Sepa por qué un mensaje no llegó", "puntos": ["Mensajes fallidos con el error explicado", "Ruta de cada mensaje", "Reintentar con un toque"]}
+ "_ayuda": "Una entrada por modulo nuevo (puntos: 3 o 4 cortos). 'comparacion' puede ser true, false, o {\"filas\":[{\"funcion\":\"...\",\"nosotros\":\"Sí\",\"kapso\":\"Sí/No/texto\"}]} para llenar la columna Kapso.",
+ "modulos": [],
+ "comparacion": {
+  "filas": [
+   {
+    "funcion": "Formularios de WhatsApp (Flows)",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "API y MCP para Claude",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Diagnóstico de entregas",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Avisos a otros sistemas (webhooks)",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Transcripción de audios",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Chatbots con web e IA",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Llamadas de WhatsApp",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Modo de pruebas (sandbox)",
+    "nosotros": "Sí",
+    "kapso": "Sí"
+   },
+   {
+    "funcion": "Cobro con tarjeta en Ecuador (Plux)",
+    "nosotros": "Sí",
+    "kapso": "No"
+   },
+   {
+    "funcion": "Cotización PDF con RUC e IVA",
+    "nosotros": "Sí",
+    "kapso": "No"
+   },
+   {
+    "funcion": "Apps en Play Store y App Store",
+    "nosotros": "Sí",
+    "kapso": "No"
+   },
+   {
+    "funcion": "Programa completo, plan único $20",
+    "nosotros": "Sí",
+    "kapso": "No: $25 y se arma a mano"
+   }
+  ]
+ },
+ "_ejemplo_modulo": {
+  "id": "diagnostico",
+  "etiqueta": "Diagnóstico de entregas",
+  "titulo": "Sepa por qué un mensaje no llegó",
+  "puntos": [
+   "Mensajes fallidos con el error explicado",
+   "Ruta de cada mensaje",
+   "Reintentar con un toque"
+  ]
+ }
 }
