@@ -549,9 +549,9 @@ final class ChatbotsTukan
              'texto' => "✨ ¡Perfecto! Cuéntanos qué tienes en mente y lo diseñamos."],
             ['id' => 'p3', 'tipo' => 'pregunta', 'guardar' => 'notas', 'siguiente' => 'p4',
              'texto' => "Cuéntanos en un solo mensaje: deporte o evento, nombre del equipo, liga o empresa, colores y si tienes logo, y para qué fecha lo necesitas.\n\nSi tienes referencias (fotos o videos de títulos que te gusten), envíalas después de este mensaje."],
-            // PRECIO A CONFIRMAR CON DIMITRY («desde USD 150 + IVA»)
+            // Sin precio fijo: cada diseño a medida se cotiza según el proyecto (Dimitry, 29 nov 2026)
             ['id' => 'p4', 'tipo' => 'persona',
-             'texto' => "¡Gracias! 🙌 Una persona del equipo revisa tu pedido y te manda la cotización. El diseño a medida empieza desde *USD 150 + IVA* según lo que necesites; se cotiza antes de empezar."],
+             'texto' => "¡Gracias! 🙌 Una persona del equipo revisa tu pedido y te manda la cotización. Cada diseño a medida se *cotiza de acuerdo a tu proyecto*, antes de empezar."],
         ];
         $tr = [
             'en' => ['palabras' => 'custom vmix graphics, custom graphics, custom titles, exclusive graphics, exclusive titles, bespoke graphics, made to order graphics', 'pasos' => [
@@ -563,7 +563,7 @@ final class ChatbotsTukan
                 'p7' => ['texto' => "🎬 *Event or company*: opener, wipes, tickers, countdowns and spaces for sponsors."],
                 'p8' => ['texto' => "✨ Great! Tell us what you have in mind and we will design it."],
                 'p3' => ['texto' => "Tell us in one message: sport or event, name of the team, league or company, colors and whether you have a logo, and the date you need it by.\n\nIf you have references (photos or videos of titles you like), send them after this message."],
-                'p4' => ['texto' => "Thank you! 🙌 Someone from our team will review your request and send you a quote. Custom design starts at *USD 150 + VAT* depending on what you need; it is quoted before we start."],
+                'p4' => ['texto' => "Thank you! 🙌 Someone from our team will review your request and send you a quote. Each custom design is *quoted according to your project*, before we start."],
             ]],
             'pt' => ['palabras' => 'graficos vmix personalizados, graficos personalizados, titulos personalizados, graficos exclusivos, titulos exclusivos, sob medida', 'pasos' => [
                 'p1' => ['texto' => "Olá! 👋 Obrigado por pedir *títulos vMix sob medida* 🎨. Nós os criamos exclusivos para você (suas cores, sua marca, seu esporte ou evento) e entregamos prontos para o vMix com o painel UTC.\n\nQue tipo de título você precisa?",
@@ -574,7 +574,7 @@ final class ChatbotsTukan
                 'p7' => ['texto' => "🎬 *Evento ou empresa*: abertura, vinhetas, faixas, contagens regressivas e espaços para patrocinadores."],
                 'p8' => ['texto' => "✨ Perfeito! Conte o que você tem em mente e nós criamos."],
                 'p3' => ['texto' => "Conte em uma só mensagem: esporte ou evento, nome do time, liga ou empresa, cores e se tem logo, e para quando precisa.\n\nSe tiver referências (fotos ou vídeos de títulos que você gosta), envie depois desta mensagem."],
-                'p4' => ['texto' => "Obrigado! 🙌 Uma pessoa da equipe revisa o seu pedido e envia o orçamento. O design sob medida começa em *US\$ 150 + impostos* conforme o que você precisar; o orçamento é feito antes de começar."],
+                'p4' => ['texto' => "Obrigado! 🙌 Uma pessoa da equipe revisa o seu pedido e envia o orçamento. Cada design sob medida é *orçado de acordo com o seu projeto*, antes de começar."],
             ]],
             'fr' => ['palabras' => 'habillage vmix sur mesure, habillage sur mesure, titres sur mesure, habillage personnalise, titres personnalises, habillage exclusif, sur mesure', 'pasos' => [
                 'p1' => ['texto' => "Bonjour ! 👋 Merci de demander des *titres vMix sur mesure* 🎨. Nous les créons en exclusivité pour vous (vos couleurs, votre marque, votre sport ou événement) et les livrons prêts pour vMix avec leur panneau UTC.\n\nDe quel type de titre avez-vous besoin ?",
@@ -585,7 +585,7 @@ final class ChatbotsTukan
                 'p7' => ['texto' => "🎬 *Événement ou entreprise* : ouverture, volets, bandeaux, comptes à rebours et espaces pour les sponsors."],
                 'p8' => ['texto' => "✨ Parfait ! Dites-nous ce que vous avez en tête et nous le concevons."],
                 'p3' => ['texto' => "Indiquez-nous en un seul message : sport ou événement, nom de l'équipe, de la ligue ou de l'entreprise, couleurs et si vous avez un logo, et pour quelle date vous en avez besoin.\n\nSi vous avez des références (photos ou vidéos de titres qui vous plaisent), envoyez-les après ce message."],
-                'p4' => ['texto' => "Merci ! 🙌 Un membre de l'équipe examine votre demande et vous envoie un devis. La création sur mesure commence à *150 \$ + TVA* selon vos besoins ; le devis est fait avant de commencer."],
+                'p4' => ['texto' => "Merci ! 🙌 Un membre de l'équipe examine votre demande et vous envoie un devis. Chaque création sur mesure est *chiffrée selon votre projet*, avant de commencer."],
             ]],
             'it' => ['palabras' => 'grafiche vmix su misura, grafiche su misura, titoli su misura, grafiche personalizzate, titoli personalizzati, grafiche esclusive, su misura', 'pasos' => [
                 'p1' => ['texto' => "Ciao! 👋 Grazie per aver chiesto *titoli vMix su misura* 🎨. Li progettiamo in esclusiva per te (i tuoi colori, il tuo marchio, il tuo sport o evento) e te li consegniamo pronti per vMix con il loro pannello UTC.\n\nChe tipo di titolo ti serve?",
@@ -596,7 +596,7 @@ final class ChatbotsTukan
                 'p7' => ['texto' => "🎬 *Evento o azienda*: apertura, tendine, barre, conti alla rovescia e spazi per gli sponsor."],
                 'p8' => ['texto' => "✨ Perfetto! Raccontaci cosa hai in mente e lo progettiamo."],
                 'p3' => ['texto' => "Scrivici in un solo messaggio: sport o evento, nome della squadra, lega o azienda, colori e se hai un logo, e per quando ti serve.\n\nSe hai riferimenti (foto o video di titoli che ti piacciono), inviali dopo questo messaggio."],
-                'p4' => ['texto' => "Grazie! 🙌 Una persona del team esamina la tua richiesta e ti invia il preventivo. Il design su misura parte da *150 \$ + IVA* in base a ciò che ti serve; il preventivo si fa prima di iniziare."],
+                'p4' => ['texto' => "Grazie! 🙌 Una persona del team esamina la tua richiesta e ti invia il preventivo. Ogni design su misura viene *preventivato in base al tuo progetto*, prima di iniziare."],
             ]],
         ];
         $D[] = ['nombre' => 'Títulos vMix a medida', 'palabras' => 'titulos vmix a medida, titulos a medida, titulo a medida, graficos a medida, graficos vmix a medida, titulos exclusivos, titulo exclusivo, graficos exclusivos, titulos personalizados, graficos personalizados, diseno a medida, quiero titulos a medida', 'pasos' => $pasos, 'tr' => $tr];
