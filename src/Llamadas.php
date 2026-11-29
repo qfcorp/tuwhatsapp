@@ -156,6 +156,7 @@ final class Llamadas
         if ($nuevaId === false || $contacto === null) {
             return;
         }
+        Eventos::emitir($db, $linea, 'llamada', ['llamada_id' => (int) $nuevaId]);   // avisos a otros sistemas (módulo E)
         if (self::modoFuera($linea) === 'mensaje' && self::fueraDeHorario($linea, $ahora)) {
             self::cerrado($db, $linea, $contacto, (int) $nuevaId, (string) $c['id'], $ahora);
             return;

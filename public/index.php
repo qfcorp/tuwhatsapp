@@ -14,7 +14,7 @@ use TuWhatsApp\Registro;
 
 $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendientes', 'contactos', 'reglas', 'gasto', 'lineas', 'linea', 'plantilla', 'cambiar_linea', 'nuevos', 'conectar_qr', 'plantillas',
           'cuenta', 'bloqueada', 'clientes', 'cliente', 'ver_cuenta', 'volver_tukan', 'campanias', 'respuestas', 'aceptar', 'mas', 'archivo',
-          'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones', 'claves_api',
+          'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones', 'claves_api', 'conexiones',
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico'];
 array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
@@ -34,7 +34,7 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 // Permisos: lo de Tukán solo para su personal; la configuración solo para administradores de la cuenta
 $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
-              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api'];
+              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones'];
 array_push($soloAdmin, 'formularios', 'formulario');
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
@@ -70,7 +70,7 @@ if (usuario()) {
     // Cuenta de muestra del revisor de Google (deploy/demo_google.php): se puede mirar todo, pero no conectar números, cambiar la
     // contraseña o el equipo, ni poner claves de cobro o avisos a otros sistemas. Los envíos a Meta los frena src/Meta.php.
     if ($post && !es_super() && cuenta_muestra($empresaHoy)
-        && in_array($ruta, ['conectar_qr', 'linea', 'lineas', 'cuenta', 'integraciones', 'claves_api', 'tienda', 'cobros', 'tufactura'], true)) {
+        && in_array($ruta, ['conectar_qr', 'linea', 'lineas', 'cuenta', 'integraciones', 'claves_api', 'conexiones', 'tienda', 'cobros', 'tufactura'], true)) {
         if ($ruta === 'conectar_qr') {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => false, 'error' => 'Cuenta de demostración: aquí no se conectan números.'], JSON_UNESCAPED_UNICODE);
@@ -1317,6 +1317,47 @@ try {
             $linea = Lineas::buscar(db(), $lid);
         }
         vista('integraciones', 'Integraciones', ['linea' => $linea, 'secreto' => $secreto]);
+
+    case 'conexiones':   // (29 nov 2026) Módulo E: avisos a otros sistemas (webhooks salientes), solo administradores
+        $empId = (int) (empresa_actual()['id'] ?? 0);
+        $secretoNuevo = null;
+        $secretoDe = 0;
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            $did = (int) ($_POST['id'] ?? 0);
+            try {
+                if ($accion === 'crear') {
+                    $r = \TuWhatsApp\Eventos::crear(db(), $empId, (string) ($_POST['nombre'] ?? ''), (string) ($_POST['url'] ?? ''), (array) ($_POST['eventos'] ?? []));
+                    $secretoNuevo = $r['secreto'];
+                    $secretoDe = $r['id'];
+                    aviso('Destino creado. Copia la clave secreta: no se vuelve a mostrar.');
+                } elseif ($accion === 'guardar') {
+                    \TuWhatsApp\Eventos::editar(db(), $empId, $did, (string) ($_POST['nombre'] ?? ''), (string) ($_POST['url'] ?? ''), (array) ($_POST['eventos'] ?? []));
+                    aviso('Cambios guardados.');
+                } elseif ($accion === 'activar' || $accion === 'pausar') {
+                    \TuWhatsApp\Eventos::activar(db(), $empId, $did, $accion === 'activar');
+                    aviso($accion === 'activar' ? 'Destino activado.' : 'Destino en pausa.');
+                } elseif ($accion === 'borrar') {
+                    \TuWhatsApp\Eventos::borrar(db(), $empId, $did);
+                    aviso('Destino borrado.');
+                } elseif ($accion === 'secreto') {
+                    $secretoNuevo = \TuWhatsApp\Eventos::secretoNuevo(db(), $empId, $did);
+                    $secretoDe = $did;
+                    aviso('Clave secreta nueva. Cópiala: no se vuelve a mostrar.');
+                } elseif ($accion === 'prueba') {
+                    $r = \TuWhatsApp\Eventos::prueba(db(), $empId, $did);
+                    aviso($r['ok'] ? 'Aviso de prueba enviado: el otro sistema respondió bien (' . $r['http'] . ').' : 'La prueba falló: ' . $r['error'], $r['ok'] ? 'ok' : 'error');
+                } elseif ($accion === 'reenviar') {
+                    aviso(\TuWhatsApp\Eventos::reenviar(db(), $empId, (int) ($_POST['entrega'] ?? 0)) ? 'Se volverá a enviar en un minuto.' : 'No se encontró ese aviso.');
+                }
+            } catch (\RuntimeException $ex) {
+                aviso($ex->getMessage(), 'error');
+            }
+            if ($secretoNuevo === null) {
+                redirigir('conexiones');
+            }
+        }
+        vista('conexiones', 'Conexiones salientes', ['destinos' => \TuWhatsApp\Eventos::destinos(db(), $empId), 'empId' => $empId, 'secreto' => $secretoNuevo, 'secretoDe' => $secretoDe]);
 
     case 'catalogo':
         if ($post) {

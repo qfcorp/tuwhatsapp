@@ -569,6 +569,7 @@ function menu_mas_grupos(): array
             ['integraciones', 'Integraciones', 'Excel y avisos a otros programas (Make, Zapier, n8n).', true],
             ['diagnostico', 'Diagnóstico', 'Mensajes que no llegaron, por qué, y si tu número está sano. Reintenta con un toque.', true],
             ['claves_api', 'Claves de API', 'Para que Claude u otros programas lean y escriban tu WhatsApp (API y MCP).', true],
+            ['conexiones', 'Conexiones salientes', 'Avisa a Make, Zapier, n8n o a tu sistema cuando pasa algo (mensajes, pedidos, llamadas).', true],
             ['gasto', 'Gasto en Meta', 'Cuánto llevas gastado este mes y el tope.', false],
             ['lineas', 'Números conectados', 'Tus números de WhatsApp y cómo conectarlos.', true],
             ['cuenta', 'Mi cuenta', 'Contraseña, equipo y token de la API.', false],
@@ -583,7 +584,7 @@ function icono_menu(string $ruta): string
         'inicio' => '📊', 'bandeja' => '💬', 'pendientes' => '📲', 'pedidos' => '🛒', 'contactos' => '👥', 'embudo' => '🎯', 'mas' => '☰',
         'catalogo' => '📦', 'cobros' => '💳', 'tufactura' => '🧾', 'campanias' => '📣', 'seguimientos' => '⏰', 'enlaces' => '🔗', 'tienda' => '🛍️',
         'reglas' => '🤖', 'flujos' => '🧩', 'formularios' => '📋', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
-        'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
+        'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'conexiones' => '📡', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
         'clientes' => '🏢',
     ][$ruta] ?? '•';
 }

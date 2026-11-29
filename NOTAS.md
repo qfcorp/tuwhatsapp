@@ -620,3 +620,22 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - CSAT: promedio en Reportes (`FormulariosWa::csat`), solo de formularios de la plantilla "csat".
 - Pruebas: `tests/prueba_formularios.php` (Meta simulado: `/flows`, `/assets`, `/publish`, `/deprecate`, `/simular/nfm_reply` en `tests/meta_simulado.php`), enganchada en `tests/correr.sh`.
 - Pendiente a verificar con Meta real: versión vigente del Flow JSON y límites de etiquetas; categorías; si el panel/WABA tiene permiso `whatsapp_business_management`.
+## Avisos a otros sistemas / webhooks salientes (Módulo E, 29 nov 2026)
+Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido en el plan todo incluido; no es un extra de `Modulos::LISTA`).
+- Pantalla: Más → Conexiones salientes (solo administradores, ruta `conexiones`, vista `app/vistas/conexiones.php`): crear destinos (nombre, URL https,
+  secreto generado que se muestra UNA vez, avisos elegidos), activar/pausar, clave nueva, borrar, «Enviar prueba» y las últimas entregas con «Reenviar». Hasta 10 destinos por empresa.
+- Código: `src/Eventos.php`. Los enganches llaman UNA vez a `Eventos::emitir($db, $linea, $evento, ['mensaje_id'|'pedido_id'|'llamada_id'|'contacto_id' => …])`,
+  que solo guarda en la cola (`eventos_entregas`) y nunca lanza error ni habla con internet: `Webhook::entrante` (mensaje_recibido, contacto_nuevo = primer mensaje),
+  `Webhook::estado` (estado_mensaje: entregado, leído, fallido), `Mensajeria::enviar` (mensaje_enviado), `Llamadas::entrante` (llamada), `Pedidos::cambiarEstado` (pedido_pagado).
+  `formulario_respondido` ya existe como aviso: el módulo C (WhatsApp Flows) debe llamar `Eventos::emitir($db, $linea, 'formulario_respondido', ['respuestas' => …])`.
+- Entrega: `bin/entregar_eventos.php` (y `bin/campanias.php`, que ya corre cada minuto, también la llama; con ese cron basta). Un candado de PostgreSQL evita dos trabajadores a la vez.
+  POST JSON con `X-Tukan-Event`, `X-Tukan-Delivery` (uuid) y `X-Tukan-Signature: t=<marca>,v1=<HMAC-SHA256("marca.cuerpo")>`; 8 s de tope; 5 intentos con espera de 1, 5, 30 y 120 min;
+  a los 20 fallos seguidos el destino se pausa y se avisa a los administradores por Telegram (`Telegram::avisoTexto`) y Push/FCM. Entregas de más de 30 días se borran.
+- Seguridad (SSRF): solo https; se resuelve el DNS (A y AAAA) y TODAS las IP deben ser públicas (se bloquea privadas, loopback, link-local, metadata, CGNAT, multicast, IPv4 dentro de IPv6, 6to4…);
+  se conecta a la IP revisada (`CURLOPT_RESOLVE`), sin seguir redirecciones, respuesta cortada a 4 KB; la revisión se repite en CADA intento y en «Enviar prueba».
+  El secreto se guarda cifrado con `Cifrado`; el cuerpo nunca lleva tokens (se descartan campos con nombres tipo token/secret/clave/password); cuerpo máx. 64 KB; cola máx. 5000 pendientes por destino.
+  Cada consulta lleva `empresa_id`/`linea_id`: una empresa no ve, reenvía ni recibe nada de otra.
+- Solo para pruebas: `TUWA_EVENTOS_PERMITIR_LOCAL=1` permite `http://127.0.0.1` (NUNCA ponerlo en config/.env de producción).
+- Tablas nuevas: `eventos_destinos`, `eventos_entregas` (schema.sql corre dos veces sin error).
+- Pruebas: `tests/prueba_eventos.php` (90) con el receptor falso `tests/eventos_receptor_falso.php` (puerto EV_PUERTO, 8091 por omisión) y pantallas en `tests/prueba_web.sh`. Manual: `docs/nuevo/webhooks_salientes.md`.
+- Pendiente: los textos de la pantalla están en español (los diccionarios en/pt/fr/it caen a español); no hay todavía reintento por «Reenviar todos los fallidos».

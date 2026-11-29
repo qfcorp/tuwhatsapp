@@ -48,3 +48,16 @@ $fw = \TuWhatsApp\FormulariosWa::procesarVencidos(db());
 if ($fw > 0) {
     echo date('Y-m-d H:i') . " chatbots que siguieron sin formulario: $fw\n";
 }
+
+// (29 nov 2026) Avisos a otros sistemas (webhooks salientes, src/Eventos.php): entrega y reintentos. Nunca frena lo anterior.
+try {
+    $ev = \TuWhatsApp\Eventos::procesar(db());
+    if (array_sum($ev) > 0) {
+        echo date('Y-m-d H:i') . " avisos a otros sistemas: entregados {$ev['ok']}, a reintentar {$ev['reintentos']}, fallidos {$ev['fallidos']}\n";
+    }
+    if (date('i') === '07') {
+        \TuWhatsApp\Eventos::limpiar(db());
+    }
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp eventos cron: ' . $e->getMessage());
+}

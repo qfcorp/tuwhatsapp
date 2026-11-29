@@ -239,6 +239,14 @@ final class Webhook
             'id' => (int) $id, 'wamid' => $wamid, 'tipo' => self::tipoDe($m), 'texto' => mb_substr($texto, 0, 4096), 'creado' => $cuando->format('c'),
             'archivo' => $mediaId !== null ? ['mime' => $mediaMime, 'nombre' => $mediaNombre] : null,
         ]);
+        Eventos::emitir($this->db, $linea, 'mensaje_recibido', ['mensaje_id' => (int) $id]);   // avisos a otros sistemas (módulo E): solo guarda en la cola
+        try {   // contacto nuevo: es su primer mensaje
+            if ((int) $this->db->query('SELECT count(*) FROM mensajes WHERE contacto_id = ' . (int) $contacto['id'])->fetchColumn() === 1) {
+                Eventos::emitir($this->db, $linea, 'contacto_nuevo', ['contacto_id' => (int) $contacto['id']]);
+            }
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp eventos: ' . $e->getMessage());
+        }
         try {   // reparto automático y aviso al celular de quien atiende (si falla, el mensaje igual queda guardado)
             Reparto::alLlegar($this->db, $linea, $contacto, $texto, $ahora);
             $contacto = Contactos::buscar($this->db, (int) $linea['id'], (int) $contacto['id']);
@@ -451,6 +459,19 @@ final class Webhook
         return null;
     }
 
+    /** Aviso a otros sistemas (módulo E) de un cambio de estado. Nunca rompe el webhook. */
+    private function eventoEstado(int $lineaId, int $mensajeId, string $estado, string $error = ''): void
+    {
+        try {
+            $linea = Lineas::buscar($this->db, $lineaId);
+            if ($linea) {
+                Eventos::emitir($this->db, $linea, 'estado_mensaje', ['mensaje_id' => $mensajeId, 'estado' => $estado, 'error' => $error]);
+            }
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp eventos: ' . $e->getMessage());
+        }
+    }
+
     private function estado(array $s): void
     {
         $wamid = (string) ($s['id'] ?? '');
@@ -471,6 +492,7 @@ final class Webhook
             $this->db->prepare("UPDATE mensajes SET estado = 'fallido', costo = 0, error = ?, error_codigo = NULLIF(?, 0), fallido_en = ? WHERE id = ?")
                ->execute([Meta::explicar($err), Meta::claveError($err), $cuando->format('c'), $msg['id']]);
             Diagnostico::revisarPico($this->db, (int) $msg['linea_id'], $ahora);
+            $this->eventoEstado((int) $msg['linea_id'], (int) $msg['id'], 'fallido', Meta::explicar($err));
             return;
         }
         // Ruta del mensaje: la hora de cada paso (aunque Meta los avise en otro orden)
@@ -479,6 +501,9 @@ final class Webhook
         $antes = self::ORDEN_ESTADOS[$msg['estado']] ?? 99;
         if (self::ORDEN_ESTADOS[$nuevo] > $antes) {
             $this->db->prepare('UPDATE mensajes SET estado = ? WHERE id = ?')->execute([$nuevo, $msg['id']]);
+            if (in_array($nuevo, ['entregado', 'leido'], true)) {
+                $this->eventoEstado((int) $msg['linea_id'], (int) $msg['id'], $nuevo);
+            }
         }
         $p = $s['pricing'] ?? null;
         if (is_array($p) && array_key_exists('billable', $p)) {

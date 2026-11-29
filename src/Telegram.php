@@ -396,6 +396,15 @@ final class Telegram
         return $ok;
     }
 
+    /** (29 nov 2026) Aviso suelto de texto a una persona con Telegram conectado (lo usa src/Eventos.php). Devuelve 1 si salió, 0 si no. */
+    public static function avisoTexto(PDO $db, int $usuarioId, string $texto): int
+    {
+        $st = $db->prepare('SELECT tg_chat_id FROM usuarios WHERE id = ? AND tg_chat_id IS NOT NULL');
+        $st->execute([$usuarioId]);
+        $chat = $st->fetchColumn();
+        return $chat === false ? 0 : self::entregar($db, [$usuarioId => ['chat_id' => (int) $chat, 'text' => $texto]]);
+    }
+
     public const PRUEBAS_POR_HORA = 3;
 
     /** Aviso de prueba a la propia persona: máximo 3 por hora (como el correo de prueba). @throws \RuntimeException */
