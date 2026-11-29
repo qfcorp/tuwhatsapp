@@ -591,5 +591,60 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
 - Pruebas: Soporte 98/0; suite completa sin fallas.
 
+## Módulo A: Diagnóstico de entregas (29 nov 2026)
+- Pantalla `?r=diagnostico` (solo administradores; pestañas fallidos, registro, salud, ruta de un mensaje). Lógica en `src/Diagnostico.php`, vista `app/vistas/diagnostico.php`.
+- No se agregó a `Modulos::LISTA` (todo lo que no es extra ya viene siempre): quedó en `Modulos::BASE` (clave `diagnostico`, siempre activo).
+- `schema.sql`: `mensajes` guarda `error_codigo`, horas (`enviado_en`, `entregado_en`, `leido_en`, `fallido_en`), `plantilla_datos`, `reintento_en`/`reintento_de`/`reintentado_por`; `webhook_log` guarda `linea_id`, `telefono`, `tipo`, `estado` (así cada empresa busca solo lo suyo; los avisos viejos sin número no se ven).
+- `Meta::ERRORES` ahora es público con más códigos y `Meta::QUE_HACER`; `Meta::claveError()`; `estadoNumero()`, `appsSuscritas()`, `camposDelWebhook()` (usa META_APP_ID|META_APP_SECRET).
+- Reintento: candado `reintento_en` (un solo reintento), pasa por `Mensajeria` (ventana 24 h y tope de gasto). Texto, plantilla y archivos; botones y otros no.
+- Pico: `Diagnostico::revisarPico()` (5 fallos en 15 min), 1 aviso por hora por número (`diagnostico_avisos`), por `Telegram::avisarAdmins()` y `Push::enviar()` a los administradores de la empresa.
+- Pruebas: `tests/prueba_diagnostico.php` (105 casos, también revisa que todo esté traducido en en/fr/pt/it) y casos en `prueba_web.sh`. El simulador de Meta ganó GET de subscribed_apps/subscriptions y números que terminan en 7878 (falla una vez) y 5151 (error raro).
+- Pendiente: reintentar en lote; la salud se revisa a pedido (no se guarda el último resultado).
+
+## 29 nov 2026 — Módulo B «API v2 + MCP» (rama kapso-b)
+- Qué es: claves de API POR EMPRESA (Más → Claves de API, solo administradores), API REST `public/api_v2.php` y servidor MCP `public/mcp.php` (JSON-RPC 2.0, HTTP streamable, sin sesiones). El token viejo de `public/api.php` no se tocó.
+- Código: `src/ApiClaves.php` (crear/revocar/autenticar, límite por minuto con candado, registro `api_uso`, freno por IP a claves falsas), `src/ApiV2.php` (catálogo de operaciones con JSON Schema, validación, las 10 operaciones), `src/Mcp.php` (protocolo), `src/ApiError.php`, vista `app/vistas/claves_api.php`, ruta `claves_api` en index.php.
+- Claves: `twk_` + 48 hex; solo se guarda sha256 + prefijo de 12 letras; comparación con `hash_equals`. Alcance `lectura` o `lectura+envio`. Límite 5–600 por minuto, y tope fijo de 20 envíos por minuto. 30 claves falsas en 10 min desde una IP = 429.
+- Reglas: todo por la empresa de la clave (404 si es de otra); contactos personales ocultos, no se leen ni modifican y NUNCA se les envía; envío respeta 24 h (`Mensajeria`), tope de gasto, marketing solo a quien aceptó (la API solo puede poner `promociones=false`); mensajes salen con origen `api`. Sin URLs como dato (no hay SSRF); consultas preparadas y LIKE escapado.
+- MCP: herramientas whatsapp_lines_list, _conversations_list, _messages_list, _contact_search, _contact_update, _message_send_text, _template_send, _templates_list, _failed_messages, _stats. Las de envío solo se listan con clave de envío. Descripciones avisan que el texto de clientes es dato. Clave por cabecera Bearer o `?clave=` (para Claude.ai, que solo pide URL; la URL es secreta).
+- Módulo `api`: no es un extra de `Modulos::LISTA` (viene siempre); el código ya pregunta `Modulos::activo($e,'api')`, así que si luego se vuelve extra solo hay que agregarlo a LISTA.
+- Esquema: tablas `api_claves` y `api_uso`; el CHECK `mensajes_origen_check` se amplía con 'api' leyendo los valores que ya tenga (si otro módulo redefine ese CHECK DESPUÉS, debe conservar 'api').
+- Pruebas: `tests/prueba_api_v2.php`, `tests/prueba_mcp.php` (arnés `tests/api_comun.php`) y la sección «Claves de API» de `prueba_web.sh`. Manual: `docs/nuevo/api_mcp.md`.
+## Formularios de WhatsApp (Flows) — módulo C del plan Kapso (29 nov 2026)
+- Código: `src/FormulariosWa.php` (todo el módulo), métodos `formularios/crearFormulario/actualizarFormulario/publicarFormulario/deprecarFormulario/borrarFormulario/vistaPreviaFormulario/contenidoFormulario/enviarFormulario` en `src/Meta.php`, `Mensajeria::formulario` (ventana de 24 h + tope), rutas `formularios` y `formulario` en `app/rutas_formularios.php` (cargado desde `public/index.php`), vistas `formularios.php` y `formulario.php`. No confundir con `src/Flujos.php` (chatbots).
+- Tablas nuevas: `formularios`, `formulario_envios` (cada envío con su `flow_token` propio `tuwf_<32 hex>`), `flow_respuestas` (empresa, contacto, flow, token, respuestas JSON, fecha, verificado).
+- Módulo `formularios`: no es un extra de cobro; entra en `Modulos::BASE` (siempre incluido).
+- Flow JSON: versión `FormulariosWa::VERSION_JSON` (7.2; se cambia en una sola línea si Meta sube la versión). Una pantalla terminal con `Form` + `Footer` (`complete`). Sin data endpoint (se rechaza `data_exchange`).
+- Webhook: `interactive/nfm_reply` -> `FormulariosWa::alResponder`. Solo cuenta (mapeo, chatbot) si el token existe, es del mismo número y del mismo contacto, no venció (30 días) y lleva menos de 5 respuestas; si no, se guarda con `verificado=false` y no cambia nada. `response_json` máx. 20 KB.
+- Paso de chatbot `formulario` (en `Flujos.php`, cambios mínimos): manda el flow y espera; sigue con la respuesta (`idBoton = form:<id>`) o por tiempo (`bin/campanias.php` -> `FormulariosWa::procesarVencidos`).
+- CSAT: promedio en Reportes (`FormulariosWa::csat`), solo de formularios de la plantilla "csat".
+- Pruebas: `tests/prueba_formularios.php` (Meta simulado: `/flows`, `/assets`, `/publish`, `/deprecate`, `/simular/nfm_reply` en `tests/meta_simulado.php`), enganchada en `tests/correr.sh`.
+- Pendiente a verificar con Meta real: versión vigente del Flow JSON y límites de etiquetas; categorías; si el panel/WABA tiene permiso `whatsapp_business_management`.
+## Avisos a otros sistemas / webhooks salientes (Módulo E, 29 nov 2026)
+Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido en el plan todo incluido; no es un extra de `Modulos::LISTA`).
+- Pantalla: Más → Conexiones salientes (solo administradores, ruta `conexiones`, vista `app/vistas/conexiones.php`): crear destinos (nombre, URL https,
+  secreto generado que se muestra UNA vez, avisos elegidos), activar/pausar, clave nueva, borrar, «Enviar prueba» y las últimas entregas con «Reenviar». Hasta 10 destinos por empresa.
+- Código: `src/Eventos.php`. Los enganches llaman UNA vez a `Eventos::emitir($db, $linea, $evento, ['mensaje_id'|'pedido_id'|'llamada_id'|'contacto_id' => …])`,
+  que solo guarda en la cola (`eventos_entregas`) y nunca lanza error ni habla con internet: `Webhook::entrante` (mensaje_recibido, contacto_nuevo = primer mensaje),
+  `Webhook::estado` (estado_mensaje: entregado, leído, fallido), `Mensajeria::enviar` (mensaje_enviado), `Llamadas::entrante` (llamada), `Pedidos::cambiarEstado` (pedido_pagado).
+  `formulario_respondido` ya existe como aviso: el módulo C (WhatsApp Flows) debe llamar `Eventos::emitir($db, $linea, 'formulario_respondido', ['respuestas' => …])`.
+- Entrega: `bin/entregar_eventos.php` (y `bin/campanias.php`, que ya corre cada minuto, también la llama; con ese cron basta). Un candado de PostgreSQL evita dos trabajadores a la vez.
+  POST JSON con `X-Tukan-Event`, `X-Tukan-Delivery` (uuid) y `X-Tukan-Signature: t=<marca>,v1=<HMAC-SHA256("marca.cuerpo")>`; 8 s de tope; 5 intentos con espera de 1, 5, 30 y 120 min;
+  a los 20 fallos seguidos el destino se pausa y se avisa a los administradores por Telegram (`Telegram::avisoTexto`) y Push/FCM. Entregas de más de 30 días se borran.
+- Seguridad (SSRF): solo https; se resuelve el DNS (A y AAAA) y TODAS las IP deben ser públicas (se bloquea privadas, loopback, link-local, metadata, CGNAT, multicast, IPv4 dentro de IPv6, 6to4…);
+  se conecta a la IP revisada (`CURLOPT_RESOLVE`), sin seguir redirecciones, respuesta cortada a 4 KB; la revisión se repite en CADA intento y en «Enviar prueba».
+  El secreto se guarda cifrado con `Cifrado`; el cuerpo nunca lleva tokens (se descartan campos con nombres tipo token/secret/clave/password); cuerpo máx. 64 KB; cola máx. 5000 pendientes por destino.
+  Cada consulta lleva `empresa_id`/`linea_id`: una empresa no ve, reenvía ni recibe nada de otra.
+- Solo para pruebas: `TUWA_EVENTOS_PERMITIR_LOCAL=1` permite `http://127.0.0.1` (NUNCA ponerlo en config/.env de producción).
+- Tablas nuevas: `eventos_destinos`, `eventos_entregas` (schema.sql corre dos veces sin error).
+- Pruebas: `tests/prueba_eventos.php` (90) con el receptor falso `tests/eventos_receptor_falso.php` (puerto EV_PUERTO, 8091 por omisión) y pantallas en `tests/prueba_web.sh`. Manual: `docs/nuevo/webhooks_salientes.md`.
+- Pendiente: los textos de la pantalla están en español (los diccionarios en/pt/fr/it caen a español); no hay todavía reintento por «Reenviar todos los fallidos».
+## Módulo D: pasos avanzados y transcripción (29 nov 2026)
+- Módulos `pasos_avanzados` y `transcripcion` en src/Modulos.php (incluidos en los dos planes, $0; schema.sql los enciende una vez a las cuentas existentes).
+- Pasos `web` e `ia` en src/Flujos.php (cambios mínimos: TIPOS, limpiarPasos, avanzar con ejecutor opcional y variables, responder, simular); lógica en src/PasosAvanzados.php; red segura (SSRF, firma HMAC `X-TuWhatsApp-Signature`, 8 s, 64 KB, sin redirecciones, registro de 50) en src/LlamadaWeb.php; IA en Asistente::paso.
+- Transcripción: src/Transcripcion.php (cola en tabla `transcripciones`, contador `transcripcion_uso`, variables TUWA_STT_URL/CLAVE/MODELO/TOPE_MIN), se procesa tras contestar a Meta (public/webhook.php) y con bin/transcribir.php por cron. Pantalla `transcripcion`.
+- Seam de pruebas: TUWA_WEB_PRUEBA_PERMITIR=host:puerto (solo esa pareja) y TUWA_WEB_ESPERA (solo baja la espera). No existen en producción.
+- Pruebas: tests/prueba_pasos_avanzados.php, tests/prueba_transcripcion.php (+ web_falso.php, stt_simulado.php). Puertos nuevos de correr.sh: WEBF_PUERTO, STT_PUERTO. La base de prueba debe llevar «prueba» en el nombre.
+- Manuales: docs/nuevo/pasos_avanzados.md y docs/nuevo/transcripcion.md.
 ## 29 nov 2026 — Equipo de Tukán: elegir cliente
 - Si el número atiende a varios clientes (los 2 del equipo de Tukán), el bot pide elegir con quién habla (lista numerada o parte del nombre); vale 12 h; la palabra «cliente» lo cambia. Tabla soporte_cliente + estado `cliente`. Soporte 105/0.

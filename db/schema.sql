@@ -182,7 +182,7 @@ CREATE INDEX IF NOT EXISTS usuarios_empresa ON usuarios (empresa_id);
 -- ---------------------------------------------------------------------
 ALTER TABLE mensajes DROP CONSTRAINT IF EXISTS mensajes_origen_check;   -- con TODOS los orígenes (también los de más abajo), para que se pueda correr otra vez con datos
 ALTER TABLE mensajes ADD CONSTRAINT mensajes_origen_check
-    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda'));
+    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda', 'api'));
 
 -- marketing: sin_dato | acepta (dio permiso para promociones) | baja (pidió no recibir más)
 ALTER TABLE contactos ADD COLUMN IF NOT EXISTS marketing    text NOT NULL DEFAULT 'sin_dato';
@@ -424,7 +424,7 @@ ALTER TABLE empresas ALTER COLUMN modulos SET DEFAULT '';            -- extras e
 
 ALTER TABLE mensajes DROP CONSTRAINT IF EXISTS mensajes_origen_check;
 ALTER TABLE mensajes ADD CONSTRAINT mensajes_origen_check
-    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda'));
+    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda', 'api'));
 
 -- Agente con IA que contesta solo (extra "ia")
 ALTER TABLE lineas ADD COLUMN IF NOT EXISTS bot_activo        boolean NOT NULL DEFAULT false;
@@ -911,3 +911,222 @@ CREATE TABLE IF NOT EXISTS soporte_estado (
 -- (29 nov 2026) preguntas frecuentes del menú («faq») y elegir con qué cliente se habla («cliente», equipo de Tukán)
 ALTER TABLE soporte_estado DROP CONSTRAINT IF EXISTS soporte_estado_estado_check;
 ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'cliente', 'humano', 'ventas'));
+
+-- =====================================================================
+-- (29 nov 2026) Módulo Diagnóstico de entregas (src/Diagnostico.php): mensajes fallidos con el error de Meta explicado,
+-- buscador del registro del webhook, ruta de un mensaje (enviado → entregado → leído) y reintentar.
+-- =====================================================================
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS error_codigo   integer;       -- número de error de Meta (131047...)
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS enviado_en     timestamptz;   -- Meta recibió el mensaje
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS entregado_en   timestamptz;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS leido_en       timestamptz;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS fallido_en     timestamptz;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS plantilla_datos text NOT NULL DEFAULT '[]';   -- lo que iba en {{1}}, {{2}}... (para reintentar)
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reintento_en   timestamptz;   -- ya se reintentó (candado: nunca dos veces el mismo)
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reintento_de   bigint REFERENCES mensajes(id) ON DELETE SET NULL;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reintentado_por bigint REFERENCES mensajes(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS mensajes_fallidos ON mensajes (linea_id, creado) WHERE estado = 'fallido';
+-- Registro del webhook: de qué número es, a qué teléfono, qué tipo de aviso y su estado (para buscar por cada empresa)
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS linea_id integer REFERENCES lineas(id) ON DELETE CASCADE;
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS telefono text NOT NULL DEFAULT '';
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS tipo     text NOT NULL DEFAULT '';   -- messages, calls, smb_message_echoes...
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS estado   text NOT NULL DEFAULT '';   -- sent, delivered, read, failed, entrante...
+CREATE INDEX IF NOT EXISTS webhook_log_linea ON webhook_log (linea_id, recibido);
+-- Aviso de pico de fallos: máximo uno por hora por número
+CREATE TABLE IF NOT EXISTS diagnostico_avisos (
+    linea_id integer PRIMARY KEY REFERENCES lineas(id) ON DELETE CASCADE,
+    ultimo   timestamptz NOT NULL
+);
+-- =====================================================================
+-- (29 nov 2026) Módulo B «API v2 + MCP» (src/ApiClaves.php, src/ApiV2.php, src/Mcp.php, public/api_v2.php, public/mcp.php)
+--   api_claves: claves de API POR EMPRESA (solo se guarda el sha256; el prefijo visible sirve para reconocerla en la pantalla)
+--   api_uso:    registro de uso (auditoría) y contador del límite por minuto; clave_id nulo = intento con clave falsa (por IP)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS api_claves (
+    id            serial PRIMARY KEY,
+    empresa_id    integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    nombre        text NOT NULL,
+    alcance       text NOT NULL DEFAULT 'lectura' CHECK (alcance IN ('lectura', 'lectura+envio')),
+    prefijo       text NOT NULL,
+    hash          text NOT NULL UNIQUE,
+    limite_minuto integer NOT NULL DEFAULT 60 CHECK (limite_minuto BETWEEN 5 AND 600),
+    creada        timestamptz NOT NULL DEFAULT now(),
+    creada_por    integer REFERENCES usuarios(id) ON DELETE SET NULL,
+    ultimo_uso    timestamptz,
+    revocada_en   timestamptz
+);
+CREATE INDEX IF NOT EXISTS api_claves_empresa ON api_claves (empresa_id);
+CREATE INDEX IF NOT EXISTS api_claves_prefijo ON api_claves (prefijo);
+CREATE TABLE IF NOT EXISTS api_uso (
+    id         bigserial PRIMARY KEY,
+    clave_id   integer REFERENCES api_claves(id) ON DELETE CASCADE,
+    empresa_id integer REFERENCES empresas(id) ON DELETE CASCADE,
+    via        text NOT NULL DEFAULT 'rest',       -- rest | mcp
+    accion     text NOT NULL DEFAULT '',
+    ip         text NOT NULL DEFAULT '',
+    http       integer,                            -- código de respuesta (nulo = todavía atendiéndose)
+    creado     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS api_uso_clave ON api_uso (clave_id, creado);
+CREATE INDEX IF NOT EXISTS api_uso_ip ON api_uso (ip, creado) WHERE clave_id IS NULL;
+-- Lo que se manda por la API v2 queda con origen «api»: se agrega a los orígenes que ya tenga la tabla (sin pisar los de otros módulos)
+DO $$
+DECLARE def text; valores text[]; v text;
+BEGIN
+    SELECT pg_get_constraintdef(oid) INTO def FROM pg_constraint WHERE conname = 'mensajes_origen_check' AND conrelid = 'mensajes'::regclass;
+    IF def IS NULL OR def NOT LIKE '%''api''%' THEN
+        SELECT COALESCE(array_agg(m[1]), ARRAY[]::text[]) INTO valores FROM regexp_matches(COALESCE(def, ''), '''([a-z_]+)''', 'g') AS m;
+        IF NOT 'api' = ANY(valores) THEN valores := array_append(valores, 'api'::text); END IF;
+        ALTER TABLE mensajes DROP CONSTRAINT IF EXISTS mensajes_origen_check;
+        EXECUTE 'ALTER TABLE mensajes ADD CONSTRAINT mensajes_origen_check CHECK (origen IN ('
+            || (SELECT string_agg(quote_literal(x), ', ') FROM unnest(valores) AS x) || '))';
+    END IF;
+END $$;
+-- =====================================================================
+-- (29 nov 2026) Formularios de WhatsApp (Flows de Meta), módulo "formularios" (src/FormulariosWa.php)
+--   formularios:       los formularios de cada número (estado de Meta, preguntas del editor, Flow JSON, mapeo al contacto)
+--   formulario_envios: cada vez que se manda uno (flow_token propio, a quién, de qué paso de chatbot)
+--   flow_respuestas:   lo que contesta el cliente (nfm_reply)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS formularios (
+    id          serial PRIMARY KEY,
+    linea_id    integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    flow_id     text NOT NULL DEFAULT '',
+    nombre      text NOT NULL,
+    categoria   text NOT NULL DEFAULT 'OTHER',
+    estado      text NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador', 'publicado', 'obsoleto', 'bloqueado', 'limitado')),
+    plantilla   text NOT NULL DEFAULT '',
+    definicion  text NOT NULL DEFAULT '',
+    flow_json   text NOT NULL DEFAULT '',
+    pantalla    text NOT NULL DEFAULT '',
+    errores     text NOT NULL DEFAULT '[]',
+    mapeo       text NOT NULL DEFAULT '{}',
+    creado      timestamptz NOT NULL DEFAULT now(),
+    actualizado timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS formularios_flow ON formularios (linea_id, flow_id) WHERE flow_id <> '';
+CREATE TABLE IF NOT EXISTS formulario_envios (
+    id            bigserial PRIMARY KEY,
+    linea_id      integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    contacto_id   integer NOT NULL REFERENCES contactos(id) ON DELETE CASCADE,
+    formulario_id integer NOT NULL REFERENCES formularios(id) ON DELETE CASCADE,
+    token         text NOT NULL UNIQUE,
+    mensaje_id    bigint,
+    flujo_id      integer REFERENCES flujos(id) ON DELETE SET NULL,
+    flujo_paso    text,
+    continuar_en  timestamptz,
+    continuado    boolean NOT NULL DEFAULT false,
+    respondido_en timestamptz,
+    respuestas    integer NOT NULL DEFAULT 0,
+    creado        timestamptz NOT NULL DEFAULT now(),
+    expira        timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS formulario_envios_pend ON formulario_envios (continuar_en) WHERE NOT continuado AND respondido_en IS NULL AND flujo_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS flow_respuestas (
+    id            bigserial PRIMARY KEY,
+    empresa_id    integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    linea_id      integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    contacto_id   integer NOT NULL REFERENCES contactos(id) ON DELETE CASCADE,
+    formulario_id integer REFERENCES formularios(id) ON DELETE SET NULL,
+    flow_id       text NOT NULL DEFAULT '',
+    token         text NOT NULL DEFAULT '',
+    respuestas    jsonb NOT NULL DEFAULT '{}',
+    mensaje_id    bigint,
+    verificado    boolean NOT NULL DEFAULT false,
+    creado        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS flow_respuestas_form ON flow_respuestas (linea_id, formulario_id, id DESC);
+CREATE INDEX IF NOT EXISTS flow_respuestas_contacto ON flow_respuestas (contacto_id);
+-- =====================================================================
+-- (29 nov 2026) Módulo E «Avisos a otros sistemas» (src/Eventos.php, clave webhooks_salientes): destinos y cola de entregas.
+--   eventos_destinos: a dónde se avisa (por empresa); el secreto va cifrado como el resto de claves
+--   eventos_entregas: cada aviso con su estado, intentos y respuesta (lo manda bin/entregar_eventos.php, no el webhook de Meta)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS eventos_destinos (
+    id               serial PRIMARY KEY,
+    empresa_id       integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    nombre           text NOT NULL,
+    url              text NOT NULL,
+    secreto_cifrado  text NOT NULL,
+    eventos          text NOT NULL DEFAULT '',
+    activo           boolean NOT NULL DEFAULT true,
+    fallos_seguidos  integer NOT NULL DEFAULT 0,
+    pausado_motivo   text NOT NULL DEFAULT '',
+    creado           timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eventos_destinos_empresa ON eventos_destinos (empresa_id);
+CREATE TABLE IF NOT EXISTS eventos_entregas (
+    id            bigserial PRIMARY KEY,
+    destino_id    integer NOT NULL REFERENCES eventos_destinos(id) ON DELETE CASCADE,
+    empresa_id    integer NOT NULL,
+    evento        text NOT NULL,
+    uuid          text NOT NULL UNIQUE,
+    cuerpo        text NOT NULL,
+    estado        text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'ok', 'fallido', 'cancelado')),
+    intentos      integer NOT NULL DEFAULT 0,
+    proximo       timestamptz NOT NULL DEFAULT now(),
+    http          integer,
+    ms            integer,
+    error         text NOT NULL DEFAULT '',
+    creado        timestamptz NOT NULL DEFAULT now(),
+    actualizado   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eventos_entregas_cola ON eventos_entregas (proximo) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS eventos_entregas_destino ON eventos_entregas (destino_id, id DESC);
+-- =====================================================================
+-- (29 nov 2026) Módulo D, parte 1: pasos avanzados de los chatbots (src/PasosAvanzados.php, src/LlamadaWeb.php)
+--   flujos.web_secreto: secreto (cifrado) con el que se firman las llamadas a la dirección web del cliente (uno por chatbot)
+--   flujo_web_log:      registro de las últimas 50 llamadas de cada chatbot, para depurar (sin secretos)
+-- =====================================================================
+ALTER TABLE flujos ADD COLUMN IF NOT EXISTS web_secreto text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS flujo_web_log (
+    id       bigserial PRIMARY KEY,
+    flujo_id integer NOT NULL REFERENCES flujos(id) ON DELETE CASCADE,
+    paso     text NOT NULL DEFAULT '',
+    url      text NOT NULL DEFAULT '',        -- sin la parte de después del ?, que puede traer claves
+    ok       boolean NOT NULL DEFAULT false,
+    http     integer NOT NULL DEFAULT 0,
+    ms       integer NOT NULL DEFAULT 0,
+    detalle  text NOT NULL DEFAULT '',        -- error o resumen corto de lo que contestó
+    creado   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS flujo_web_log_flujo ON flujo_web_log (flujo_id, id DESC);
+
+-- =====================================================================
+-- (29 nov 2026) Módulo D, parte 2: transcripción de notas de voz y audios (src/Transcripcion.php)
+--   transcripciones:   una fila por audio que llegó (cola + resultado). El texto transcrito es DATO del cliente.
+--   transcripcion_uso: segundos transcritos por empresa y mes (para el tope mensual y el contador visible)
+--   lineas.stt_activo / stt_alimenta: por número, transcribir y (opcional) que el texto alimente al chatbot y a la IA
+--   empresas.stt_tope_min: tope mensual de minutos de esa empresa (vacío = el de TUWA_STT_TOPE_MIN, por defecto 120)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS transcripciones (
+    mensaje_id bigint PRIMARY KEY REFERENCES mensajes(id) ON DELETE CASCADE,
+    linea_id   integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    estado     text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'procesando', 'listo', 'fallo', 'omitido', 'tope')),
+    texto      text NOT NULL DEFAULT '',
+    segundos   integer NOT NULL DEFAULT 0,
+    intentos   integer NOT NULL DEFAULT 0,
+    error      text NOT NULL DEFAULT '',
+    alimentar  boolean NOT NULL DEFAULT false,   -- al terminar, el texto se le da al chatbot y a la IA como si el cliente lo hubiera escrito
+    creado     timestamptz NOT NULL DEFAULT now(),
+    actualizado timestamptz NOT NULL DEFAULT now(),
+    listo_en   timestamptz
+);
+CREATE INDEX IF NOT EXISTS transcripciones_pendientes ON transcripciones (creado) WHERE estado IN ('pendiente', 'procesando');
+CREATE TABLE IF NOT EXISTS transcripcion_uso (
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    mes        text NOT NULL,
+    segundos   integer NOT NULL DEFAULT 0,
+    audios     integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (empresa_id, mes)
+);
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS stt_activo   boolean NOT NULL DEFAULT true;
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS stt_alimenta boolean NOT NULL DEFAULT false;
+ALTER TABLE empresas ADD COLUMN IF NOT EXISTS stt_tope_min integer;
+
+-- Los dos módulos nuevos vienen incluidos en el plan Todo incluido: se les agregan una sola vez a las cuentas que ya existían
+-- (la marca en ajustes evita volver a encenderlos si alguien los apaga después). Idempotente.
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'pasos_avanzados,transcripcion')
+    WHERE modulos NOT LIKE '%pasos_avanzados%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_d', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');

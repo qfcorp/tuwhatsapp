@@ -14,9 +14,10 @@ use TuWhatsApp\Registro;
 
 $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendientes', 'contactos', 'reglas', 'gasto', 'lineas', 'linea', 'plantilla', 'cambiar_linea', 'nuevos', 'conectar_qr', 'plantillas',
           'cuenta', 'bloqueada', 'clientes', 'cliente', 'ver_cuenta', 'volver_tukan', 'campanias', 'respuestas', 'aceptar', 'mas', 'archivo',
-          'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones',
+          'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones', 'claves_api', 'conexiones',
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
-          'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase'];
+          'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico', 'transcripcion'];
+array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -33,7 +34,8 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 // Permisos: lo de Tukán solo para su personal; la configuración solo para administradores de la cuenta
 $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
-              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda'];
+              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones', 'transcripcion'];
+array_push($soloAdmin, 'formularios', 'formulario');
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -68,7 +70,7 @@ if (usuario()) {
     // Cuenta de muestra del revisor de Google (deploy/demo_google.php): se puede mirar todo, pero no conectar números, cambiar la
     // contraseña o el equipo, ni poner claves de cobro o avisos a otros sistemas. Los envíos a Meta los frena src/Meta.php.
     if ($post && !es_super() && cuenta_muestra($empresaHoy)
-        && in_array($ruta, ['conectar_qr', 'linea', 'lineas', 'cuenta', 'integraciones', 'tienda', 'cobros', 'tufactura'], true)) {
+        && in_array($ruta, ['conectar_qr', 'linea', 'lineas', 'cuenta', 'integraciones', 'claves_api', 'conexiones', 'tienda', 'cobros', 'tufactura'], true)) {
         if ($ruta === 'conectar_qr') {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => false, 'error' => 'Cuenta de demostración: aquí no se conectan números.'], JSON_UNESCAPED_UNICODE);
@@ -279,13 +281,17 @@ $linea = usuario() ? linea_actual() : null;
 if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendientes', 'contactos', 'reglas', 'gasto', 'plantilla', 'nuevos', 'plantillas', 'campanias', 'respuestas',
                                     'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones',
                                     'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda',
-                                    'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura'], true)) {
+                                    'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'diagnostico', 'transcripcion'], true)) {
     if (!es_admin()) {
         aviso('El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
         redirigir('cuenta');
     }
     aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
     redirigir('linea');
+}
+if ($linea === null && in_array($ruta, ['formularios', 'formulario'], true)) {
+    aviso(es_admin() ? 'Primero conecta tu número de WhatsApp de Meta.' : 'El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
+    redirigir(es_admin() ? 'linea' : 'cuenta');
 }
 $lid = $linea ? (int) $linea['id'] : 0;
 
@@ -598,6 +604,17 @@ try {
                     $_SESSION['borrador'][$cid] = (string) ($_POST['texto'] ?? '');
                     aviso($r['error'], 'error');
                 }
+            } elseif ($accion === 'enviar_formulario') {
+                $ff = \TuWhatsApp\FormulariosWa::buscar(db(), $lid, (int) ($_POST['formulario_id'] ?? 0));
+                if (!$ff) {
+                    throw new RuntimeException('Elige un formulario.');
+                }
+                $r = \TuWhatsApp\FormulariosWa::enviar(db(), $linea, $c, $ff, (string) ($_POST['texto_formulario'] ?? ''), (string) ($_POST['boton_formulario'] ?? ''), 'panel', (int) usuario()['id']);
+                if ($r['ok']) {
+                    Contactos::tomarSiLibre(db(), $cid, (int) usuario()['id']);
+                    Contactos::callar(db(), $linea, $cid);
+                }
+                aviso_envio($r, 'Formulario enviado');
             } elseif ($accion === 'pendiente') {
                 Pendientes::agregar(db(), $lid, (string) $c['telefono'], Contactos::nombre($c), (string) ($_POST['texto'] ?? ''), 'chat');
                 aviso('Agregado a Pendientes.');
@@ -673,7 +690,8 @@ try {
             'idiomaCliente' => $idiomaCliente, 'idiomaPanel' => $idiomaPanel,
             'traducirOn' => (bool) ($_SESSION['traducir_chat'][$cid] ?? ($idiomaCliente !== $idiomaPanel)),
             'traduccion' => $_SESSION['traduccion'][$cid] ?? null,
-            'linea' => $linea, 'c' => $c, 'mensajes' => $st->fetchAll(), 'borrador' => $borrador,
+            'linea' => $linea, 'c' => $c, 'mensajes' => $mensajesChat = $st->fetchAll(), 'borrador' => $borrador,
+            'transcripciones' => modulo('transcripcion') ? \TuWhatsApp\Transcripcion::deMensajes(db(), array_column($mensajesChat, 'id')) : [],
             'equipo' => array_values(array_filter(\TuWhatsApp\Empresas::usuarios(db(), (int) empresa_actual()['id']), fn ($x) => $x['activo'])),
             'respuestas' => \TuWhatsApp\Respuestas::lista(db(), $lid),
             'ventana' => Gasto::ventanaAbierta($c, new DateTimeImmutable()),
@@ -983,6 +1001,70 @@ try {
         readfile($ruta);
         exit;
 
+    case 'diagnostico':   // (29 nov 2026) Módulo Diagnóstico de entregas: ver src/Diagnostico.php
+        $empId = (int) empresa_actual()['id'];
+        $pestana = in_array($_GET['t'] ?? '', ['fallidos', 'registro', 'salud', 'mensaje'], true) ? (string) $_GET['t'] : 'fallidos';
+        $dias = in_array((int) ($_GET['d'] ?? 7), \TuWhatsApp\Diagnostico::DIAS, true) ? (int) ($_GET['d'] ?? 7) : 7;
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            if ($accion === 'reintentar') {
+                $r = \TuWhatsApp\Diagnostico::reintentar(db(), $empId, (int) ($_POST['id'] ?? 0), (int) usuario()['id']);
+                if ($r['ok']) {
+                    aviso('Listo: el mensaje se mandó otra vez' . ($r['costo'] > 0 ? ' (' . dinero($r['costo'], true) . ')' : ' (gratis)') . '.');
+                } else {
+                    aviso(!empty($r['id']) ? 'Se volvió a intentar, pero Meta lo rechazó otra vez: ' . $r['error'] : ($r['error'] ?? 'No se pudo reintentar.'), 'error');
+                }
+                redirigir('diagnostico', array_filter(['t' => (string) ($_POST['t'] ?? ''), 'd' => (string) ($_POST['d'] ?? ''), 'm' => (string) ($_POST['m'] ?? '')]));
+            }
+            if ($accion === 'suscribir') {
+                $l = Lineas::buscar(db(), (int) ($_POST['linea'] ?? 0), $empId);
+                if (!$l) {
+                    throw new RuntimeException('Ese número no es de tu cuenta.');
+                }
+                $sus = Meta::deLinea($l)->suscribirApp();
+                $sus['ok'] ? aviso('Listo: Meta ya le avisa a Tukán los mensajes que llegan a este número.') : aviso('Meta no dejó suscribirlo: ' . $sus['error'], 'error');
+                redirigir('diagnostico', ['t' => 'salud', 'revisar' => (int) $l['id']]);
+            }
+            redirigir('diagnostico');
+        }
+        $lineasDiag = Lineas::todas(db(), $empId);
+        $datos = ['pestana' => $pestana, 'dias' => $dias, 'lineas' => $lineasDiag, 'linea' => $linea];
+        $datos['picos'] = [];
+        foreach ($lineasDiag as $l) {
+            $n = \TuWhatsApp\Diagnostico::fallosRecientes(db(), (int) $l['id']);
+            if ($n >= \TuWhatsApp\Diagnostico::PICO_FALLOS) {
+                $datos['picos'][] = ['linea' => $l['nombre'], 'n' => $n];
+            }
+        }
+        if ($pestana === 'fallidos') {
+            $datos['fallidos'] = \TuWhatsApp\Diagnostico::fallidos(db(), $empId, $dias);
+        } elseif ($pestana === 'registro') {
+            $filtros = array_intersect_key($_GET, array_flip(['telefono', 'estado', 'error', 'solo_error', 'desde', 'hasta']));
+            $filtros = array_map(fn ($v) => is_string($v) ? $v : '', $filtros);
+            $datos['filtros'] = $filtros;
+            $datos['registro'] = \TuWhatsApp\Diagnostico::buscarRegistro(db(), $empId, $filtros, (int) ($_GET['p'] ?? 1));
+        } elseif ($pestana === 'mensaje') {
+            $ruta1 = \TuWhatsApp\Diagnostico::ruta(db(), $empId, (int) ($_GET['m'] ?? 0));
+            if ($ruta1 === null) {
+                aviso('Ese mensaje no existe en tu cuenta.', 'error');
+                redirigir('diagnostico');
+            }
+            $datos['ruta'] = $ruta1;
+            $c1 = db()->prepare('SELECT m.*, c.ultimo_entrante FROM mensajes m JOIN contactos c ON c.id = m.contacto_id WHERE m.id = ?');
+            $c1->execute([(int) $_GET['m']]);
+            $fila = $c1->fetch();
+            $datos['reintento'] = $fila && $fila['direccion'] === 'sale' && $fila['estado'] === 'fallido' ? \TuWhatsApp\Diagnostico::reintentable($fila, $fila) : [false, ''];
+        } else {
+            $datos['salud'] = [];
+            $revisar = (int) ($_GET['revisar'] ?? 0);
+            foreach ($lineasDiag as $l) {
+                if ($revisar === (int) $l['id'] || ($revisar === -1 && count($lineasDiag) > 0)) {
+                    $datos['salud'][(int) $l['id']] = \TuWhatsApp\Diagnostico::salud(db(), $l);
+                }
+            }
+        }
+        vista('diagnostico', 'Diagnóstico', $datos);
+
     case 'mas':
         vista('mas', 'Más');
 
@@ -1187,6 +1269,32 @@ try {
         }
         vista('enlaces', 'Enlaces y QR', ['linea' => $linea, 'enlaces' => \TuWhatsApp\Enlaces::lista(db(), $lid)]);
 
+    case 'claves_api':   // Módulo B «API v2 + MCP»: claves de API por empresa (src/ApiClaves.php)
+        if (!modulo('api')) {
+            aviso('La API no está incluida en tu plan. Escribe a Tukán para activarla.', 'info');
+            redirigir('mas');
+        }
+        $e = empresa_actual();
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            if ($accion === 'revocar') {
+                aviso(\TuWhatsApp\ApiClaves::revocar(db(), (int) $e['id'], (int) ($_POST['id'] ?? 0)) ? 'Clave revocada: ya no sirve.' : 'Esa clave no existe o ya estaba revocada.');
+            } elseif ($accion === 'limite') {
+                \TuWhatsApp\ApiClaves::cambiarLimite(db(), (int) $e['id'], (int) ($_POST['id'] ?? 0), (int) ($_POST['limite'] ?? 0));
+                aviso('Límite cambiado.');
+            } else {
+                $nueva = \TuWhatsApp\ApiClaves::crear(db(), (int) $e['id'], (string) ($_POST['nombre'] ?? ''), (string) ($_POST['alcance'] ?? ''),
+                    (int) ($_POST['limite'] ?? 60), (int) usuario()['id']);
+                $_SESSION['clave_api_mostrar'] = $nueva + ['nombre' => trim((string) $_POST['nombre']), 'alcance' => \TuWhatsApp\ApiClaves::alcance((string) $_POST['alcance'])];
+                aviso('Clave creada. Cópiala ahora: no se vuelve a mostrar.');
+            }
+            redirigir('claves_api');
+        }
+        $nueva = $_SESSION['clave_api_mostrar'] ?? null;
+        unset($_SESSION['clave_api_mostrar']);
+        vista('claves_api', 'Claves de API', ['linea' => $linea, 'empresa' => $e, 'claves' => \TuWhatsApp\ApiClaves::lista(db(), (int) $e['id']),
+            'registro' => \TuWhatsApp\ApiClaves::registro(db(), (int) $e['id'], 30), 'nueva' => $nueva]);
+
     case 'integraciones':
         $bajar = (string) ($_GET['bajar'] ?? '');
         if (in_array($bajar, ['contactos', 'mensajes'], true)) {
@@ -1210,6 +1318,47 @@ try {
             $linea = Lineas::buscar(db(), $lid);
         }
         vista('integraciones', 'Integraciones', ['linea' => $linea, 'secreto' => $secreto]);
+
+    case 'conexiones':   // (29 nov 2026) Módulo E: avisos a otros sistemas (webhooks salientes), solo administradores
+        $empId = (int) (empresa_actual()['id'] ?? 0);
+        $secretoNuevo = null;
+        $secretoDe = 0;
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            $did = (int) ($_POST['id'] ?? 0);
+            try {
+                if ($accion === 'crear') {
+                    $r = \TuWhatsApp\Eventos::crear(db(), $empId, (string) ($_POST['nombre'] ?? ''), (string) ($_POST['url'] ?? ''), (array) ($_POST['eventos'] ?? []));
+                    $secretoNuevo = $r['secreto'];
+                    $secretoDe = $r['id'];
+                    aviso('Destino creado. Copia la clave secreta: no se vuelve a mostrar.');
+                } elseif ($accion === 'guardar') {
+                    \TuWhatsApp\Eventos::editar(db(), $empId, $did, (string) ($_POST['nombre'] ?? ''), (string) ($_POST['url'] ?? ''), (array) ($_POST['eventos'] ?? []));
+                    aviso('Cambios guardados.');
+                } elseif ($accion === 'activar' || $accion === 'pausar') {
+                    \TuWhatsApp\Eventos::activar(db(), $empId, $did, $accion === 'activar');
+                    aviso($accion === 'activar' ? 'Destino activado.' : 'Destino en pausa.');
+                } elseif ($accion === 'borrar') {
+                    \TuWhatsApp\Eventos::borrar(db(), $empId, $did);
+                    aviso('Destino borrado.');
+                } elseif ($accion === 'secreto') {
+                    $secretoNuevo = \TuWhatsApp\Eventos::secretoNuevo(db(), $empId, $did);
+                    $secretoDe = $did;
+                    aviso('Clave secreta nueva. Cópiala: no se vuelve a mostrar.');
+                } elseif ($accion === 'prueba') {
+                    $r = \TuWhatsApp\Eventos::prueba(db(), $empId, $did);
+                    aviso($r['ok'] ? 'Aviso de prueba enviado: el otro sistema respondió bien (' . $r['http'] . ').' : 'La prueba falló: ' . $r['error'], $r['ok'] ? 'ok' : 'error');
+                } elseif ($accion === 'reenviar') {
+                    aviso(\TuWhatsApp\Eventos::reenviar(db(), $empId, (int) ($_POST['entrega'] ?? 0)) ? 'Se volverá a enviar en un minuto.' : 'No se encontró ese aviso.');
+                }
+            } catch (\RuntimeException $ex) {
+                aviso($ex->getMessage(), 'error');
+            }
+            if ($secretoNuevo === null) {
+                redirigir('conexiones');
+            }
+        }
+        vista('conexiones', 'Conexiones salientes', ['destinos' => \TuWhatsApp\Eventos::destinos(db(), $empId), 'empId' => $empId, 'secreto' => $secretoNuevo, 'secretoDe' => $secretoDe]);
 
     case 'catalogo':
         if ($post) {
@@ -1411,6 +1560,11 @@ try {
                 aviso('Chatbot borrado.');
                 redirigir('flujos');
             }
+            if ($accion === 'secreto_nuevo') {   // (29 nov 2026) secreto con el que se firman las llamadas web de este chatbot
+                \TuWhatsApp\PasosAvanzados::secretoNuevo(db(), (int) $f['id']);
+                aviso('Secreto nuevo. Recuerda ponerlo también en tu servidor.');
+                redirigir('flujo', ['id' => $f['id']]);
+            }
             if ($accion === 'probar') {
                 $entradas = (string) ($_POST['entradas'] ?? '');
                 $lineasEntrada = array_values(array_filter(array_map('trim', preg_split('/\R/', $entradas) ?: []), fn ($x) => $x !== ''));
@@ -1437,6 +1591,7 @@ try {
                         aviso('No se adjuntó el archivo: ' . $e->getMessage(), 'error');
                     }
                 }
+                \TuWhatsApp\PasosAvanzados::revisarPermiso((array) ($datos['paso'] ?? []), empresa_actual());
                 \TuWhatsApp\Flujos::guardar(db(), $lid, (int) $f['id'], $datos, array_column($camposF, 'clave'), $nuevosArch);
                 aviso($accion === 'agregar_paso' ? 'Paso agregado al final. El chatbot quedó apagado mientras lo completas: enciéndelo al guardar.' : 'Chatbot guardado.');
                 if ($accion === 'traducir') {   // (23 nov 2026) 🌐 con el extra de IA: una sola llamada, queda editable
@@ -1451,6 +1606,10 @@ try {
             }
         }
         vista('flujo', $f['nombre'], ['linea' => $linea, 'f' => $f, 'pasos' => \TuWhatsApp\Flujos::pasos($f), 'campos' => $camposF, 'prueba' => $prueba, 'entradas' => $entradas]);
+
+    case 'formularios':
+    case 'formulario':
+        require RAIZ . '/app/rutas_formularios.php';
 
     case 'equipo':
         $emp = empresa_actual();
@@ -1478,6 +1637,36 @@ try {
         $st = db()->prepare('SELECT id, nombre, rol, disponible, recibe_chats FROM usuarios WHERE empresa_id = ? AND activo AND NOT super ORDER BY nombre');
         $st->execute([(int) $emp['id']]);
         vista('equipo', 'Equipo y reparto', ['linea' => Lineas::buscar(db(), $lid), 't' => \TuWhatsApp\Reparto::tablero(db(), $linea), 'equipo' => $st->fetchAll()]);
+
+    case 'transcripcion':   // (29 nov 2026, módulo D) transcripción de notas de voz: estado, contador del mes y opciones por número
+        $emp = empresa_actual();
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? 'guardar');
+            if ($accion === 'reintentar') {
+                if (\TuWhatsApp\Transcripcion::reencolar(db(), $linea, (int) ($_POST['mensaje'] ?? 0))) {
+                    \TuWhatsApp\Transcripcion::procesarPendientes(db(), 1);
+                    aviso('Listo: se volvió a transcribir el audio.');
+                } else {
+                    aviso('No se pudo transcribir ese audio ahora.', 'error');
+                }
+                $st = db()->prepare('SELECT contacto_id FROM mensajes WHERE id = ? AND linea_id = ?');
+                $st->execute([(int) ($_POST['mensaje'] ?? 0), $lid]);
+                $cidAtras = (int) $st->fetchColumn();
+                $cidAtras ? redirigir('chat', ['c' => $cidAtras]) : redirigir('transcripcion');
+            }
+            if ($accion === 'tope' && es_super()) {   // solo el personal de Tukán cambia el tope de minutos de una cuenta
+                $v = trim((string) ($_POST['tope_min'] ?? ''));
+                db()->prepare('UPDATE empresas SET stt_tope_min = ? WHERE id = ?')->execute([$v === '' ? null : max(0, min(100000, (int) $v)), (int) $emp['id']]);
+                aviso($v === '' ? 'El tope vuelve al de siempre del servidor.' : 'Tope de minutos guardado.');
+                redirigir('transcripcion');
+            }
+            \TuWhatsApp\Transcripcion::guardarLinea(db(), $lid, !empty($_POST['stt_activo']), !empty($_POST['stt_alimenta']));
+            aviso('Guardado.');
+            redirigir('transcripcion');
+        }
+        $emp = \TuWhatsApp\Empresas::buscar(db(), (int) $emp['id']);
+        vista('transcripcion', 'Transcripción de audios', ['linea' => \TuWhatsApp\Lineas::buscar(db(), $lid), 'estado' => \TuWhatsApp\Transcripcion::estado($emp),
+            'uso' => \TuWhatsApp\Transcripcion::uso(db(), $emp), 'empresaX' => $emp]);
 
     case 'campos':
         if ($post) {

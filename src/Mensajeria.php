@@ -85,6 +85,21 @@ final class Mensajeria
             fn (Meta $m) => $m->enviarBotones((string) $contacto['telefono'], $texto, $opciones, $textoBoton, $forzarLista));
     }
 
+    /**
+     * Botón que abre un formulario de WhatsApp (Flow). Solo con la ventana de 24 horas abierta y respetando el tope del mes.
+     * @param array{flow_id:string,token:string,texto:string,boton:string,pantalla:string,borrador?:bool} $p
+     */
+    public function formulario(array $linea, array $contacto, array $p, string $origen, ?int $usuarioId = null): array
+    {
+        if (!Gasto::ventanaAbierta($contacto, $this->ahora())) {
+            return ['ok' => false, 'ventana' => true,
+                    'error' => 'Pasaron más de 24 horas desde el último mensaje de esta persona: un formulario solo se puede mandar si te escribió hace menos de 24 horas.'];
+        }
+        $resumen = '📋 ' . $p['texto'] . "\n▸ " . $p['boton'];
+        return $this->enviar($linea, $contacto, 'servicio', ['tipo' => 'botones', 'texto' => mb_substr($resumen, 0, 4096), 'plantilla' => null], $origen, $usuarioId,
+            fn (Meta $m) => $m->enviarFormulario((string) $contacto['telefono'], $p));
+    }
+
     /** @param array{nombre:string,idioma:string,categoria:string,cuerpo:string} $p */
     public function plantilla(array $linea, array $contacto, array $p, array $datos, string $origen, ?int $usuarioId = null): array
     {
@@ -96,7 +111,7 @@ final class Mensajeria
             $cuerpo = str_replace('{{' . ($i + 1) . '}}', (string) $v, $cuerpo);
         }
         $categoria = isset(Gasto::CATEGORIAS[$p['categoria']]) ? $p['categoria'] : 'marketing';
-        return $this->enviar($linea, $contacto, $categoria, ['tipo' => 'plantilla', 'texto' => $cuerpo, 'plantilla' => $p['nombre'] . ' (' . $p['idioma'] . ')'],
+        return $this->enviar($linea, $contacto, $categoria, ['tipo' => 'plantilla', 'texto' => $cuerpo, 'plantilla' => $p['nombre'] . ' (' . $p['idioma'] . ')', 'datos' => array_values(array_map('strval', $datos))],
             $origen, $usuarioId, fn (Meta $m) => $m->enviarPlantilla((string) $contacto['telefono'], (string) $p['nombre'], (string) $p['idioma'], $datos));
     }
 
@@ -139,14 +154,15 @@ final class Mensajeria
             $tope = (float) $linea['tope_mensual'];
             $bloqueado = $costo > 0 && ($gastado + $costo) > $tope + 1e-9;
             $st = $this->db->prepare("INSERT INTO mensajes (linea_id, contacto_id, direccion, origen, tipo, texto, plantilla, estado, error, categoria, costo, usuario_id, creado,
-                                          media_mime, media_nombre, media_ruta, media_bytes)
-                                      VALUES (?, ?, 'sale', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
+                                          media_mime, media_nombre, media_ruta, media_bytes, plantilla_datos)
+                                      VALUES (?, ?, 'sale', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
             $st->execute([
                 $linea['id'], $contacto['id'], $origen, $msg['tipo'], $msg['texto'], $msg['plantilla'],
                 $bloqueado ? 'bloqueado' : 'enviando',
                 $bloqueado ? 'Tope del mes alcanzado (' . self::d($gastado) . ' de ' . self::d($tope) . ')' : null,
                 $categoria, $bloqueado ? 0 : $costo, $usuarioId, $ahora->format('c'),
                 $msg['media_mime'] ?? null, $msg['media_nombre'] ?? null, $msg['media_ruta'] ?? null, $msg['media_bytes'] ?? null,
+                json_encode($msg['datos'] ?? [], JSON_UNESCAPED_UNICODE),
             ]);
             $id = (int) $st->fetchColumn();
             $this->db->commit();
@@ -160,13 +176,17 @@ final class Mensajeria
         }
         $r = $llamar(Meta::deLinea($linea));
         if (!$r['ok']) {
-            $this->db->prepare("UPDATE mensajes SET estado = 'fallido', error = ?, costo = 0 WHERE id = ?")->execute([$r['error'], $id]);
+            $this->db->prepare("UPDATE mensajes SET estado = 'fallido', error = ?, costo = 0, error_codigo = NULLIF(?, 0), fallido_en = ? WHERE id = ?")
+               ->execute([$r['error'], (int) ($r['clave'] ?? 0), $ahora->format('c'), $id]);
+            Diagnostico::revisarPico($this->db, (int) $linea['id'], $ahora);
             return ['ok' => false, 'error' => $r['error'], 'id' => $id, 'ventana' => ($r['codigo'] ?? 0) === 131047];
         }
-        $this->db->prepare("UPDATE mensajes SET estado = 'enviado', wamid = NULLIF(?, '') WHERE id = ? AND estado = 'enviando'")->execute([$r['wamid'], $id]);
+        $this->db->prepare("UPDATE mensajes SET estado = 'enviado', wamid = NULLIF(?, ''), enviado_en = COALESCE(enviado_en, ?) WHERE id = ? AND estado = 'enviando'")
+           ->execute([$r['wamid'], $ahora->format('c'), $id]);
         if ($costo > 0) {
             Avisos::revisar($this->db, $linea, $ahora);
         }
+        Eventos::emitir($this->db, $linea, 'mensaje_enviado', ['mensaje_id' => $id]);   // avisos a otros sistemas (módulo E)
         return ['ok' => true, 'costo' => $costo, 'id' => $id];
     }
 

@@ -551,8 +551,10 @@ function menu_mas_grupos(): array
         ],
         'Automático' => [
             ['reglas', 'Respuestas automáticas', 'Menú con botones, horario y palabras clave.', true],
+            ['formularios', 'Formularios', 'Formularios dentro del chat de WhatsApp: contacto, citas y encuestas. Guarda las respuestas en el contacto.', true],
             ['flujos', 'Chatbots', 'Conversaciones por pasos con botones y preguntas, sin programar.', true],
             ['ia', 'Agente con IA', 'Contesta solo las 24 horas con lo que sabe tu negocio y tu catálogo.', true],
+            ['transcripcion', 'Transcripción de audios', 'Pasa a texto las notas de voz de tus clientes y muéstralas bajo el audio. Con tope de minutos al mes.', true],
             ['asistente', 'Pregúntale a la IA', 'Pide en palabras: quién está listo para comprar, arma una campaña, cómo te fue. Resumen cada mañana.', false],
         ],
         'Equipo' => [
@@ -566,6 +568,9 @@ function menu_mas_grupos(): array
             ['plantillas', 'Plantillas', 'Mensajes aprobados por Meta para escribir pasadas 24 horas.', false],
             ['respuestas', 'Respuestas rápidas', 'Textos guardados para pegar en el chat con un toque.', true],
             ['integraciones', 'Integraciones', 'Excel y avisos a otros programas (Make, Zapier, n8n).', true],
+            ['diagnostico', 'Diagnóstico', 'Mensajes que no llegaron, por qué, y si tu número está sano. Reintenta con un toque.', true],
+            ['claves_api', 'Claves de API', 'Para que Claude u otros programas lean y escriban tu WhatsApp (API y MCP).', true],
+            ['conexiones', 'Conexiones salientes', 'Avisa a Make, Zapier, n8n o a tu sistema cuando pasa algo (mensajes, pedidos, llamadas).', true],
             ['gasto', 'Gasto en Meta', 'Cuánto llevas gastado este mes y el tope.', false],
             ['lineas', 'Números conectados', 'Tus números de WhatsApp y cómo conectarlos.', true],
             ['cuenta', 'Mi cuenta', 'Contraseña, equipo y token de la API.', false],
@@ -579,8 +584,8 @@ function icono_menu(string $ruta): string
     return [
         'inicio' => '📊', 'bandeja' => '💬', 'pendientes' => '📲', 'pedidos' => '🛒', 'contactos' => '👥', 'embudo' => '🎯', 'mas' => '☰',
         'catalogo' => '📦', 'cobros' => '💳', 'tufactura' => '🧾', 'campanias' => '📣', 'seguimientos' => '⏰', 'enlaces' => '🔗', 'tienda' => '🛍️',
-        'reglas' => '🤖', 'flujos' => '🧩', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
-        'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
+        'reglas' => '🤖', 'transcripcion' => '🎙️', 'flujos' => '🧩', 'formularios' => '📋', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
+        'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'conexiones' => '📡', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
         'clientes' => '🏢',
     ][$ruta] ?? '•';
 }

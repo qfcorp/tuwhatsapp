@@ -26,11 +26,15 @@ use RuntimeException;
 final class Flujos
 {
     public const TIPOS = ['mensaje' => 'Mensaje', 'botones' => 'Pregunta con botones', 'pregunta' => 'Pregunta abierta (guarda la respuesta)',
-                          'persona' => 'Pasar a una persona', 'fin' => 'Terminar'];
+                          'persona' => 'Pasar a una persona', 'fin' => 'Terminar',
+                          'formulario' => 'Enviar un formulario de WhatsApp',
+                          'web' => 'Llamar a una dirección web', 'ia' => 'Preguntar a la IA'];   // web e ia: módulo pasos_avanzados (src/PasosAvanzados.php)
     public const MAX_PASOS = 40;
     /** Lo que se puede adjuntar a un paso (lo demás de Archivos::TIPOS, como audios o stickers, no). */
     public const TIPOS_ARCHIVO = ['documento', 'imagen', 'video'];
     private const MAX_SEGUIDOS = 8;
+    /** {variables} del turno en curso (campos del contacto + lo que sacan los pasos web/ia); las pone avanzar() y las usa rellenar(). */
+    private static array $vars = [];
 
     // ------------------------------------------------------------------ guardar y leer
 
@@ -211,13 +215,19 @@ final class Flujos
             }
             $ids[$id] = true;
             $paso = ['id' => $id, 'tipo' => $tipo, 'texto' => mb_substr($texto, 0, 1000)];
-            if (in_array($tipo, ['mensaje', 'pregunta'], true)) {
+            if (in_array($tipo, ['mensaje', 'pregunta', 'formulario', 'web', 'ia'], true)) {
                 $sig = (string) ($p['siguiente'] ?? '');
                 $paso['siguiente'] = $sig === 'fin' || preg_match('/^p\d{1,4}$/', $sig) ? $sig : '';
             }
             if ($tipo === 'pregunta') {
                 $g = (string) ($p['guardar'] ?? 'notas');
                 $paso['guardar'] = in_array($g, ['nombre', 'notas', 'correo'], true) || (str_starts_with($g, 'campo:') && in_array(substr($g, 6), $camposValidos, true)) ? $g : 'notas';
+            }
+            if ($tipo === 'formulario') {
+                $paso += FormulariosWa::datosPaso($p);
+                if ($estricto && $paso['formulario_id'] < 1) {
+                    throw new RuntimeException('Paso ' . (count($pasos) + 1) . ': elige el formulario (o apaga el chatbot mientras lo armas).');
+                }
             }
             if ($tipo === 'botones') {
                 $ops = [];
@@ -233,6 +243,9 @@ final class Flujos
                     $ops[] = ['titulo' => mb_substr($t, 0, 24), 'ir_a' => $ir === 'fin' || preg_match('/^p\d{1,4}$/', $ir) ? $ir : ''];
                 }
                 $paso['opciones'] = array_slice($ops, 0, 10);
+            }
+            if (isset(PasosAvanzados::TIPOS[$tipo])) {   // web / ia (módulo pasos_avanzados)
+                $paso += PasosAvanzados::limpiar($tipo, $p, $camposValidos);
             }
             if ($archivo = self::archivoValido($p['archivo'] ?? null)) {
                 $paso['archivo'] = $archivo;
@@ -252,13 +265,16 @@ final class Flujos
         }
         foreach ($pasos as $n => $p) {
             $donde = 'Paso ' . ($n + 1);
-            if ($estricto && $p['texto'] === '' && $p['tipo'] !== 'persona' && !(isset($p['archivo']) && in_array($p['tipo'], ['mensaje', 'fin'], true))) {
+            if ($estricto && isset(PasosAvanzados::TIPOS[$p['tipo']])) {
+                PasosAvanzados::validar($p, $donde);
+            }
+            if ($estricto && $p['texto'] === '' && $p['tipo'] !== 'persona' && !isset(PasosAvanzados::TIPOS[$p['tipo']]) && !(isset($p['archivo']) && in_array($p['tipo'], ['mensaje', 'fin'], true))) {
                 throw new RuntimeException($donde . ': escribe el mensaje (o apaga el chatbot mientras lo armas).');
             }
             if ($estricto && $p['tipo'] === 'botones' && count($p['opciones']) < 1) {
                 throw new RuntimeException($donde . ': pon al menos una opción (o apaga el chatbot mientras lo armas).');
             }
-            foreach (array_merge([$p['siguiente'] ?? ''], array_column($p['opciones'] ?? [], 'ir_a')) as $destino) {
+            foreach (array_merge([$p['siguiente'] ?? '', $p['si_falla'] ?? ''], array_column($p['opciones'] ?? [], 'ir_a')) as $destino) {
                 if ($destino !== '' && $destino !== 'fin' && !isset($ids[$destino])) {
                     throw new RuntimeException($donde . ': lleva a un paso que ya no existe. Elige otro.');
                 }
@@ -287,7 +303,7 @@ final class Flujos
         }
         $nuevo = self::idNuevo(array_merge($actuales, array_filter($crudos, 'is_array'), self::pasos($flujo)));
         $datos['paso'] = array_merge(array_map(fn ($x) => $x + ['op_titulo' => array_column($x['opciones'] ?? [], 'titulo'), 'op_ir' => array_column($x['opciones'] ?? [], 'ir_a')]
-                                                      + (isset($quitar[$x['id']]) ? ['quitar_archivo' => '1'] : []), $actuales),
+                                                      + PasosAvanzados::aFormulario($x) + (isset($quitar[$x['id']]) ? ['quitar_archivo' => '1'] : []), $actuales),
                                      [['id' => $nuevo, 'tipo' => 'mensaje', 'texto' => '']]);
         $datos['activo'] = '';
         return $datos;
@@ -315,8 +331,9 @@ final class Flujos
      * @param ?string $esperando paso que esperaba respuesta (null = empezar)
      * @return array{salidas:list<array>, esperando:?string, guardar:list<array{0:string,1:string}>, etiquetas:list<string>, etapa:?string, persona:bool, fin:bool}
      */
-    public static function avanzar(int $flujoId, array $pasos, ?string $esperando, string $texto, string $idBoton = '', ?callable $validar = null, string $negocio = '', string $idioma = 'es'): array
+    public static function avanzar(int $flujoId, array $pasos, ?string $esperando, string $texto, string $idBoton = '', ?callable $validar = null, string $negocio = '', string $idioma = 'es', ?callable $activo = null, array $vars = []): array
     {
+        self::$vars = $vars;   // $activo: ejecutor de los pasos web/ia (PasosAvanzados::ejecutor); sin él esos pasos siguen por «si falla»
         $r = ['salidas' => [], 'esperando' => null, 'guardar' => [], 'etiquetas' => [], 'etapa' => null, 'persona' => false, 'fin' => false];
         $porId = [];
         foreach ($pasos as $i => $p) {
@@ -339,6 +356,13 @@ final class Flujos
                     return $r;
                 }
                 $ir = self::destino($pasos, $porId, $p['id'], (string) ($p['opciones'][$k]['ir_a'] ?? ''));
+            } elseif ($p['tipo'] === 'formulario') {
+                if (!str_starts_with($idBoton, 'form:')) {   // escribió otra cosa: se le vuelve a mandar el formulario
+                    $r['salidas'][] = ['tipo' => 'formulario', 'texto' => self::rellenar((string) $p['texto'], $negocio), 'paso' => $p];
+                    $r['esperando'] = $p['id'];
+                    return $r;
+                }
+                $ir = self::destino($pasos, $porId, $p['id'], (string) ($p['siguiente'] ?? ''));
             } elseif ($p['tipo'] === 'pregunta') {
                 $valor = trim($texto);
                 $error = $validar ? $validar((string) $p['guardar'], $valor) : null;
@@ -364,6 +388,17 @@ final class Flujos
             if (!empty($p['archivo'])) {   // el archivo va antes del texto del paso
                 $r['salidas'][] = ['tipo' => 'archivo', 'archivo' => $p['archivo'], 'texto' => '📎 ' . $p['archivo']['nombre']];
             }
+            if (PasosAvanzados::esAvanzado($p)) {   // web / ia: hacen su trabajo y siguen por «siguiente» o por «si falla»
+                $x = PasosAvanzados::correr($p, $activo, $texto, self::$vars, function (string $t, array $v) use ($negocio): string {
+                    self::$vars = $v;
+                    return self::rellenar($t, $negocio);
+                });
+                self::$vars = $x['vars'];
+                $r['guardar'] = array_merge($r['guardar'], $x['guardar']);
+                $r['salidas'] = array_merge($r['salidas'], $x['salidas']);
+                $ir = self::destino($pasos, $porId, $p['id'], $x['ir']);
+                continue;
+            }
             $t = self::rellenar((string) $p['texto'], $negocio);
             $tipo = $p['tipo'] === 'botones' && empty($p['opciones']) ? 'mensaje' : $p['tipo'];
             switch ($tipo) {
@@ -373,6 +408,10 @@ final class Flujos
                     return $r;
                 case 'pregunta':
                     $r['salidas'][] = ['tipo' => 'texto', 'texto' => $t];
+                    $r['esperando'] = $p['id'];
+                    return $r;
+                case 'formulario':
+                    $r['salidas'][] = ['tipo' => 'formulario', 'texto' => $t, 'paso' => $p];
                     $r['esperando'] = $p['id'];
                     return $r;
                 case 'persona':
@@ -414,7 +453,11 @@ final class Flujos
 
     private static function rellenar(string $t, string $negocio): string
     {
-        return str_replace('{negocio}', $negocio, $t);
+        $m = ['{negocio}' => $negocio];
+        foreach (self::$vars as $k => $v) {
+            $m['{' . $k . '}'] = (string) $v;
+        }
+        return strtr($t, $m);   // una sola pasada: lo que trae una variable nunca se vuelve a interpretar
     }
 
     private static function salidaBotones(int $flujoId, array $p, string $texto, string $negocio): array
@@ -488,7 +531,8 @@ final class Flujos
             }
             return null;
         };
-        $r = self::avanzar((int) $flujo['id'], Traducir::pasos($flujo, $idioma), $esperando, $texto, $idBoton, $validar, (string) $linea['nombre'], $idioma);
+        $r = self::avanzar((int) $flujo['id'], Traducir::pasos($flujo, $idioma), $esperando, $texto, $idBoton, $validar, (string) $linea['nombre'], $idioma,
+                           PasosAvanzados::ejecutor($db, $linea, $contacto, $flujo, $ahora), Campos::de($contacto));
         $cid = (int) $contacto['id'];
 
         foreach ($r['guardar'] as [$donde, $valor]) {
@@ -524,6 +568,8 @@ final class Flujos
                 if (!$res['ok'] && empty($res['ventana']) && empty($res['bloqueado'])) {
                     continue;   // si el archivo ya no está o Meta no lo acepta, igual sigue con el texto (queda "falló" en el chat)
                 }
+            } elseif ($s['tipo'] === 'formulario') {
+                $res = FormulariosWa::enviarDeChatbot($db, $linea, $contacto, $s['paso'] + ['texto' => $s['texto']], $flujo, $ahora);
             } else {
                 $res = $s['tipo'] === 'botones'
                     ? $mens->botones($linea, $contacto, $s['texto'], $s['opciones'], 'flujo')
@@ -571,7 +617,7 @@ final class Flujos
         $r = [];
         foreach (array_slice($entradas, 0, 15) as $i => $e) {
             $r[] = ['de' => 'cliente', 'texto' => $e];
-            $x = self::avanzar((int) $flujo['id'], $pasos, $i === 0 ? null : $esperando, $e, '', null, $negocio, $idioma);
+            $x = self::avanzar((int) $flujo['id'], $pasos, $i === 0 ? null : $esperando, $e, '', null, $negocio, $idioma, PasosAvanzados::simulador());
             foreach ($x['salidas'] as $s) {
                 $r[] = ['de' => 'bot', 'texto' => ($s['tipo'] === 'archivo' ? $s['texto'] . ' (' . Archivos::tamanio((int) $s['archivo']['bytes']) . ')' : $s['texto']) . ($s['tipo'] === 'botones' ? "\n" . implode("\n", array_map(fn ($o, $k) => '[' . ($k + 1) . '] ' . $o['titulo'], $s['opciones'], array_keys($s['opciones']))) : '')];
             }

@@ -45,6 +45,13 @@ $pct = $r['respuesta']['total'] > 0 ? (int) round($r['respuesta']['contestados']
 </section>
 <?php endif; ?>
 
+<?php $cs = \TuWhatsApp\FormulariosWa::csat(db(), (int) $linea['id'], $r['desde'], $r['hasta']); if ($cs['n'] > 0): ?>
+<section class="tarjeta tk-tarjeta">
+    <h2>Satisfacción de clientes (encuestas por formulario)</h2>
+    <p><b><?= e(number_format((float) $cs['promedio'], 1, ',', '.')) ?></b> de 5 ⭐ · <?= (int) $cs['n'] ?> <?= $cs['n'] === 1 ? 'respuesta' : 'respuestas' ?></p>
+</section>
+<?php endif; ?>
+
 <section class="tarjeta tk-tarjeta">
     <h2>Pedidos pagados en el período</h2>
     <p><b><?= (int) $pedidosRep['n'] ?></b> <?= $pedidosRep['n'] === 1 ? 'pedido' : 'pedidos' ?> por <b><?= e(dinero($pedidosRep['total'])) ?></b>

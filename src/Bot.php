@@ -254,7 +254,10 @@ final class Bot
     /** Los últimos mensajes como "Cliente: …" / "Negocio: …". */
     private static function conversacion(PDO $db, int $contactoId): string
     {
-        $st = $db->prepare('SELECT direccion, texto FROM (SELECT * FROM mensajes WHERE contacto_id = ? ORDER BY creado DESC, id DESC LIMIT 20) x ORDER BY creado, id');
+        // (29 nov 2026) un audio ya transcrito se lee como lo que dijo el cliente (sigue siendo dato dentro de <conversacion>)
+        $st = $db->prepare("SELECT x.direccion, CASE WHEN t.estado = 'listo' AND t.texto <> '' THEN '[Nota de voz, pasada a texto] ' || t.texto ELSE x.texto END AS texto
+                            FROM (SELECT * FROM mensajes WHERE contacto_id = ? ORDER BY creado DESC, id DESC LIMIT 20) x
+                            LEFT JOIN transcripciones t ON t.mensaje_id = x.id ORDER BY x.creado, x.id");
         $st->execute([$contactoId]);
         $r = [];
         foreach ($st as $m) {

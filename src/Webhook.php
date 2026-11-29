@@ -53,6 +53,7 @@ final class Webhook
             $this->error($logId, 'No es JSON');
             return;
         }
+        $this->anotar($logId, $datos);
         $errores = [];
         foreach ((array) ($datos['entry'] ?? []) as $entry) {
             foreach ((array) ($entry['changes'] ?? []) as $cambio) {
@@ -68,6 +69,23 @@ final class Webhook
         }
         if ($errores) {
             $this->error($logId, implode(' | ', $errores));
+        }
+    }
+
+    /** Diagnóstico: guarda en el registro de qué número es el aviso, a qué teléfono, de qué tipo y su estado (para poder buscarlo). */
+    private function anotar(int $logId, array $datos): void
+    {
+        try {
+            $c = (array) ($datos['entry'][0]['changes'][0] ?? []);
+            $v = (array) ($c['value'] ?? []);
+            $linea = ($pnid = (string) ($v['metadata']['phone_number_id'] ?? '')) !== '' ? Lineas::porPhoneNumberId($this->db, $pnid) : null;
+            $e = (array) ($v['statuses'][0] ?? []);
+            $tel = (string) ($e['recipient_id'] ?? $v['messages'][0]['from'] ?? $v['message_echoes'][0]['to'] ?? $v['calls'][0]['from'] ?? $v['calls'][0]['to'] ?? '');
+            $estado = (string) ($e['status'] ?? (!empty($v['messages']) ? 'recibido' : (!empty($v['message_echoes']) ? 'eco' : '')));
+            $this->db->prepare('UPDATE webhook_log SET linea_id = ?, telefono = ?, tipo = ?, estado = ? WHERE id = ?')
+               ->execute([$linea['id'] ?? null, mb_substr(preg_replace('/\D+/', '', $tel), 0, 30), mb_substr((string) ($c['field'] ?? ''), 0, 40), mb_substr($estado, 0, 20), $logId]);
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp webhook anotar: ' . $e->getMessage());
         }
     }
 
@@ -123,7 +141,8 @@ final class Webhook
             'text' => (string) ($m['text']['body'] ?? ''),
             'interactive' => ($m['interactive']['type'] ?? '') === 'call_permission_reply'
                 ? (($m['interactive']['call_permission_reply']['response'] ?? '') === 'accept' ? '📞 Aceptó que lo llamen' : '📵 No aceptó que lo llamen')
-                : (string) ($m['interactive']['button_reply']['title'] ?? $m['interactive']['list_reply']['title'] ?? '[Respuesta]'),
+                : (($m['interactive']['type'] ?? '') === 'nfm_reply' ? '📋 Respondió un formulario'
+                : (string) ($m['interactive']['button_reply']['title'] ?? $m['interactive']['list_reply']['title'] ?? '[Respuesta]')),
             'button' => (string) ($m['button']['text'] ?? '[Botón]'),
             'image' => '[Foto]' . ($pie('image') !== '' ? ' ' . $pie('image') : ''),
             'video' => '[Video]' . ($pie('video') !== '' ? ' ' . $pie('video') : ''),
@@ -200,6 +219,13 @@ final class Webhook
         }
         if ($mediaId !== null) {
             $this->bajarArchivo($linea, (int) $id);
+            if (self::tipoDe($m) === 'audio') {   // (29 nov 2026, módulo D) solo se anota en la cola; se transcribe después de contestarle a Meta
+                try {
+                    Transcripcion::alLlegar($this->db, $linea, (int) $id);
+                } catch (\Throwable $e) {
+                    error_log('tuwhatsapp transcripción (cola): ' . $e->getMessage());
+                }
+            }
         }
         $this->db->prepare('UPDATE contactos SET ultimo_entrante = GREATEST(COALESCE(ultimo_entrante, ?), ?) WHERE id = ?')
            ->execute([$cuando->format('c'), $cuando->format('c'), $contacto['id']]);
@@ -220,6 +246,14 @@ final class Webhook
             'id' => (int) $id, 'wamid' => $wamid, 'tipo' => self::tipoDe($m), 'texto' => mb_substr($texto, 0, 4096), 'creado' => $cuando->format('c'),
             'archivo' => $mediaId !== null ? ['mime' => $mediaMime, 'nombre' => $mediaNombre] : null,
         ]);
+        Eventos::emitir($this->db, $linea, 'mensaje_recibido', ['mensaje_id' => (int) $id]);   // avisos a otros sistemas (módulo E): solo guarda en la cola
+        try {   // contacto nuevo: es su primer mensaje
+            if ((int) $this->db->query('SELECT count(*) FROM mensajes WHERE contacto_id = ' . (int) $contacto['id'])->fetchColumn() === 1) {
+                Eventos::emitir($this->db, $linea, 'contacto_nuevo', ['contacto_id' => (int) $contacto['id']]);
+            }
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp eventos: ' . $e->getMessage());
+        }
         try {   // reparto automático y aviso al celular de quien atiende (si falla, el mensaje igual queda guardado)
             Reparto::alLlegar($this->db, $linea, $contacto, $texto, $ahora);
             $contacto = Contactos::buscar($this->db, (int) $linea['id'], (int) $contacto['id']);
@@ -232,6 +266,10 @@ final class Webhook
         try {
             if (($m['interactive']['type'] ?? '') === 'call_permission_reply') {   // contestó el pedido de permiso para llamar
                 $this->motivo((int) $id, Llamadas::permiso($this->db, (int) $contacto['id'], (array) ($m['interactive']['call_permission_reply'] ?? [])) . ': no se contesta solo');
+                return;
+            }
+            if (($m['interactive']['type'] ?? '') === 'nfm_reply') {   // terminó un formulario de WhatsApp (src/FormulariosWa.php)
+                $this->motivo((int) $id, FormulariosWa::alResponder($this->db, $linea, $contacto, $m, (int) $id, $ahora));
                 return;
             }
             // Bot de soporte (28 nov 2026): si es un número autorizado de un cliente, el soporte se encarga (src/Soporte.php).
@@ -428,6 +466,19 @@ final class Webhook
         return null;
     }
 
+    /** Aviso a otros sistemas (módulo E) de un cambio de estado. Nunca rompe el webhook. */
+    private function eventoEstado(int $lineaId, int $mensajeId, string $estado, string $error = ''): void
+    {
+        try {
+            $linea = Lineas::buscar($this->db, $lineaId);
+            if ($linea) {
+                Eventos::emitir($this->db, $linea, 'estado_mensaje', ['mensaje_id' => $mensajeId, 'estado' => $estado, 'error' => $error]);
+            }
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp eventos: ' . $e->getMessage());
+        }
+    }
+
     private function estado(array $s): void
     {
         $wamid = (string) ($s['id'] ?? '');
@@ -435,21 +486,31 @@ final class Webhook
         if ($wamid === '' || $nuevo === null) {
             return;
         }
-        $st = $this->db->prepare("SELECT id, estado, costo, categoria FROM mensajes WHERE wamid = ? AND direccion = 'sale'");
+        $st = $this->db->prepare("SELECT id, linea_id, estado, costo, categoria FROM mensajes WHERE wamid = ? AND direccion = 'sale'");
         $st->execute([$wamid]);
         $msg = $st->fetch();
         if (!$msg) {
             return;
         }
+        $ahora = $this->ahora ?? new DateTimeImmutable();
+        $cuando = isset($s['timestamp']) && (int) $s['timestamp'] > 0 ? (new DateTimeImmutable('@' . (int) $s['timestamp']))->setTimezone($ahora->getTimezone()) : $ahora;
         if ($nuevo === 'fallido') {
             $err = (array) ($s['errors'][0] ?? []);
-            $this->db->prepare("UPDATE mensajes SET estado = 'fallido', costo = 0, error = ? WHERE id = ?")
-               ->execute([Meta::explicar($err), $msg['id']]);
+            $this->db->prepare("UPDATE mensajes SET estado = 'fallido', costo = 0, error = ?, error_codigo = NULLIF(?, 0), fallido_en = ? WHERE id = ?")
+               ->execute([Meta::explicar($err), Meta::claveError($err), $cuando->format('c'), $msg['id']]);
+            Diagnostico::revisarPico($this->db, (int) $msg['linea_id'], $ahora);
+            $this->eventoEstado((int) $msg['linea_id'], (int) $msg['id'], 'fallido', Meta::explicar($err));
             return;
         }
+        // Ruta del mensaje: la hora de cada paso (aunque Meta los avise en otro orden)
+        $col = ['enviado' => 'enviado_en', 'entregado' => 'entregado_en', 'leido' => 'leido_en'][$nuevo];
+        $this->db->prepare("UPDATE mensajes SET $col = COALESCE($col, ?) WHERE id = ?")->execute([$cuando->format('c'), $msg['id']]);
         $antes = self::ORDEN_ESTADOS[$msg['estado']] ?? 99;
         if (self::ORDEN_ESTADOS[$nuevo] > $antes) {
             $this->db->prepare('UPDATE mensajes SET estado = ? WHERE id = ?')->execute([$nuevo, $msg['id']]);
+            if (in_array($nuevo, ['entregado', 'leido'], true)) {
+                $this->eventoEstado((int) $msg['linea_id'], (int) $msg['id'], $nuevo);
+            }
         }
         $p = $s['pricing'] ?? null;
         if (is_array($p) && array_key_exists('billable', $p)) {

@@ -142,7 +142,7 @@ final class Integraciones
                             LEFT JOIN usuarios u ON u.id = m.usuario_id WHERE m.linea_id = ? AND m.creado >= now() - make_interval(days => ?) ORDER BY m.creado, m.id");
         $st->execute([$lineaId, max(1, min(366, $dias))]);
         foreach ($st as $m) {
-            $quien = ['cliente' => 'Cliente', 'panel' => 'Equipo (panel)', 'auto' => 'Automático', 'bot' => 'Agente con IA', 'flujo' => 'Chatbot', 'tienda' => 'Tienda en línea', 'campania' => 'Campaña', 'celular' => 'Celular', 'pendiente' => 'Pendiente'][$m['origen']] ?? $m['origen'];
+            $quien = ['cliente' => 'Cliente', 'panel' => 'Equipo (panel)', 'auto' => 'Automático', 'bot' => 'Agente con IA', 'flujo' => 'Chatbot', 'tienda' => 'Tienda en línea', 'campania' => 'Campaña', 'celular' => 'Celular', 'pendiente' => 'Pendiente', 'api' => 'API'][$m['origen']] ?? $m['origen'];
             $r[] = [self::fecha($m['creado']), $m['telefono'], $m['nombre'] !== '' ? $m['nombre'] : $m['nombre_whatsapp'], $m['direccion'] === 'entra' ? 'Recibido' : 'Enviado',
                     $m['usuario'] ? $quien . ': ' . $m['usuario'] : $quien, $m['tipo'], (string) $m['texto'], $m['estado'], number_format((float) $m['costo'], 4, ',', '')];
         }

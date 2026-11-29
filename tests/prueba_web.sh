@@ -682,8 +682,18 @@ post "/?r=integraciones" --data-urlencode "accion=guardar" --data-urlencode "url
 ok 'tiene "red interna"' "no deja avisar a la red interna del servidor"
 post "/?r=integraciones" --data-urlencode "accion=guardar" --data-urlencode "url=http://hook.ejemplo.com/x"
 ok 'tiene "debe empezar con https"' "solo https"
-get "/?r=mas"; ok 'tiene "r=embudo" && tiene "r=seguimientos" && tiene "r=reportes" && tiene "r=ia" && tiene "r=enlaces" && tiene "r=integraciones"' "Más con todos los módulos"
+get "/?r=mas"; ok 'tiene "r=embudo" && tiene "r=seguimientos" && tiene "r=reportes" && tiene "r=ia" && tiene "r=enlaces" && tiene "r=integraciones" && tiene "r=conexiones"' "Más con todos los módulos"
+echo "== Conexiones salientes (módulo E)"
+get "/?r=conexiones"; ok '[ "$CODIGO" = 200 ] && tiene "Conexiones salientes" && tiene "Nuevo destino"' "pantalla de conexiones salientes"
+post "/?r=conexiones" --data-urlencode "accion=crear" --data-urlencode "nombre=Malo" --data-urlencode "url=https://127.0.0.1/robar" --data-urlencode "eventos[]=llamada"
+ok 'tiene "red interna"' "conexiones: no deja avisar a la red interna"
+post "/?r=conexiones" --data-urlencode "accion=crear" --data-urlencode "nombre=Malo" --data-urlencode "url=http://8.8.8.8/x" --data-urlencode "eventos[]=llamada"
+ok 'tiene "debe empezar con https"' "conexiones: solo https"
+post "/?r=conexiones" --data-urlencode "accion=crear" --data-urlencode "nombre=Make pedidos" --data-urlencode "url=https://8.8.8.8/hook" --data-urlencode "eventos[]=pedido_pagado" --data-urlencode "eventos[]=llamada"
+ok 'tiene "Make pedidos" && tiene "whsec_" && tiene "no se vuelve a mostrar"' "conexiones: crea un destino y muestra la clave una vez"
+get "/?r=conexiones"; ok 'tiene "Make pedidos" && ! tiene "whsec_" && tiene "Enviar prueba"' "conexiones: la clave no se vuelve a ver"
 entrar luis@tukan.com "$CLAVE_LUIS"
+get "/?r=conexiones"; ok '[ "$CODIGO" = 302 ]' "el agente no abre conexiones salientes"
 get "/?r=reportes"; ok '[ "$CODIGO" = 302 ]' "el agente no abre reportes"
 get "/?r=integraciones&bajar=contactos"; ok '[ "$CODIGO" = 302 ]' "el agente no descarga los contactos"
 seguir "/?r=embudo"; ok 'tiene "Embudo de ventas"' "el agente sí usa el embudo"
@@ -1214,7 +1224,7 @@ panel aprobar
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ESPERADO=$(sqlp "SELECT (date '$VENCE0' + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$ESPERADO\"" "$P" && grep -q "\"pago_id\":\"[0-9]*\"" "$P" && grep -q "\"monto\":20" "$P"' "registrar_pago del Panel: cuenta al día suma un mes a su vencimiento"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
 ok '[ "$(sqlp "SELECT count(*)||metodo||monto FROM pagos_plan WHERE empresa_id = $EMP GROUP BY metodo, monto")" = "1plux20.00" ]' "el pago queda guardado"
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ok 'grep -q "\"repetida\":true" "$P" && [ "$(sqlp "SELECT count(*) FROM pagos_plan WHERE empresa_id = $EMP")" = 1 ] && [ "$(sqlp "SELECT vence FROM empresas WHERE id = $EMP")" = "$ESPERADO" ]' "el mismo aviso dos veces no suma dos meses"
@@ -1244,7 +1254,7 @@ panel aprobar
 registrarPago 22222222222222222222222222222222 todo 15.0
 MES=$(sqlp "SELECT (current_date + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$MES\"" "$P" && grep -q "\"estado\":\"activo\"" "$P"' "registrar_pago en una demo: activa un mes desde el pago"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo$MES" ]' "la demo pasa a cliente activo con el plan que pagó (sin IA)"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodopasos_avanzados,transcripcion$MES" ]' "la demo pasa a cliente activo con el plan que pagó (sin IA)"
 seguir "/?r=cuenta&plux=aprobado"; ok 'tiene "Pago recibido" && tiene "Tu plan: Todo incluido" && tiene "Próxima renovación" && ! tiene "Estás en la <b>demo</b>" && tiene "Cancelar mi plan"' "la demo que pagó ve su cuenta activa"
 # 8. Cuenta vencida (no entra): también puede pagar desde la pantalla de cuenta no disponible
 panel limpiar
@@ -1415,16 +1425,38 @@ get "/?r=firebase"; post "/?r=firebase" --data-urlencode "accion=quitar"
 ok 'tiene "Clave de Firebase quitada" && [ "$(sqlp "SELECT count(*) FROM ajustes WHERE clave IN ('"'"'fcm_clave'"'"', '"'"'fcm_acceso'"'"')")" = 0 ]' "quitar la clave"
 J="$J_FCM_ANTES"
 
+echo "== Claves de API (módulo B: API v2 + MCP)"
+get "/?r=mas";  ok 'tiene "r=claves_api" && tiene "Claves de API"' "Más: aparece Claves de API"
+get "/?r=claves_api"; ok '[ "$CODIGO" = 200 ] && tiene "Crear una clave" && tiene "Todavía no tienes claves"' "pantalla de claves vacía"
+post "/?r=claves_api" --data-urlencode "accion=crear" --data-urlencode "nombre=Claude de prueba" --data-urlencode "alcance=lectura" --data-urlencode "limite=60"
+ok 'tiene "Cópiala ahora" && grep -qE "twk_[0-9a-f]{48}" "$P" && tiene "Claude de prueba" && tiene "Solo leer"' "crea la clave y la muestra una vez"
+CLAVE_API=$(grep -oE "twk_[0-9a-f]{48}" "$P" | head -1)
+get "/?r=claves_api"; ok '! tiene "$CLAVE_API" && tiene "${CLAVE_API:0:12}" && tiene "Activa" && tiene "Última vez usada: nunca"' "al recargar ya no se ve entera, solo el prefijo"
+ok '[ "$(sqlp "SELECT count(*) FROM api_claves WHERE hash = encode(sha256('"'"'$CLAVE_API'"'"'::bytea), '"'"'hex'"'"')")" = 1 ] && [ "$(sqlp "SELECT count(*) FROM api_claves WHERE hash LIKE '"'"'twk_%'"'"'")" = 0 ]' "en la base solo queda el hash"
+CODIGO=$(curl -s -o "$P" -w '%{http_code}' -H "Authorization: Bearer $CLAVE_API" "$W/api_v2.php/lineas"); ok '[ "$CODIGO" = 200 ] && tiene "\"ok\":true" && tiene "Tukán ventas"' "la clave sirve en la API v2"
+get "/?r=claves_api"; ok '! tiene "Última vez usada: nunca" && tiene "lineas"' "queda anotado el uso"
+post "/?r=claves_api" --data-urlencode "accion=crear" --data-urlencode "nombre=" --data-urlencode "alcance=lectura"; ok 'tiene "Ponle un nombre"' "sin nombre no se crea"
+ID_API=$(sqlp "SELECT id FROM api_claves WHERE hash = encode(sha256('$CLAVE_API'::bytea), 'hex')")
+post "/?r=claves_api" --data-urlencode "accion=limite" --data-urlencode "id=$ID_API" --data-urlencode "limite=7"; ok 'tiene "Límite cambiado" && tiene "Límite: 7 por minuto"' "cambiar el límite"
+post "/?r=claves_api" --data-urlencode "accion=revocar" --data-urlencode "id=$ID_API"; ok 'tiene "Clave revocada" && tiene "Revocada"' "revocar la clave"
+CODIGO=$(curl -s -o "$P" -w '%{http_code}' -H "Authorization: Bearer $CLAVE_API" "$W/api_v2.php/lineas"); ok '[ "$CODIGO" = 401 ] && tiene "clave_revocada"' "la clave revocada ya no sirve"
+
 echo "== Permisos de lo nuevo"
 entrar luis@tukan.com "$CLAVE_LUIS"
-for R in catalogo cobros flujos equipo campos tienda; do get "/?r=$R"; ok '[ "$CODIGO" = 302 ]' "el agente no abre $R"; done
+for R in catalogo cobros flujos equipo campos tienda claves_api; do get "/?r=$R"; ok '[ "$CODIGO" = 302 ]' "el agente no abre $R"; done
 get "/?r=llamadas"; ok '[ "$CODIGO" = 200 ] && ! tiene "Apagar llamadas"' "el agente ve las llamadas pero no las apaga"
 post "/?r=llamadas" --data-urlencode "accion=apagar"; ok 'tiene "Solo el administrador"' "el agente no apaga las llamadas"
 get "/?r=asistente"; post "/?r=asistente" --data-urlencode "accion=etiqueta" --data-urlencode "q=1" --data-urlencode "etiqueta=x"; ok 'tiene "Solo el administrador"' "el agente pregunta pero no cambia etiquetas"
 get "/?r=pedidos"; ok '[ "$CODIGO" = 200 ] && tiene "Pedidos"' "el agente sí ve los pedidos"
 get "/?r=app"; ok '[ "$CODIGO" = 200 ]' "el agente puede activar la app"
 get "/?r=mas"; ok 'tiene "r=pedidos" && ! tiene "r=catalogo" && tiene "r=app"' "Más del agente"
+get "/?r=diagnostico"; ok '[ "$CODIGO" = 302 ]' "el agente no abre Diagnóstico"
 J="$TUKAN_J"
+for T in fallidos registro salud; do get "/?r=diagnostico&t=$T"; ok '[ "$CODIGO" = 200 ] && tiene "Diagnóstico" && tiene "Salud de los números"' "el administrador abre Diagnóstico ($T)"; done
+get "/?r=diagnostico&t=salud&revisar=-1"; ok '[ "$CODIGO" = 200 ] && tiene "Token de Meta"' "Diagnóstico revisa la salud del número con Meta simulado"
+get "/?r=diagnostico&t=mensaje&m=99999999"; ok '[ "$CODIGO" = 302 ]' "ruta de un mensaje que no existe: vuelve"
+get "/?r=diagnostico&t=registro&lang=en"; ok 'tiene "Search what Meta told us"' "Diagnóstico en inglés"
+get "/?r=diagnostico&lang=es"
 
 echo "== Idiomas (botón 🌐)"
 get "/?r=bandeja&lang=en"

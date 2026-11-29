@@ -11,7 +11,7 @@ $idiomaPanel ??= 'es';
 $otroIdioma = $idiomaCliente !== $idiomaPanel;
 $conIa = modulo('ia');
 $nombresIdioma = ['es' => 'español', 'en' => 'inglés', 'pt' => 'portugués', 'fr' => 'francés', 'it' => 'italiano'];
-$origenes = ['cliente' => '', 'panel' => 'Por el sistema', 'auto' => 'Automático', 'bot' => 'Agente con IA', 'flujo' => 'Chatbot', 'tienda' => 'Tienda en línea', 'campania' => 'Campaña', 'celular' => 'Desde el celular', 'pendiente' => 'Pendiente'];
+$origenes = ['cliente' => '', 'panel' => 'Por el sistema', 'auto' => 'Automático', 'bot' => 'Agente con IA', 'flujo' => 'Chatbot', 'tienda' => 'Tienda en línea', 'campania' => 'Campaña', 'celular' => 'Desde el celular', 'pendiente' => 'Pendiente', 'api' => 'API (Claude u otro programa)'];
 $estados = ['enviando' => 'Enviando…', 'enviado' => '✓', 'entregado' => '✓✓', 'leido' => '✓✓ leído', 'fallido' => 'No se envió', 'bloqueado' => 'Bloqueado por el tope'];
 $silencio = !empty($c['silencio_hasta']) && new DateTimeImmutable($c['silencio_hasta']) > new DateTimeImmutable();
 $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']) > new DateTimeImmutable();
@@ -59,6 +59,7 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
 <?php if ($gratis): ?>
 <p class="nota nota-ok">Llegó desde un anuncio: sus mensajes no se cobran hasta <?= e(hora_corta($c['gratis_hasta'])) ?>.</p>
 <?php endif; ?>
+<?php $tarjetasForm = \TuWhatsApp\FormulariosWa::tarjetasDeContacto(db(), (int) $linea['id'], (int) $c['id']); $formsPub = $ventana ? \TuWhatsApp\FormulariosWa::publicados(db(), (int) $linea['id']) : []; ?>
 <ol class="mensajes" id="mensajes"data-contacto="<?= (int) $c['id'] ?>" data-ultimo="<?= (int) (end($mensajes)['id'] ?? 0) ?>">
     <?php foreach ($mensajes as $m): ?>
     <li class="burbuja <?= $m['direccion'] === 'entra' ? 'entra' : 'sale origen-' . e($m['origen']) ?> <?= in_array($m['estado'], ['fallido', 'bloqueado'], true) ? 'fallo' : '' ?>">
@@ -71,6 +72,17 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
         <a href="<?= e($src) ?>" target="_blank" rel="noopener" class="adjunto-foto"><img src="<?= e($src) ?>" alt="Foto" loading="lazy"></a>
         <?php elseif ($m['tipo'] === 'audio'): ?>
         <audio controls preload="none" src="<?= e($src) ?>"></audio>
+        <?php $tr = $m['direccion'] === 'entra' ? ($transcripciones[(int) $m['id']] ?? null) : null; if ($tr): /* (29 nov 2026, módulo D) transcripción del audio */ ?>
+        <?php if ($tr['estado'] === 'listo' && $tr['texto'] !== ''): ?>
+        <details class="transcripcion"><summary class="enlace">Ver transcripción</summary><p class="pequeno"><?= '<!--notr-->' . e($tr['texto']) . '<!--/notr-->' ?></p></details>
+        <?php elseif ($tr['estado'] === 'listo'): ?><span class="motivo">No se escuchó nada que transcribir.</span>
+        <?php elseif (in_array($tr['estado'], ['pendiente', 'procesando'], true)): ?><span class="suave pequeno">Transcribiendo el audio…</span>
+        <?php else: ?><span class="motivo">No se transcribió: <?= '<!--notr-->' . e($tr['error']) . '<!--/notr-->' ?></span>
+        <?php if (in_array($tr['estado'], ['fallo', 'tope'], true) && es_admin()): ?>
+        <form method="post" action="<?= e(url('transcripcion')) ?>" class="en-linea"><?= csrf_campo() ?><input type="hidden" name="accion" value="reintentar"><input type="hidden" name="mensaje" value="<?= (int) $m['id'] ?>"><button class="enlace pequeno">Transcribir de nuevo</button></form>
+        <?php endif; ?>
+        <?php endif; ?>
+        <?php endif; ?>
         <?php elseif ($m['tipo'] === 'video'): ?>
         <video controls preload="none" src="<?= e($src) ?>"></video>
         <?php else: ?>
@@ -79,6 +91,10 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
         <?php if ($pie !== ''): ?><p><?= '<!--notr-->' . nl2br(e($pie)) . '<!--/notr-->' ?></p><?php endif; ?>
         <?php else: ?>
         <p><?= '<!--notr-->' . nl2br(e($m['texto'])) . '<!--/notr-->' ?></p>
+        <?php endif; ?>
+        <?php $tf = $tarjetasForm[(int) $m['id']] ?? null; if ($tf): ?>
+        <div class="tarjeta-formulario"><b>📋 <?= u($tf['formulario'] !== '' ? $tf['formulario'] : 'Formulario') ?></b><?= $tf['verificado'] ? '' : ' <small class="suave">(no se mandó desde aquí)</small>' ?>
+            <ul><?php foreach ($tf['filas'] as [$q, $v]): ?><li><b><?= u($q) ?>:</b> <?= u($v) ?></li><?php endforeach; ?></ul></div>
         <?php endif; ?>
         <span class="pie">
             <?php if ($m['direccion'] === 'sale'): ?><?= e($origenes[$m['origen']] ?? '') ?> · <?php endif; ?>
@@ -104,6 +120,16 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
     </li>
     <?php endforeach; ?>
 </ol>
+
+<?php if ($formsPub): ?>
+<details class="tarjeta tk-tarjeta plegable"><summary>📋 Enviar formulario</summary>
+<form method="post" class="formulario"><?= csrf_campo() ?><input type="hidden" name="accion" value="enviar_formulario">
+    <label>Formulario<select name="formulario_id" required><?php foreach ($formsPub as $fp): ?><option value="<?= (int) $fp['id'] ?>"><?= e($fp['nombre']) ?></option><?php endforeach; ?></select></label>
+    <label>Mensaje<input name="texto_formulario" maxlength="1000" placeholder="Completa este formulario 👇"></label>
+    <label>Botón<input name="boton_formulario" maxlength="30" placeholder="Abrir formulario"></label>
+    <button class="boton boton-claro tk-boton secundario">Enviar formulario</button>
+</form></details>
+<?php endif; ?>
 
 <?php if (!empty($traduccion) && $conIa): ?>
 <form method="post" class="confirmar-traduccion tarjeta tk-tarjeta" id="confirmar-traduccion">

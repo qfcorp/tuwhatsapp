@@ -336,6 +336,27 @@ final class Telegram
     }
 
     /**
+     * (29 nov 2026) Aviso del módulo Diagnóstico a los ADMINISTRADORES de la cuenta que conectaron su Telegram (y no lo apagaron).
+     * $texto: texto o función que recibe el idioma de cada persona y devuelve el texto (se escapa aquí). Devuelve cuántos salieron.
+     */
+    public static function avisarAdmins(PDO $db, int $empresaId, string|callable $texto, string $enlace = '/?r=diagnostico', string $boton = 'Abrir Diagnóstico'): int
+    {
+        if (!self::configurado()) {
+            return 0;
+        }
+        $mensajes = [];
+        foreach (self::equipo($db, $empresaId) as $u) {
+            if ($u['rol'] !== 'admin' || $u['tg_chat_id'] === null || (int) $u['tg_modo'] === 0) {
+                continue;
+            }
+            $idioma = (string) ($u['idioma'] ?: 'es');
+            $mensajes[(int) $u['id']] = ['chat_id' => (int) $u['tg_chat_id'], 'text' => self::h(is_callable($texto) ? $texto($idioma) : tukan_tr($texto, $idioma)), 'parse_mode' => 'HTML', 'disable_web_page_preview' => true,
+                'reply_markup' => ['inline_keyboard' => [[['text' => tukan_tr($boton, $idioma), 'url' => self::base() . $enlace]]]]];
+        }
+        return self::entregar($db, $mensajes);
+    }
+
+    /**
      * A quién se avisa al momento de ese chat (la misma regla que Push::mensajeNuevo y el respaldo por correo): quien lo atiende,
      * si está activo; si no (sin asignar o asignado a alguien desactivado), el equipo que recibe chats (si nadie recibe chats, los
      * administradores). Si a ninguna de esas personas le llega ningún aviso (ni del celular ni por Telegram), también a los administradores.
@@ -373,6 +394,15 @@ final class Telegram
             }
         }
         return $ok;
+    }
+
+    /** (29 nov 2026) Aviso suelto de texto a una persona con Telegram conectado (lo usa src/Eventos.php). Devuelve 1 si salió, 0 si no. */
+    public static function avisoTexto(PDO $db, int $usuarioId, string $texto): int
+    {
+        $st = $db->prepare('SELECT tg_chat_id FROM usuarios WHERE id = ? AND tg_chat_id IS NOT NULL');
+        $st->execute([$usuarioId]);
+        $chat = $st->fetchColumn();
+        return $chat === false ? 0 : self::entregar($db, [$usuarioId => ['chat_id' => (int) $chat, 'text' => $texto]]);
     }
 
     public const PRUEBAS_POR_HORA = 3;
