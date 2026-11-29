@@ -27,7 +27,8 @@ final class Soporte
     public const HUMANO_SEGUNDOS = 14400; // «hablar con una persona»: el bot calla 4 horas
     public const VENTAS_SEGUNDOS = 86400; // «ventas»: el flujo de ventas manda 24 horas
     public const TEXTO_LARGO = 30;        // un texto así de largo sin haber elegido nada se toma como pedido
-    public const MAX_FOTO = 5242880;      // 5 MB: lo mismo que acepta el Panel
+    public const MAX_FOTO = 5242880;
+    public const MAX_ARCHIVO = 5242880;   // Excel, CSV o PDF: lo mismo que acepta el Panel      // 5 MB: lo mismo que acepta el Panel
     public const ESPERA_PANEL = 45;       // segundos (la IA lee la foto mientras tanto)
 
     public static function activo(): bool
@@ -117,8 +118,8 @@ final class Soporte
     {
         $hola = trim($nombre) !== '' ? 'Hola ' . mb_substr(trim($nombre), 0, 30) . ' 👋' : 'Hola 👋';
         return $hola . ' Soy el asistente de soporte de Tukán. ¿Qué necesitas?' . "\n\n"
-            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n\n"
-            . 'Responde con el número, o mándame directamente la foto.';
+            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista o nómina (Excel)\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n\n"
+            . 'Responde con el número, o mándame directamente la foto o el Excel.';
     }
 
     /**
@@ -176,7 +177,7 @@ final class Soporte
                     return 'Soporte: pidió subir una foto';
                 case '2':
                     $fija('lista');
-                    $decir("Perfecto. Pégame aquí la lista (o mándame la foto de la lista) y dime de qué es.\nPara volver, escribe *menu*.");
+                    $decir("Perfecto. Pégame aquí la lista, mándame la foto o el *Excel (.xlsx)* con la nómina, y dime de qué equipo o torneo es.\nPara volver, escribe *menu*.");
                     return 'Soporte: pidió actualizar una lista';
                 case '3':
                     return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, 'Listo, ya aviso a una persona del equipo. Te escribe por aquí en cuanto pueda.');
@@ -188,13 +189,19 @@ final class Soporte
         }
 
         $esFoto = $msg['tipo'] === 'imagen';
+        $esTabla = $msg['tipo'] === 'documento' && self::esArchivoLeible($msg);   // Excel (.xlsx), CSV o PDF: nóminas y listas
+        $esXlsViejo = $msg['tipo'] === 'documento' && !$esTabla && preg_match('/\.xls$/i', (string) ($msg['media_nombre'] ?? '')) === 1;
         $textoLargo = $esTexto && mb_strlen($texto) >= self::TEXTO_LARGO;
         $esperando = in_array($estado, ['foto', 'lista'], true);
-        if ($esFoto || $textoLargo || ($esperando && $esTexto && trim($texto) !== '')) {
+        if ($esFoto || $esTabla || $textoLargo || ($esperando && $esTexto && trim($texto) !== '')) {
             return self::pedido($db, $linea, $contacto, $reg, $msg, $texto, $ahora, $http, $decir, $fija);
         }
-        if (!$esTexto && !$esFoto) {   // audio, video, documento, ubicación...
-            $decir("Por ahora solo puedo leer fotos y texto. Mándalo así, o escribe *3* para hablar con una persona.");
+        if ($esXlsViejo) {
+            $decir("Ese Excel es del formato viejo (.xls) y no lo puedo leer. Ábrelo, elige *Guardar como* → *Libro de Excel (.xlsx)* y mándamelo de nuevo. O escribe *3* para hablar con una persona.");
+            return 'Soporte: Excel .xls viejo, se pidió .xlsx';
+        }
+        if (!$esTexto && !$esFoto) {   // audio, video, otros documentos, ubicación...
+            $decir("Por ahora puedo leer fotos, texto, Excel (.xlsx), CSV y PDF. Mándalo así, o escribe *3* para hablar con una persona.");
             return 'Soporte: ese tipo de archivo no se lee';
         }
         // Texto corto sin haber elegido nada ("hola", "buenas"): el menú
@@ -203,13 +210,24 @@ final class Soporte
         return 'Soporte: se mostró el menú';
     }
 
+    /** ¿Es un documento que el Panel sabe leer? Excel moderno, CSV o PDF (por su nombre o por su tipo). */
+    private static function esArchivoLeible(array $msg): bool
+    {
+        $nombre = (string) ($msg['media_nombre'] ?? '');
+        $mime = (string) ($msg['media_mime'] ?? '');
+        return preg_match('/\.(xlsx|csv|pdf)$/i', $nombre) === 1
+            || in_array($mime, ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv', 'application/pdf'], true);
+    }
+
     /** Manda el pedido (texto y/o foto) al Panel y le contesta al cliente. Nunca lanza error. */
     private static function pedido(PDO $db, array $linea, array $contacto, array $reg, array $msg, string $texto, DateTimeImmutable $ahora,
                                    ?callable $http, callable $decir, callable $fija): string
     {
         $body = ['accion' => 'crear', 'numero_id' => $reg['numero_id'], 'telefono' => (string) $contacto['telefono'],
                  'texto' => mb_substr(trim($texto), 0, 4000), 'ref_externa' => (string) $msg['wamid']];
-        if ($msg['tipo'] === 'imagen') {
+        if ($msg['tipo'] === 'imagen' || $msg['tipo'] === 'documento') {
+            $esDoc = $msg['tipo'] === 'documento';
+            $que = $esDoc ? 'archivo' : 'foto';
             $st = $db->prepare('SELECT media_ruta FROM mensajes WHERE id = ?');
             $st->execute([$msg['id']]);
             $ruta = (string) $st->fetchColumn();
@@ -222,15 +240,20 @@ final class Soporte
             $archivo = $ruta !== '' ? Archivos::ruta($ruta) : null;
             $bytes = $archivo !== null ? (string) file_get_contents($archivo) : '';
             if ($bytes === '') {
-                return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, 'No pude abrir esa foto. Ya aviso a una persona del equipo para que la revise.', 'Soporte: no se pudo bajar la foto');
+                return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, "No pude abrir ese $que. Ya aviso a una persona del equipo para que lo revise.", "Soporte: no se pudo bajar el $que");
             }
             if (strlen($bytes) > self::MAX_FOTO) {
-                $decir('Esa foto pesa demasiado (máximo 5 MB). Mándala de nuevo como foto normal, no como archivo.');
-                return 'Soporte: foto muy pesada';
+                $decir($esDoc ? 'Ese archivo pesa demasiado (máximo 5 MB). Quita hojas o filas que no hagan falta y mándalo de nuevo.' : 'Esa foto pesa demasiado (máximo 5 MB). Mándala de nuevo como foto normal, no como archivo.');
+                return 'Soporte: ' . $que . ' muy pesado';
             }
-            $body['imagen_base64'] = base64_encode($bytes);
+            if ($esDoc) {
+                $body['archivo_base64'] = base64_encode($bytes);
+                $body['archivo_nombre'] = (string) ($msg['media_nombre'] ?? '');
+            } else {
+                $body['imagen_base64'] = base64_encode($bytes);
+            }
         } elseif (trim($texto) === '') {
-            $decir('No recibí nada para anotar. Mándame la foto o el texto.');
+            $decir('No recibí nada para anotar. Mándame la foto, el Excel o el texto.');
             return 'Soporte: mensaje vacío';
         }
         $r = self::llamar($body, self::ESPERA_PANEL, $http);
@@ -246,8 +269,11 @@ final class Soporte
             return 'Soporte: llegó al límite por hora';
         }
         if ($codigo === 'adjunto') {
-            $decir('No pude leer esa foto. Mándala de nuevo como foto normal (JPG o PNG), o escribe *3* para hablar con una persona.');
-            return 'Soporte: foto no válida';
+            $err = trim((string) ($r['error'] ?? ''));
+            $decir($msg['tipo'] === 'documento'
+                ? ($err !== '' ? "No pude leer ese archivo: $err" : 'No pude leer ese archivo.') . "\nPrueba guardándolo como Excel (.xlsx) o CSV, o escribe *3* para hablar con una persona."
+                : 'No pude leer esa foto. Mándala de nuevo como foto normal (JPG o PNG), o escribe *3* para hablar con una persona.');
+            return 'Soporte: ' . ($msg['tipo'] === 'documento' ? 'archivo' : 'foto') . ' no válido';
         }
         if ($codigo === 'no_autorizado') {
             self::olvidar($db, (string) $contacto['telefono']);   // ya no está autorizado: vuelve a ventas

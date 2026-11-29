@@ -222,8 +222,47 @@ igual($estadoDe($DANNY), 'humano', 'una foto que no se pudo bajar de Meta: pasa 
 $llega($DANNY, 'menu');
 $limpiar();
 $llega($DANNY, '', ['type' => 'audio', 'audio' => ['id' => 'A1', 'mime_type' => 'audio/ogg']]);
-ok(str_contains(implode(' ', $textos()), 'solo puedo leer fotos y texto'), 'un audio: se le explica que solo se leen fotos y texto');
+ok(str_contains(implode(' ', $textos()), 'fotos, texto, Excel'), 'un audio: se le explica qué sí se lee (fotos, texto, Excel, CSV, PDF)');
 igual($llamadas(), [], '...y no se manda nada al Panel');
+
+echo "== Soporte: Excel, CSV y PDF (nóminas)\n";
+$docMsg = function (string $wamid, ?string $ruta, string $nombre, string $mime) use ($db, $lid, $contacto): int {
+    $st = $db->prepare("INSERT INTO mensajes (linea_id, contacto_id, direccion, origen, tipo, texto, wamid, estado, leido, media_id, media_mime, media_nombre, media_ruta)
+                        VALUES (?, ?, 'entra', 'cliente', 'documento', '', ?, 'recibido', false, 'M2', ?, ?, ?) RETURNING id");
+    $st->execute([$lid, $contacto['id'], $wamid, $mime, $nombre, $ruta]);
+    return (int) $st->fetchColumn();
+};
+$xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+$excel = "PK\x03\x04" . str_repeat('x', 600);
+$ruta = Archivos::guardarBytes($excel, $xlsxMime, (int) $linea['empresa_id']);
+$limpiar();
+$id = $docMsg('wamid.XLS1', $ruta, 'nomina.xlsx', $xlsxMime);
+$r = Soporte::alLlegar($db, $linea, $contacto, ['id' => $id, 'wamid' => 'wamid.XLS1', 'tipo' => 'documento', 'media_nombre' => 'nomina.xlsx', 'media_mime' => $xlsxMime], '', '', new DateTimeImmutable());
+$c = $llamadas();
+igual([count($c), $c[0]['archivo_bytes'] ?? null, $c[0]['archivo_nombre'] ?? null, $c[0]['imagen_bytes'] ?? null], [1, strlen($excel), 'nomina.xlsx', 0], 'un Excel llega completo al Panel, con su nombre y sin pasar por foto');
+ok(str_starts_with((string) $r, 'Soporte: pedido #'), 'se anota el pedido del Excel (' . $r . ')');
+ok(str_contains(implode(' ', $textos()), '✅ Recibido'), '...y se le confirma al cliente');
+$limpiar();
+$id = $docMsg('wamid.XLS2', $ruta, 'vieja.xls', 'application/vnd.ms-excel');
+Soporte::alLlegar($db, $linea, $contacto, ['id' => $id, 'wamid' => 'wamid.XLS2', 'tipo' => 'documento', 'media_nombre' => 'vieja.xls', 'media_mime' => 'application/vnd.ms-excel'], '', '', new DateTimeImmutable());
+igual($llamadas(), [], 'un Excel viejo (.xls) no se manda');
+ok(str_contains(implode(' ', $textos()), 'Libro de Excel (.xlsx)'), '...se le explica cómo guardarlo');
+$limpiar();
+$id = $docMsg('wamid.DOC1', $ruta, 'carta.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+Soporte::alLlegar($db, $linea, $contacto, ['id' => $id, 'wamid' => 'wamid.DOC1', 'tipo' => 'documento', 'media_nombre' => 'carta.docx', 'media_mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], '', '', new DateTimeImmutable());
+igual($llamadas(), [], 'un Word no se manda');
+ok(str_contains(implode(' ', $textos()), 'fotos, texto, Excel'), '...se le dice qué sí se lee');
+$limpiar();
+$grandeX = Archivos::guardarBytes("PK\x03\x04" . str_repeat('x', Soporte::MAX_ARCHIVO + 10), $xlsxMime, (int) $linea['empresa_id']);
+$id = $docMsg('wamid.XLS3', $grandeX, 'enorme.xlsx', $xlsxMime);
+Soporte::alLlegar($db, $linea, $contacto, ['id' => $id, 'wamid' => 'wamid.XLS3', 'tipo' => 'documento', 'media_nombre' => 'enorme.xlsx', 'media_mime' => $xlsxMime], '', '', new DateTimeImmutable());
+igual($llamadas(), [], 'un Excel de más de 5 MB no se manda');
+ok(str_contains(implode(' ', $textos()), 'pesa demasiado'), '...se le avisa');
+$limpiar();
+$id = $docMsg('wamid.XLS4', null, 'sinbajar.xlsx', $xlsxMime);
+Soporte::alLlegar($db, $linea, $contacto, ['id' => $id, 'wamid' => 'wamid.XLS4', 'tipo' => 'documento', 'media_nombre' => 'sinbajar.xlsx', 'media_mime' => $xlsxMime], '', '', new DateTimeImmutable());
+igual($estadoDe($DANNY), 'humano', 'un Excel que no se pudo bajar de Meta: pasa a una persona (no se pierde)');
+$llega($DANNY, 'menu');
 
 echo "== Soporte: estado que vence y contactos personales\n";
 $cid = (int) $contacto['id'];
