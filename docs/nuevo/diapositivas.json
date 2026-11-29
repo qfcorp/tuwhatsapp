@@ -1,0 +1,6 @@
+{
+  "_ayuda": "Una entrada por modulo nuevo (puntos: 3 o 4 cortos). 'comparacion' puede ser true, false, o {\"filas\":[{\"funcion\":\"...\",\"nosotros\":\"Sí\",\"kapso\":\"Sí/No/texto\"}]} para llenar la columna Kapso.",
+  "modulos": [],
+  "comparacion": true,
+  "_ejemplo_modulo": {"id": "diagnostico", "etiqueta": "Diagnóstico de entregas", "titulo": "Sepa por qué un mensaje no llegó", "puntos": ["Mensajes fallidos con el error explicado", "Ruta de cada mensaje", "Reintentar con un toque"]}
+}
