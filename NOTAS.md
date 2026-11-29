@@ -579,7 +579,7 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - La tienda (tienda.tukansoftware.com/a-medida) abre WhatsApp al 098 366 2181 con «Hola Tukán 👋 Quiero *títulos vMix a medida* (solicitud N° … de la Tienda Tukán).» + los datos.
 - `src/ChatbotsTukan.php`: 6.º chatbot **Títulos vMix a medida**, en 5 idiomas, sin IA. p1 pregunta el tipo (Marcador deportivo, Paquete deportivo,
   Créditos y lower thirds, Evento o empresa, Otro) → explica qué incluye (etiqueta «a medida …», etapa interesado) → p3 pide los datos (notas) →
-  p4 pasa a una persona con «desde USD 150 + IVA» (**precio a confirmar con Dimitry**). Etiqueta general «titulos a medida».
+  p4 pasa a una persona: «cada diseño a medida se cotiza de acuerdo a tu proyecto» (sin precio fijo, decisión de Dimitry 29 nov). Etiqueta general «titulos a medida».
 - `Flujos::elegir` + `Reglas::palabraMasLarga`: entre los chatbots de palabras gana el de la palabra más larga que aparece (antes ganaba el primero
   por id). Así el mensaje de la tienda, que dice «vMix», va a este y no a «Tienda gráficos vMix». El de primer mensaje funciona igual que antes.
 - Pruebas: tests/prueba_chatbots_tukan.php (mensaje real de la tienda, «quiero gráficos para vmix» sigue en la tienda, recorridos en 5 idiomas,

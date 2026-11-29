@@ -187,13 +187,13 @@ $caminos = [
     ['Tienda gráficos vMix', 'it', ['Contenuto e prezzo'], '12 $ + IVA'],
     ['Soporte', 'en', ['Help group'], 'https://t.me/+dQfU0W9yvo85MzRh'],
     // (29 nov 2026) títulos a medida: tipo → datos → pasa a una persona con la cotización
-    ['Títulos vMix a medida', 'es', ['1', 'Fútbol, Liga Barrial La Floresta, azul y blanco, tengo logo, para el 15 de diciembre'], 'USD 150 + IVA'],
+    ['Títulos vMix a medida', 'es', ['1', 'Fútbol, Liga Barrial La Floresta, azul y blanco, tengo logo, para el 15 de diciembre'], 'cotiza de acuerdo a tu proyecto'],
     ['Títulos vMix a medida', 'es', ['Paquete deportivo', 'Ecuavóley, Copa Quito'], 'te manda la cotización'],
-    ['Títulos vMix a medida', 'es', ['5', 'Un reloj para una boda'], 'se cotiza antes de empezar'],
-    ['Títulos vMix a medida', 'en', ['Credits & lower thirds', 'Podcast, blue'], 'USD 150 + VAT'],
-    ['Títulos vMix a medida', 'pt', ['Evento ou empresa', 'Congresso'], 'US$ 150 + impostos'],
-    ['Títulos vMix a medida', 'fr', ['1', 'Basket'], '150 $ + TVA'],
-    ['Títulos vMix a medida', 'it', ['Altro', 'Gara di nuoto'], '150 $ + IVA'],
+    ['Títulos vMix a medida', 'es', ['5', 'Un reloj para una boda'], 'cotiza de acuerdo a tu proyecto'],
+    ['Títulos vMix a medida', 'en', ['Credits & lower thirds', 'Podcast, blue'], 'quoted according to your project'],
+    ['Títulos vMix a medida', 'pt', ['Evento ou empresa', 'Congresso'], 'orçado de acordo com o seu projeto'],
+    ['Títulos vMix a medida', 'fr', ['1', 'Basket'], 'chiffrée selon votre projet'],
+    ['Títulos vMix a medida', 'it', ['Altro', 'Gara di nuoto'], 'preventivato in base al tuo progetto'],
 ];
 foreach ($caminos as [$nombre, $idioma, $toques, $debe]) {
     $f = $flujos[$nombre];
