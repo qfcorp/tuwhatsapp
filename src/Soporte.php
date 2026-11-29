@@ -114,12 +114,75 @@ final class Soporte
     // La conversación
     // ------------------------------------------------------------------
 
+    /**
+     * «partidos Abierta sábado» → ['torneo' => 'abierta', 'desde' => ..., 'hasta' => ...]. Las palabras de día se leen aparte;
+     * lo que sobra es el campeonato (el programa decide si coincide con uno solo; si no, lo dice).
+     * @return array<string,string>
+     */
+    public static function filtrosPartidos(string $limpio, DateTimeImmutable $ahora): array
+    {
+        $t = preg_replace('/^(partidos|links?|enlaces|hojas?)\s*/u', '', $limpio) ?? '';
+        $f = [];
+        $dia = fn (string $d) => $ahora->modify($d)->format('Y-m-d');
+        if (preg_match('/\bfin de semana\b/u', $t)) {
+            $sab = $ahora->format('N') === '7' ? $ahora->modify('-1 day') : ($ahora->format('N') === '6' ? $ahora : $ahora->modify('next saturday'));
+            $f['desde'] = $ahora->format('N') === '5' || $ahora->format('N') === '6' || $ahora->format('N') === '7' ? $ahora->format('Y-m-d') : $sab->modify('-1 day')->format('Y-m-d');
+            $f['hasta'] = $sab->modify('+1 day')->format('Y-m-d');
+            $t = preg_replace('/\bfin de semana\b/u', ' ', $t) ?? $t;
+        } elseif (preg_match('/\bma[ñn]ana\b/u', $t)) {
+            $f['desde'] = $dia('+1 day');
+            $f['hasta'] = $f['desde'];
+            $t = preg_replace('/\bma[ñn]ana\b/u', ' ', $t) ?? $t;
+        } elseif (preg_match('/\bhoy\b/u', $t)) {
+            $f['desde'] = $ahora->format('Y-m-d');
+            $f['hasta'] = $f['desde'];
+            $t = preg_replace('/\bhoy\b/u', ' ', $t) ?? $t;
+        } else {
+            foreach (['lunes' => 'monday', 'martes' => 'tuesday', 'miercoles' => 'wednesday', 'miércoles' => 'wednesday', 'jueves' => 'thursday', 'viernes' => 'friday', 'sabado' => 'saturday', 'sábado' => 'saturday', 'domingo' => 'sunday'] as $es => $en) {
+                if (preg_match('/\b' . $es . '\b/u', $t)) {
+                    $f['desde'] = $ahora->format('N') === (string) date('N', strtotime($en)) ? $ahora->format('Y-m-d') : $ahora->modify('next ' . $en)->format('Y-m-d');
+                    $f['hasta'] = $f['desde'];
+                    $t = preg_replace('/\b' . $es . '\b/u', ' ', $t) ?? $t;
+                    break;
+                }
+            }
+        }
+        $t = trim(preg_replace('/\b(de|del|la|el|los|las|el torneo|torneo|campeonato|categoria|categoría)\b/u', ' ', $t) ?? '');
+        $t = trim(preg_replace('/\s+/u', ' ', $t) ?? '');
+        if ($t !== '') {
+            $f['torneo'] = mb_substr($t, 0, 60);
+        }
+        return $f;
+    }
+
+    /** Preguntas frecuentes de los administradores de TuVocalía: título corto → respuesta lista para copiar. Sin IA, sin costo. */
+    public const FAQ = [
+        ['Cambiar el número o el nombre de un jugador', "Escríbeme aquí, por ejemplo:\n«Cambia el número de Pedro Salazar de Bayern al 10»\n«Corrige el nombre de Pedro Salazar de Bayern a Pedro Salazar Vera»\nTe aviso cuando quede hecho. Si el número ya lo usa otro jugador de ese equipo, te lo digo y no cambio nada."],
+        ['Dar de baja a un jugador', "Escríbeme: «Da de baja a Pedro Salazar de Bayern». Queda fuera de la plantilla pero su historial (goles y tarjetas) se conserva."],
+        ['Inscribir un equipo o pasarlo a otro campeonato', "Escríbeme: «Inscribe a Bayern FC en la Abierta» o «Pasa a Bayern FC de Máster a la Abierta». Si el equipo ya tiene partidos en el campeonato del que sale, no se mueve (para no perder resultados) y te aviso."],
+        ['Armar los partidos de un equipo que entró tarde', "Escríbeme: «Arma el fixture de Bayern FC en la Abierta». Le pongo un rival en cada fecha que falta, sin tocar los partidos que ya existen. Si algún rival ya jugó esa fecha, el partido queda pendiente como fecha extra."],
+        ['Cambiar fecha, hora o cancha de un partido', "Escríbeme: «Pasa el partido Bayern vs HUB para el sábado 5 de diciembre a las 15:00 en la cancha 2». Solo funciona con partidos que todavía no se juegan."],
+        ['Corregir goles o tarjetas de un partido ya jugado', "Escríbeme qué quitar o agregar: «En Bayern vs HUB quita el gol del 9 de Bayern y pon una amarilla al 4 de HUB». El marcador se recalcula solo."],
+        ['Cargar la nómina de un equipo', "Mándame el Excel (.xlsx), la foto o pega la lista, y dime el equipo y el campeonato. Mejor con número y nombre completo de cada jugador. Si hay varios campeonatos parecidos te pregunto cuál."],
+        ['Sacar los enlaces de vocalía y la hoja para imprimir', "Escribe *5* (o *partidos Abierta sábado*). Te mando, partido por partido, el enlace para el vocal y el enlace de la hoja de vocalía para imprimir. Cada enlace es solo para el vocal de ese partido."],
+        ['Subir el acta de un partido', "Escribe *1* y mándame la foto de la hoja de vocalía (varias fotos, una por una). Yo leo goles y tarjetas y tú apruebas antes de que se cargue."],
+    ];
+
+    public static function menuFaq(): string
+    {
+        $t = "Preguntas frecuentes. ¿Cuál necesitas?\n\n";
+        foreach (self::FAQ as $i => $f) {
+            $t .= ($i + 1) . '. ' . $f[0] . "\n";
+        }
+        return $t . "\nResponde con el número. Para volver, escribe *menu*. Si tu duda es otra, escríbela con tus palabras o escribe *3* para hablar con una persona.";
+    }
+
     public static function menu(string $nombre): string
     {
         $hola = trim($nombre) !== '' ? 'Hola ' . mb_substr(trim($nombre), 0, 30) . ' 👋' : 'Hola 👋';
         return $hola . ' Soy el asistente de soporte de Tukán. ¿Qué necesitas?' . "\n\n"
-            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista o nómina (Excel)\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n\n"
-            . 'Responde con el número, o mándame directamente la foto o el Excel.';
+            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista o nómina (Excel)\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n5️⃣ Partidos de la semana: enlaces de vocales y hojas para imprimir\n6️⃣ Preguntas frecuentes (cómo hago…)\n\n"
+            . 'Responde con el número, mándame la foto o el Excel, o escríbeme lo que necesitas (ej.: «arma el fixture de Bayern», «partidos Abierta sábado»).';
     }
 
     /**
@@ -166,6 +229,37 @@ final class Soporte
             $fija('menu');
             $decir('Listo, cancelado. Escribe *menu* cuando quieras.');
             return 'Soporte: canceló';
+        }
+
+        // Preguntas frecuentes (sin IA): el número elige el tema; «menu» vuelve
+        if ($esTexto && $estado === 'faq' && preg_match('/^\d{1,2}$/', $limpio) === 1) {
+            $i = (int) $limpio - 1;
+            if (isset(self::FAQ[$i])) {
+                $decir(self::FAQ[$i][0] . "\n\n" . self::FAQ[$i][1] . "\n\nOtra pregunta: escribe su número, o *menu* para volver.");
+                return 'Soporte: pregunta frecuente ' . ($i + 1);
+            }
+            $decir(self::menuFaq());
+            return 'Soporte: se mostraron las preguntas frecuentes';
+        }
+        if ($esTexto && (($limpio === '6' && in_array($estado, ['menu', 'foto', 'lista'], true)) || in_array($limpio, ['preguntas', 'preguntas frecuentes', 'faq', 'como hago', 'cómo hago'], true))) {
+            $fija('faq');
+            $decir(self::menuFaq());
+            return 'Soporte: se mostraron las preguntas frecuentes';
+        }
+
+        // Partidos de la semana con los enlaces de los vocales y las hojas para imprimir (solo lee: no pide aprobación)
+        if ($esTexto && (($limpio === '5' && in_array($estado, ['menu', 'foto', 'lista'], true)) || preg_match('/^(partidos|links?|enlaces|hojas?)(\s|$)/u', $limpio) === 1)) {
+            $r = self::llamar(['accion' => 'consultar', 'telefono' => preg_replace('/\D+/', '', (string) $contacto['telefono']), 'numero_id' => $reg['numero_id'],
+                'filtros' => $limpio === '5' ? [] : self::filtrosPartidos($limpio, $ahora)], 25, $http);
+            if (!empty($r['ok']) && is_array($r['mensajes'] ?? null) && $r['mensajes']) {
+                foreach ($r['mensajes'] as $m) {
+                    $decir((string) $m);
+                }
+                $decir("Para otro campeonato o día escribe, por ejemplo: *partidos Abierta*, *partidos hoy*, *partidos mañana*, *partidos fin de semana* o *partidos Bayern*.");
+                return 'Soporte: partidos y enlaces de vocalía';
+            }
+            $decir(!empty($r['error']) ? (string) $r['error'] : 'No pude consultar los partidos ahora. Intenta en unos minutos o escribe *3* para hablar con una persona.');
+            return 'Soporte: consulta de partidos sin respuesta';
         }
 
         // Una opción del menú

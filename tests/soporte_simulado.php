@@ -26,7 +26,7 @@ if (!$bien) {
 }
 $d = json_decode($cuerpo, true) ?: [];
 $accion = (string) ($d['accion'] ?? '');
-file_put_contents($log, json_encode(['accion' => $accion, 'numero_id' => $d['numero_id'] ?? null, 'telefono' => $d['telefono'] ?? null, 'texto' => $d['texto'] ?? null,
+file_put_contents($log, json_encode(['filtros' => $d['filtros'] ?? null, 'accion' => $accion, 'numero_id' => $d['numero_id'] ?? null, 'telefono' => $d['telefono'] ?? null, 'texto' => $d['texto'] ?? null,
     'archivo_bytes' => isset($d['archivo_base64']) ? strlen((string) base64_decode((string) $d['archivo_base64'])) : 0, 'archivo_nombre' => $d['archivo_nombre'] ?? null, 'imagen_bytes' => isset($d['imagen_base64']) ? strlen((string) base64_decode((string) $d['imagen_base64'])) : 0, 'ref' => $d['ref_externa'] ?? null], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
 
 if ($accion === 'identificar') {
@@ -37,6 +37,11 @@ if ($accion === 'identificar') {
         default => [],
     };
     sale(200, ['ok' => true, 'coincidencias' => $lista]);
+}
+if ($accion === 'consultar') {
+    if ((int) ($d['numero_id'] ?? 0) === 9) sale(200, ['ok' => false, 'codigo' => 'no_autorizado', 'error' => 'Este número no está autorizado.']);
+    if (($d['filtros']['torneo'] ?? '') === 'caido') sale(200, ['ok' => false, 'codigo' => 'consulta', 'error' => 'No pude consultar el programa ahora. Intenta en unos minutos.']);
+    sale(200, ['ok' => true, 'mensajes' => ['*TORNEO SDQ — PARTIDOS Y VOCALÍAS* https://tuvocalia.com/vocal.php?k=abc', 'segundo mensaje']]);
 }
 if ($accion === 'crear') {
     $texto = (string) ($d['texto'] ?? '');

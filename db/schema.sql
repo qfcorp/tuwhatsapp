@@ -900,6 +900,9 @@ CREATE TABLE IF NOT EXISTS soporte_cache (
 );
 CREATE TABLE IF NOT EXISTS soporte_estado (
     contacto_id integer PRIMARY KEY REFERENCES contactos(id) ON DELETE CASCADE,
-    estado      text NOT NULL CHECK (estado IN ('menu', 'foto', 'lista', 'humano', 'ventas')),
+    estado      text NOT NULL CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'humano', 'ventas')),
     actualizado timestamptz NOT NULL DEFAULT now()
 );
+-- (29 nov 2026) preguntas frecuentes del menú: el estado «faq»
+ALTER TABLE soporte_estado DROP CONSTRAINT IF EXISTS soporte_estado_estado_check;
+ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'humano', 'ventas'));

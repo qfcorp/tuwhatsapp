@@ -585,3 +585,8 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - Pruebas: tests/prueba_chatbots_tukan.php (mensaje real de la tienda, «quiero gráficos para vmix» sigue en la tienda, recorridos en 5 idiomas,
   regla del más específico y del primer mensaje). Todo el `tests/correr.sh` en verde.
 - Instalar en el servidor (VPS-1, usuario ubuntu): `sudo -u "$(sudo stat -c %U /var/www/tuwhatsapp)" git -C /var/www/tuwhatsapp pull --ff-only origin main && sudo -u www-data php /var/www/tuwhatsapp/deploy/chatbots_tukan.php` (pone los 6 chatbots con sus textos de fábrica).
+
+## 29 nov 2026 — Menú del bot de soporte (opciones 5 y 6)
+- 5️⃣ Partidos de la semana: enlaces de vocalía + hoja para imprimir (consulta al Panel, accion=consultar, sin aprobación). También por texto: «partidos Abierta sábado», «partidos hoy/mañana/fin de semana», «links …».
+- 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
+- Pruebas: Soporte 98/0; suite completa sin fallas.
