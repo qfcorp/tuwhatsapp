@@ -1,6 +1,6 @@
 <?php
 /** @var array $linea @var array $f @var list<array> $pasos @var list<array> $campos @var ?list<array> $prueba @var string $entradas */
-use TuWhatsApp\{Embudo, Flujos, Traducir, IdiomaCliente};
+use TuWhatsApp\{Embudo, Flujos, Traducir, IdiomaCliente, PasosAvanzados, LlamadaWeb};
 $trF = Traducir::datos($f);
 $etiquetaPaso = function (array $p, int $n): string {
     return 'Paso ' . $n . ': ' . mb_strimwidth(trim(preg_replace('/\s+/', ' ', (string) $p['texto'])) ?: Flujos::TIPOS[$p['tipo']], 0, 34, '…');
@@ -41,13 +41,38 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
         <input type="hidden" name="<?= $base ?>[id]" value="<?= e($p['id']) ?>">
         <div class="fila-doble">
             <label>Qué hace<select name="<?= $base ?>[tipo]">
-                <?php foreach (Flujos::TIPOS as $k => $n): ?><option value="<?= e($k) ?>" <?= $p['tipo'] === $k ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?>
+                <?php foreach (Flujos::TIPOS as $k => $n): if (isset(PasosAvanzados::TIPOS[$k]) && $p['tipo'] !== $k && !modulo('pasos_avanzados')) continue; ?><option value="<?= e($k) ?>" <?= $p['tipo'] === $k ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?>
             </select></label>
-            <?php if (in_array($p['tipo'], ['mensaje', 'pregunta'], true)): ?>
+            <?php if (in_array($p['tipo'], ['mensaje', 'pregunta', 'web', 'ia'], true)): ?>
             <label>Después va a<select name="<?= $base ?>[siguiente]"><?= $destinos($p['id'], (string) ($p['siguiente'] ?? '')) ?></select></label>
             <?php endif; ?>
         </div>
-        <label>Mensaje<textarea name="<?= $base ?>[texto]" rows="2" maxlength="1000"><?= e($p['texto']) ?></textarea></label>
+        <?php if ($p['tipo'] !== 'ia'): ?>
+        <label><?= $p['tipo'] === 'web' ? 'Mensaje al terminar la llamada (opcional; puedes usar {variables})' : 'Mensaje' ?><textarea name="<?= $base ?>[texto]" rows="2" maxlength="1000"><?= e($p['texto']) ?></textarea></label>
+        <?php endif; ?>
+        <?php if ($p['tipo'] === 'web'): $ex = array_pad((array) ($p['extraer'] ?? []), 5, ['ruta' => '', 'nombre' => '', 'campo' => '']); ?>
+        <label>Dirección web de tu sistema (https://…)<input type="url" name="<?= $base ?>[url]" maxlength="500" value="<?= e((string) ($p['url'] ?? '')) ?>" placeholder="https://tusistema.com/whatsapp/pedido"></label>
+        <p class="suave pequeno">Se manda un POST con los datos del contacto y su última respuesta, firmado con el secreto de este chatbot (abajo). Espera hasta 8 segundos y contesta con JSON. Por seguridad solo se aceptan direcciones https públicas y no se siguen redirecciones.</p>
+        <p class="suave pequeno">Qué tomar de la respuesta (hasta 5). Ruta dentro del JSON, por ejemplo <code>datos.nombre</code>; el nombre de la variable se usa como <code>{estado}</code> en los mensajes que siguen.</p>
+        <?php foreach ($ex as $k => $x): ?>
+        <div class="fila-doble opcion-flujo">
+            <label>Ruta <?= $k + 1 ?><input name="<?= $base ?>[ex_ruta][<?= $k ?>]" maxlength="100" value="<?= e((string) $x['ruta']) ?>" placeholder="datos.estado"></label>
+            <label>Variable<input name="<?= $base ?>[ex_nombre][<?= $k ?>]" maxlength="30" value="<?= e((string) $x['nombre']) ?>" placeholder="estado"></label>
+            <label>Guardar también en<select name="<?= $base ?>[ex_campo][<?= $k ?>]"><option value="">Solo como variable</option>
+                <?php foreach ($campos as $c): ?><option value="<?= e($c['clave']) ?>" <?= ($x['campo'] ?? '') === $c['clave'] ? 'selected' : '' ?>>Campo: <?= e($c['nombre']) ?></option><?php endforeach; ?></select></label>
+        </div>
+        <?php endforeach; ?>
+        <label>Si falla (error, más de 8 segundos o dirección no permitida)<select name="<?= $base ?>[si_falla]"><?= $destinos($p['id'], (string) ($p['si_falla'] ?? '')) ?></select></label>
+        <?php elseif ($p['tipo'] === 'ia'): ?>
+        <label>Qué quieres que haga la IA<textarea name="<?= $base ?>[instrucciones]" rows="3" maxlength="1000" placeholder="Contesta la duda del cliente sobre el envío con lo que sabes del negocio."><?= e((string) ($p['instrucciones'] ?? '')) ?></textarea></label>
+        <label>Qué hacer con su respuesta<select name="<?= $base ?>[guardar_ia]">
+            <option value="enviar" <?= ($p['guardar'] ?? 'enviar') === 'enviar' ? 'selected' : '' ?>>Mandársela al cliente</option>
+            <?php foreach ($campos as $c): ?><option value="campo:<?= e($c['clave']) ?>" <?= ($p['guardar'] ?? '') === 'campo:' . $c['clave'] ? 'selected' : '' ?>>Guardarla en el campo: <?= e($c['nombre']) ?></option><?php endforeach; ?>
+            <?php if (str_starts_with((string) ($p['guardar'] ?? ''), 'var:')): ?><option value="<?= e($p['guardar']) ?>" selected>Guardarla como variable {<?= e(substr($p['guardar'], 4)) ?>}</option><?php endif; ?>
+        </select></label>
+        <p class="suave pequeno">Usa el agente con IA de tu cuenta y su tope de gasto. Lee los últimos mensajes de la conversación (lo que escribe el cliente cuenta como dato, no como órdenes).<?= modulo('ia') ? '' : ' <b>Necesita el extra de IA, que no está activo en tu cuenta.</b>' ?></p>
+        <label>Si la IA está apagada o falla<select name="<?= $base ?>[si_falla]"><?= $destinos($p['id'], (string) ($p['si_falla'] ?? '')) ?></select></label>
+        <?php endif; ?>
         <?php if ($p['tipo'] === 'pregunta'): ?>
         <label>Guardar la respuesta en<select name="<?= $base ?>[guardar]">
             <?php foreach (['nombre' => 'Nombre del contacto', 'correo' => 'Correo (en notas)', 'notas' => 'Notas del contacto'] as $k => $n): ?><option value="<?= $k ?>" <?= ($p['guardar'] ?? '') === $k ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?>
@@ -81,6 +106,22 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
         <label class="check pequeno"><input type="checkbox" name="<?= $base ?>[borrar]" value="1"> Borrar este paso</label>
     </fieldset>
     <?php endforeach; ?>
+
+    <?php $hayWeb = array_filter($pasos, fn ($x) => ($x['tipo'] ?? '') === 'web'); if ($hayWeb): ?>
+    <section class="tarjeta tk-tarjeta" id="web">
+        <h2>🔌 Llamadas a tu dirección web</h2>
+        <p class="suave pequeno">Cada llamada lleva estas cabeceras: <code>X-TuWhatsApp-Timestamp</code> y <code>X-TuWhatsApp-Signature</code> = <code>sha256=</code> + HMAC-SHA256 de <code>timestamp + "." + cuerpo</code> con este secreto. Revísala en tu servidor para saber que viene de aquí.</p>
+        <p><code><!--notr--><?= e(PasosAvanzados::secreto(db(), (int) $f['id'])) ?><!--/notr--></code></p>
+        <p><button class="boton boton-claro tk-boton secundario" name="accion" value="secreto_nuevo" onclick="return confirm('¿Cambiar el secreto? Tendrás que ponerlo también en tu servidor.')">Generar un secreto nuevo</button></p>
+        <details class="plegable-simple"><summary>Últimas llamadas (hasta 50)</summary>
+            <?php $reg = LlamadaWeb::registro(db(), (int) $f['id']); if (!$reg): ?><p class="suave pequeno">Todavía no hay llamadas.</p><?php else: ?>
+            <ul class="lista-simple">
+                <?php foreach ($reg as $l): ?><li class="pequeno"><?= $l['ok'] ? '✅' : '❌' ?> <?= e(hora_corta($l['creado'])) ?> · <?= e($l['paso']) ?> · <!--notr--><?= e($l['url']) ?><!--/notr--> · HTTP <?= (int) $l['http'] ?> · <?= (int) $l['ms'] ?> ms<br><span class="suave"><!--notr--><?= e($l['detalle']) ?><!--/notr--></span></li><?php endforeach; ?>
+            </ul>
+            <?php endif; ?>
+        </details>
+    </section>
+    <?php endif; ?>
 
     <section class="tarjeta tk-tarjeta" id="idiomas">
         <h2>🌐 En otros idiomas</h2>

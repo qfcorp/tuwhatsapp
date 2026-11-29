@@ -200,6 +200,13 @@ final class Webhook
         }
         if ($mediaId !== null) {
             $this->bajarArchivo($linea, (int) $id);
+            if (self::tipoDe($m) === 'audio') {   // (29 nov 2026, módulo D) solo se anota en la cola; se transcribe después de contestarle a Meta
+                try {
+                    Transcripcion::alLlegar($this->db, $linea, (int) $id);
+                } catch (\Throwable $e) {
+                    error_log('tuwhatsapp transcripción (cola): ' . $e->getMessage());
+                }
+            }
         }
         $this->db->prepare('UPDATE contactos SET ultimo_entrante = GREATEST(COALESCE(ultimo_entrante, ?), ?) WHERE id = ?')
            ->execute([$cuando->format('c'), $cuando->format('c'), $contacto['id']]);

@@ -1214,7 +1214,7 @@ panel aprobar
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ESPERADO=$(sqlp "SELECT (date '$VENCE0' + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$ESPERADO\"" "$P" && grep -q "\"pago_id\":\"[0-9]*\"" "$P" && grep -q "\"monto\":20" "$P"' "registrar_pago del Panel: cuenta al día suma un mes a su vencimiento"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
 ok '[ "$(sqlp "SELECT count(*)||metodo||monto FROM pagos_plan WHERE empresa_id = $EMP GROUP BY metodo, monto")" = "1plux20.00" ]' "el pago queda guardado"
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ok 'grep -q "\"repetida\":true" "$P" && [ "$(sqlp "SELECT count(*) FROM pagos_plan WHERE empresa_id = $EMP")" = 1 ] && [ "$(sqlp "SELECT vence FROM empresas WHERE id = $EMP")" = "$ESPERADO" ]' "el mismo aviso dos veces no suma dos meses"
@@ -1244,7 +1244,7 @@ panel aprobar
 registrarPago 22222222222222222222222222222222 todo 15.0
 MES=$(sqlp "SELECT (current_date + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$MES\"" "$P" && grep -q "\"estado\":\"activo\"" "$P"' "registrar_pago en una demo: activa un mes desde el pago"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo$MES" ]' "la demo pasa a cliente activo con el plan que pagó (sin IA)"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodopasos_avanzados,transcripcion$MES" ]' "la demo pasa a cliente activo con el plan que pagó (sin IA)"
 seguir "/?r=cuenta&plux=aprobado"; ok 'tiene "Pago recibido" && tiene "Tu plan: Todo incluido" && tiene "Próxima renovación" && ! tiene "Estás en la <b>demo</b>" && tiene "Cancelar mi plan"' "la demo que pagó ve su cuenta activa"
 # 8. Cuenta vencida (no entra): también puede pagar desde la pantalla de cuenta no disponible
 panel limpiar

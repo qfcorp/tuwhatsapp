@@ -46,3 +46,9 @@ if (function_exists('fastcgi_finish_request')) {
 ignore_user_abort(true);
 set_time_limit(60);
 (new \TuWhatsApp\Webhook(db()))->procesar($cuerpo);
+// (29 nov 2026, módulo D) Ya se le contestó a Meta: ahora se transcriben los audios que llegaron (cola en la base; si algo queda, bin/transcribir.php)
+try {
+    \TuWhatsApp\Transcripcion::procesarPendientes(db(), 3);
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp transcripción: ' . $e->getMessage());
+}

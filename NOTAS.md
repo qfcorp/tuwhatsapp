@@ -590,3 +590,11 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - 5️⃣ Partidos de la semana: enlaces de vocalía + hoja para imprimir (consulta al Panel, accion=consultar, sin aprobación). También por texto: «partidos Abierta sábado», «partidos hoy/mañana/fin de semana», «links …».
 - 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
 - Pruebas: Soporte 98/0; suite completa sin fallas.
+
+## Módulo D: pasos avanzados y transcripción (29 nov 2026)
+- Módulos `pasos_avanzados` y `transcripcion` en src/Modulos.php (incluidos en los dos planes, $0; schema.sql los enciende una vez a las cuentas existentes).
+- Pasos `web` e `ia` en src/Flujos.php (cambios mínimos: TIPOS, limpiarPasos, avanzar con ejecutor opcional y variables, responder, simular); lógica en src/PasosAvanzados.php; red segura (SSRF, firma HMAC `X-TuWhatsApp-Signature`, 8 s, 64 KB, sin redirecciones, registro de 50) en src/LlamadaWeb.php; IA en Asistente::paso.
+- Transcripción: src/Transcripcion.php (cola en tabla `transcripciones`, contador `transcripcion_uso`, variables TUWA_STT_URL/CLAVE/MODELO/TOPE_MIN), se procesa tras contestar a Meta (public/webhook.php) y con bin/transcribir.php por cron. Pantalla `transcripcion`.
+- Seam de pruebas: TUWA_WEB_PRUEBA_PERMITIR=host:puerto (solo esa pareja) y TUWA_WEB_ESPERA (solo baja la espera). No existen en producción.
+- Pruebas: tests/prueba_pasos_avanzados.php, tests/prueba_transcripcion.php (+ web_falso.php, stt_simulado.php). Puertos nuevos de correr.sh: WEBF_PUERTO, STT_PUERTO. La base de prueba debe llevar «prueba» en el nombre.
+- Manuales: docs/nuevo/pasos_avanzados.md y docs/nuevo/transcripcion.md.

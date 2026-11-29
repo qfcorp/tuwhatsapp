@@ -71,6 +71,17 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
         <a href="<?= e($src) ?>" target="_blank" rel="noopener" class="adjunto-foto"><img src="<?= e($src) ?>" alt="Foto" loading="lazy"></a>
         <?php elseif ($m['tipo'] === 'audio'): ?>
         <audio controls preload="none" src="<?= e($src) ?>"></audio>
+        <?php $tr = $m['direccion'] === 'entra' ? ($transcripciones[(int) $m['id']] ?? null) : null; if ($tr): /* (29 nov 2026, módulo D) transcripción del audio */ ?>
+        <?php if ($tr['estado'] === 'listo' && $tr['texto'] !== ''): ?>
+        <details class="transcripcion"><summary class="enlace">Ver transcripción</summary><p class="pequeno"><?= '<!--notr-->' . e($tr['texto']) . '<!--/notr-->' ?></p></details>
+        <?php elseif ($tr['estado'] === 'listo'): ?><span class="motivo">No se escuchó nada que transcribir.</span>
+        <?php elseif (in_array($tr['estado'], ['pendiente', 'procesando'], true)): ?><span class="suave pequeno">Transcribiendo el audio…</span>
+        <?php else: ?><span class="motivo">No se transcribió: <?= '<!--notr-->' . e($tr['error']) . '<!--/notr-->' ?></span>
+        <?php if (in_array($tr['estado'], ['fallo', 'tope'], true) && es_admin()): ?>
+        <form method="post" action="<?= e(url('transcripcion')) ?>" class="en-linea"><?= csrf_campo() ?><input type="hidden" name="accion" value="reintentar"><input type="hidden" name="mensaje" value="<?= (int) $m['id'] ?>"><button class="enlace pequeno">Transcribir de nuevo</button></form>
+        <?php endif; ?>
+        <?php endif; ?>
+        <?php endif; ?>
         <?php elseif ($m['tipo'] === 'video'): ?>
         <video controls preload="none" src="<?= e($src) ?>"></video>
         <?php else: ?>
