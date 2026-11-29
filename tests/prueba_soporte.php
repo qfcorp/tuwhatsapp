@@ -209,6 +209,16 @@ $llega($DANNY, 'goleadores maestros');
 igual([$llamadas()[0]['op'] ?? null, $llamadas()[0]['filtros']['que'] ?? null], ['consultar_tabla', 'goleadores'], '«goleadores …»: pide los goleadores');
 $limpiar();
 
+echo "== Soporte: agenda y morosos de otros programas\n";
+$limpiar();
+$llega($DANNY, 'Agenda mañana');
+$c = $llamadas();
+igual([$c[0]['op'] ?? null, isset($c[0]['filtros']['fecha'])], ['agenda', true], '«agenda mañana»: pide la agenda con la fecha');
+$limpiar();
+$llega($DANNY, 'deudores');
+igual($llamadas()[0]['op'] ?? null, 'morosos', '«deudores» se entiende como «morosos»');
+$limpiar();
+
 echo "== Soporte: Meta repite el mensaje\n";
 $limpiar();
 $cuerpoRepetido = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [

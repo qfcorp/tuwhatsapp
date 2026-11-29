@@ -172,6 +172,7 @@ final class Soporte
         ['Cambiar fecha, hora o cancha de un partido', "Escríbeme: «Pasa el partido Bayern vs HUB para el sábado 5 de diciembre a las 15:00 en la cancha 2». Solo funciona con partidos que todavía no se juegan."],
         ['Corregir goles o tarjetas de un partido ya jugado', "Escríbeme qué quitar o agregar: «En Bayern vs HUB quita el gol del 9 de Bayern y pon una amarilla al 4 de HUB». El marcador se recalcula solo."],
         ['Cargar la nómina de un equipo', "Mándame el Excel (.xlsx), la foto o pega la lista, y dime el equipo y el campeonato. Mejor con número y nombre completo de cada jugador. Si hay varios campeonatos parecidos te pregunto cuál."],
+        ['Ver la agenda, los morosos, la caja o las clases', "Escríbeme una sola palabra: *agenda* (citas de hoy; o *agenda mañana*), *caja*, *morosos*, *clases*, *cartera*, *asistencia*, *recordatorios*, *ordenes* o *mantenimientos*. Respondo con lo que tenga tu programa. Solo leo: no cambio nada."],
         ['Ver la tabla de posiciones o los goleadores', "Escríbeme: *tabla Abierta* o *goleadores Abierta* (con el nombre del campeonato). Te mando la tabla con PJ, PG-PE-PP, diferencia de goles y puntos, o los 15 máximos goleadores."],
         ['Postergar o suspender un partido', "Escríbeme: «Posterga el partido Bayern vs HUB por lluvia» o «Suspende el partido Bayern vs HUB». Queda marcado, sin borrar nada. Después me dices la fecha nueva: «Pasa Bayern vs HUB para el sábado 12 a las 15:00»."],
         ['Sacar los enlaces de vocalía y la hoja para imprimir', "Escribe *5* (o *partidos Abierta sábado*). Te mando, partido por partido, el enlace para el vocal y el enlace de la hoja de vocalía para imprimir. Cada enlace es solo para el vocal de ese partido."],
@@ -342,6 +343,23 @@ final class Soporte
             }
             $decir(!empty($r['error']) ? (string) $r['error'] : 'No pude consultar los partidos ahora. Intenta en unos minutos o escribe *3* para hablar con una persona.');
             return 'Soporte: consulta de partidos sin respuesta';
+        }
+
+        // Consultas de los demás programas (agenda, morosos, caja…): solo leen, no piden aprobación
+        if ($esTexto && preg_match('/^(agenda|citas|caja|morosos|deudores|deudas|clases|cartera|asistencia|recordatorios|[oó]rdenes|ordenes|mantenimientos)(\s|$)/u', $limpio, $mg) === 1) {
+            $mapa = ['citas' => 'agenda', 'deudores' => 'morosos', 'deudas' => 'morosos', 'órdenes' => 'ordenes'];
+            $palabra = $mapa[$mg[1]] ?? $mg[1];
+            $f = [];
+            if (preg_match('/\bma[ñn]ana\b/u', $limpio)) $f['fecha'] = $ahora->modify('+1 day')->format('Y-m-d');
+            $r = self::llamar(['accion' => 'consultar', 'op' => $palabra, 'telefono' => preg_replace('/\D+/', '', (string) $contacto['telefono']), 'numero_id' => $reg['numero_id'], 'filtros' => $f], 25, $http);
+            if (!empty($r['ok']) && is_array($r['mensajes'] ?? null) && $r['mensajes']) {
+                foreach ($r['mensajes'] as $m) {
+                    $decir((string) $m);
+                }
+                return 'Soporte: consulta «' . $palabra . '»';
+            }
+            $decir(!empty($r['error']) ? (string) $r['error'] : 'No pude consultar el programa ahora. Intenta en unos minutos o escribe *3* para hablar con una persona.');
+            return 'Soporte: consulta «' . $palabra . '» sin respuesta';
         }
 
         // Una opción del menú
