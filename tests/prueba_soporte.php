@@ -174,6 +174,31 @@ igual($estadoDe($DANNY), 'foto', 'y desde el menú el 1 vuelve a ser subir una f
 $llega($DANNY, 'menu');
 $limpiar();
 
+echo "== Soporte: equipo de Tukán (varios clientes)\n";
+$QF = '593995550001';
+$limpiar();
+$llega($QF, 'Hola');
+igual($estadoDe($QF), 'cliente', 'quien atiende a varios clientes primero elige con cuál habla');
+ok(str_contains($textos()[0], '1. Liga Alfa') && str_contains($textos()[0], '2. Torneo SDQ'), 'recibe la lista de clientes');
+$limpiar();
+$llega($QF, 'sdq');
+igual($estadoDe($QF), 'menu', 'escribir parte del nombre elige el cliente');
+ok(str_contains($textos()[0], 'Torneo SDQ') && str_contains($textos()[0], '5️⃣'), '...y le muestra el menú');
+$limpiar();
+$llega($QF, '5');
+$c = $llamadas();
+igual([$c[0]['accion'] ?? null, $c[0]['numero_id'] ?? null], ['consultar', 22], 'sus pedidos van al cliente elegido (numero_id 22)');
+$limpiar();
+$llega($QF, 'cliente');
+ok(str_contains($textos()[0], '1. Liga Alfa'), 'la palabra «cliente» deja cambiar de cliente');
+$limpiar();
+$llega($QF, '1');
+$limpiar();
+$llega($QF, '5');
+igual(($llamadas()[0]['numero_id'] ?? null), 21, 'elegir por número: ahora los pedidos van a Liga Alfa (21)');
+$llega($QF, 'menu');
+$limpiar();
+
 echo "== Soporte: Meta repite el mensaje\n";
 $limpiar();
 $cuerpoRepetido = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [

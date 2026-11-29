@@ -33,6 +33,8 @@ if ($accion === 'identificar') {
     $tel = (string) ($d['telefono'] ?? '');
     $lista = match ($tel) {
         '593986833077' => [['numero_id' => 7, 'programa' => 'tuvocalia', 'cliente_nombre' => 'Torneo SDQ', 'nombre' => 'Danny']],
+        '593995550001' => [['numero_id' => 21, 'programa' => 'tuvocalia', 'programa_nombre' => 'TuVocalía', 'cliente_nombre' => 'Liga Alfa', 'nombre' => 'Soporte QF', 'staff' => true],
+                           ['numero_id' => 22, 'programa' => 'tuvocalia', 'programa_nombre' => 'TuVocalía', 'cliente_nombre' => 'Torneo SDQ', 'nombre' => 'Soporte QF', 'staff' => true]],
         '593992222222' => [['numero_id' => 9, 'programa' => 'tuvocalia', 'cliente_nombre' => 'Liga X', 'nombre' => 'Rosa']],
         default => [],
     };

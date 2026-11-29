@@ -646,3 +646,5 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Seam de pruebas: TUWA_WEB_PRUEBA_PERMITIR=host:puerto (solo esa pareja) y TUWA_WEB_ESPERA (solo baja la espera). No existen en producción.
 - Pruebas: tests/prueba_pasos_avanzados.php, tests/prueba_transcripcion.php (+ web_falso.php, stt_simulado.php). Puertos nuevos de correr.sh: WEBF_PUERTO, STT_PUERTO. La base de prueba debe llevar «prueba» en el nombre.
 - Manuales: docs/nuevo/pasos_avanzados.md y docs/nuevo/transcripcion.md.
+## 29 nov 2026 — Equipo de Tukán: elegir cliente
+- Si el número atiende a varios clientes (los 2 del equipo de Tukán), el bot pide elegir con quién habla (lista numerada o parte del nombre); vale 12 h; la palabra «cliente» lo cambia. Tabla soporte_cliente + estado `cliente`. Soporte 105/0.

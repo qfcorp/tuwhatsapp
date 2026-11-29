@@ -898,14 +898,19 @@ CREATE TABLE IF NOT EXISTS soporte_cache (
     coincidencias text NOT NULL DEFAULT '[]',
     hasta         timestamptz NOT NULL
 );
-CREATE TABLE IF NOT EXISTS soporte_estado (
+CREATE TABLE IF NOT EXISTS soporte_cliente (
     contacto_id integer PRIMARY KEY REFERENCES contactos(id) ON DELETE CASCADE,
-    estado      text NOT NULL CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'humano', 'ventas')),
+    numero_id   integer NOT NULL,
     actualizado timestamptz NOT NULL DEFAULT now()
 );
--- (29 nov 2026) preguntas frecuentes del menú: el estado «faq»
+CREATE TABLE IF NOT EXISTS soporte_estado (
+    contacto_id integer PRIMARY KEY REFERENCES contactos(id) ON DELETE CASCADE,
+    estado      text NOT NULL CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'cliente', 'humano', 'ventas')),
+    actualizado timestamptz NOT NULL DEFAULT now()
+);
+-- (29 nov 2026) preguntas frecuentes del menú («faq») y elegir con qué cliente se habla («cliente», equipo de Tukán)
 ALTER TABLE soporte_estado DROP CONSTRAINT IF EXISTS soporte_estado_estado_check;
-ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'humano', 'ventas'));
+ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'cliente', 'humano', 'ventas'));
 
 -- =====================================================================
 -- (29 nov 2026) Módulo Diagnóstico de entregas (src/Diagnostico.php): mensajes fallidos con el error de Meta explicado,
