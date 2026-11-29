@@ -117,6 +117,13 @@ foreach ([
     ['Quiero hablar con un asesor', 'es', 'Hablar con un asesor'],
     ['I want to talk to someone', 'en', 'Hablar con un asesor'],
     ['Posso falar com alguém?', 'pt', 'Hablar con un asesor'],
+    // (29 nov 2026) el cliente escribe solo el nombre del programa: antes no arrancaba ningún chatbot
+    ['TuVocalía', 'es', 'Precios y planes'],
+    ['Hola, información de TuGym', 'es', 'Precios y planes'],
+    ['quiero saber de tuconsultorio', 'es', 'Precios y planes'],
+    ['demo de TuVocalía', 'es', 'Pedir demo'],           // «demo de <programa>» le gana al nombre solo
+    ['Tengo un problema con TuGym', 'es', 'Soporte'],    // soporte le gana al nombre solo
+    ['precio de gráficos vMix', 'es', 'Tienda gráficos vMix'],
     ['No hay problema, gracias', 'es', ''],          // "problema" suelto no es soporte
     ['Le escribí por error', 'es', ''],
     ['Hola', 'es', ''],                              // el saludo lo contesta el menú de siempre
@@ -165,11 +172,22 @@ $caminos = [
     ['Precios y planes', 'es', ['1', '1'], '$12,99 + IVA'],
     ['Precios y planes', 'es', ['2', 'TuGuardería Canina'], 'Cada sede extra: $10'],
     ['Precios y planes', 'es', ['3', '3'], 'Flota Tukán'],
-    ['Precios y planes', 'es', ['5', '1'], 'Cada deporte adicional: $7'],
+    ['Precios y planes', 'es', ['5', '1', '1'], 'Cada deporte adicional: $7'],
     ['Precios y planes', 'en', ['Sports and academies', 'TuAcademia'], 'Each extra discipline: $7'],
     ['Precios y planes', 'en', ['WhatsApp Tukán'], '$15 + VAT'],
     ['Precios y planes', 'pt', ['Eventos e hotéis', 'TuHospedaje'], 'US$ 33,99'],
-    ['Precios y planes', 'es', ['TuBroadcast'], 'https://tuner.tukanec.com/?r=comprar'],
+    ['Precios y planes', 'es', ['Más programas', 'TuBroadcast'], 'https://tuner.tukanec.com/?r=comprar'],
+    // (29 nov 2026) programas que faltaban en el menú de precios, con su ficha de venta
+    ['Precios y planes', 'es', ['Más programas', 'TuGym'], '*Básico:* $12,99'],
+    ['Precios y planes', 'es', ['Más programas', 'TuConsultorio'], 'Cada sede extra: $5'],
+    ['Precios y planes', 'es', ['Más programas', 'TuCondominio'], 'Hasta 30: $15'],
+    ['Precios y planes', 'es', ['Más programas', 'TuPass'], 'se cotiza según cada negocio'],
+    ['Precios y planes', 'es', ['Más programas', 'ERP Productoras'], 'se cotiza según cada negocio'],
+    ['Precios y planes', 'es', ['Más programas', 'TuRemolque'], 'se cotiza según cada negocio'],
+    ['Precios y planes', 'es', ['Más programas', 'TuRenta'], 'se cotiza según cada negocio'],
+    ['Precios y planes', 'es', ['5', '1', '3'], 'federaciones'],
+    ['Precios y planes', 'en', ['More programs', 'TuGym'], 'Each extra location: $5'],
+    ['Precios y planes', 'it', ['Altri programmi', 'TuCondominio'], 'Fino a 30: 15 $'],
     ['Soporte', 'es', ['3'], 'https://t.me/+dQfU0W9yvo85MzRh'],
     ['Precios y planes', 'es', ['Gráficos vMix'], 'USD 12 + IVA'],                       // (24 nov 2026)
     ['Precios y planes', 'en', ['vMix graphics'], 'https://tienda.tukansoftware.com'],
@@ -223,10 +241,12 @@ $enCarpeta = array_map('basename', glob(ChatbotsTukan::carpetaPdf() . '/*.pdf') 
 sort($enCarpeta);
 $u = array_keys($usados);
 sort($u);
-ok(count($enCarpeta) === 15 && $u === $enCarpeta, 'los 15 PDF de la carpeta se usan en los chatbots (' . count($u) . ')');
+ok(count($enCarpeta) === 31 && $u === $enCarpeta, 'los 31 PDF de la carpeta (11 de planes de las demos y 20 fichas de venta) se usan en los chatbots (' . count($u) . ')');
 ok(!array_filter($enCarpeta, fn ($x) => stripos($x, 'factura') !== false), 'no hay PDF de TuFactura (todavía no se vende)');
-foreach ([['es', ['1', '1'], 'Tukan_TuSalon_Planes_y_Precios.pdf'], ['en', ['Pets', 'TuGroomer'], 'Tukan_TuGroomer_Planes_y_Precios.pdf'],
-          ['es', ['WhatsApp Tukán'], 'Tukan_WhatsApp_Tukan_Planes_y_Precios.pdf'], ['it', ['Auto e flotte', 'Flota Tukán'], 'Tukan_Flota_Tukan_Planes_y_Precios.pdf']] as [$i, $toques, $pdf]) {
+foreach ([['es', ['1', '1'], 'Ficha_TuSalon.pdf'], ['en', ['Pets', 'TuGroomer'], 'Ficha_TuGroomer.pdf'],
+          ['es', ['WhatsApp Tukán'], 'Ficha_WhatsApp_Tukan.pdf'], ['it', ['Auto e flotte', 'Flota Tukán'], 'Ficha_Flota_Tukan.pdf'],
+          ['es', ['Más programas', 'TuGym'], 'Ficha_TuGym.pdf'], ['es', ['Más programas', 'TuConsultorio'], 'Ficha_TuConsultorio.pdf'], ['es', ['Más programas', 'TuCondominio'], 'Ficha_TuCondominio.pdf'],
+          ['es', ['5', '1', '2'], 'Ficha_TuVocalia_Escuelas.pdf'], ['es', ['5', '1', '3'], 'Ficha_TuVocalia_Federaciones.pdf']] as [$i, $toques, $pdf]) {
     $f = $flujos['Precios y planes'];
     $pasos = Traducir::pasos($f, $i);
     $r = Flujos::avanzar((int) $f['id'], $pasos, null, 'x', '', null, 'Tukán Software', $i);
@@ -240,7 +260,7 @@ $f = $flujos['Pedir demo'];
 $r = Flujos::avanzar((int) $f['id'], Traducir::pasos($f, 'es'), 'p2', '1', '', null, 'Tukán Software', 'es');
 ok(($r['salidas'][0]['archivo']['nombre'] ?? '') === 'Tukan_TuSalon_Planes_y_Precios.pdf' && str_contains($r['salidas'][1]['texto'], 'tusalon.tukanec.com'), 'la demo de TuSalón manda su PDF y el enlace');
 $sim = Flujos::simular($flujos['Precios y planes'], ['precios', '1', '1'], 'Tukán Software');
-ok((bool) array_filter($sim, fn ($x) => str_contains($x['texto'], '📎 Tukan_TuSalon_Planes_y_Precios.pdf')), 'el probador muestra el PDF que se mandaría');
+ok((bool) array_filter($sim, fn ($x) => str_contains($x['texto'], '📎 Ficha_TuSalon.pdf')), 'el probador muestra el PDF que se mandaría');
 
 echo "== Archivos en los pasos (editor)\n";
 $fid = (int) $db->query("INSERT INTO flujos (linea_id, nombre, activo, palabras, pasos) VALUES ($l, 'Con archivo', false, 'catalogo', '[]') RETURNING id")->fetchColumn();
