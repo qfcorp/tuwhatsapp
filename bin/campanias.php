@@ -44,9 +44,13 @@ if ($tg['mensajes'] + $tg['fallidos'] > 0) {
 \TuWhatsApp\Fcm::limpiar(db());
 
 // (29 nov 2026) Chatbots que esperaban un formulario de WhatsApp y no lo contestaron a tiempo: siguen con el paso que viene (src/FormulariosWa.php)
-$fw = \TuWhatsApp\FormulariosWa::procesarVencidos(db());
-if ($fw > 0) {
-    echo date('Y-m-d H:i') . " chatbots que siguieron sin formulario: $fw\n";
+try {
+    $fw = \TuWhatsApp\FormulariosWa::procesarVencidos(db());
+    if ($fw > 0) {
+        echo date('Y-m-d H:i') . " chatbots que siguieron sin formulario: $fw\n";
+    }
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp formularios cron: ' . $e->getMessage());
 }
 
 // (29 nov 2026) Avisos a otros sistemas (webhooks salientes, src/Eventos.php): entrega y reintentos. Nunca frena lo anterior.

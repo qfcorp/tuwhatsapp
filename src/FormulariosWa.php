@@ -819,6 +819,13 @@ final class FormulariosWa
         if (($contacto['tipo'] ?? '') === 'personal') {
             return $motivo . ' (contacto personal: sin cambios)';
         }
+        // Aviso a otros sistemas (módulo de conexiones salientes): nunca debe romper la respuesta del formulario
+        try {
+            Eventos::emitir($db, $linea, 'formulario_respondido', ['formulario' => (string) $f['nombre'], 'contacto_id' => $cid,
+                                                                   'telefono' => (string) ($contacto['telefono'] ?? ''), 'respuestas' => $resp]);
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp evento formulario: ' . $e->getMessage());
+        }
         self::aplicarMapeo($db, $linea, $contacto, $f, $resp);
         // Si venía de un paso de chatbot y sigue en ese paso, el chatbot continúa
         if ($envio['flujo_id'] && Empresas::alDiaPorLinea($db, $linea)) {

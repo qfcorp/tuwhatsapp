@@ -182,7 +182,7 @@ CREATE INDEX IF NOT EXISTS usuarios_empresa ON usuarios (empresa_id);
 -- ---------------------------------------------------------------------
 ALTER TABLE mensajes DROP CONSTRAINT IF EXISTS mensajes_origen_check;   -- con TODOS los orígenes (también los de más abajo), para que se pueda correr otra vez con datos
 ALTER TABLE mensajes ADD CONSTRAINT mensajes_origen_check
-    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda'));
+    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda', 'api'));
 
 -- marketing: sin_dato | acepta (dio permiso para promociones) | baja (pidió no recibir más)
 ALTER TABLE contactos ADD COLUMN IF NOT EXISTS marketing    text NOT NULL DEFAULT 'sin_dato';
@@ -424,7 +424,7 @@ ALTER TABLE empresas ALTER COLUMN modulos SET DEFAULT '';            -- extras e
 
 ALTER TABLE mensajes DROP CONSTRAINT IF EXISTS mensajes_origen_check;
 ALTER TABLE mensajes ADD CONSTRAINT mensajes_origen_check
-    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda'));
+    CHECK (origen IN ('cliente', 'panel', 'auto', 'celular', 'pendiente', 'campania', 'bot', 'flujo', 'tienda', 'api'));
 
 -- Agente con IA que contesta solo (extra "ia")
 ALTER TABLE lineas ADD COLUMN IF NOT EXISTS bot_activo        boolean NOT NULL DEFAULT false;

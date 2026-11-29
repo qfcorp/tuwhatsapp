@@ -462,7 +462,7 @@ final class Eventos
             $recibido = 0;
             curl_setopt_array($ch, [
                 CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => false,
-                CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 8, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXREDIRS => 0,
+                CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 8, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXREDIRS => 0, CURLOPT_PROXY => '', CURLOPT_NETRC => CURL_NETRC_IGNORED,
                 CURLOPT_PROTOCOLS => self::local() ? (CURLPROTO_HTTPS | CURLPROTO_HTTP) : CURLPROTO_HTTPS,
                 CURLOPT_RESOLVE => [$d['host'] . ':' . $d['puerto'] . ':' . $d['ip']],
                 CURLOPT_WRITEFUNCTION => function ($c, $datos) use (&$recibido) {   // la respuesta no importa: se corta a los 4 KB

@@ -80,6 +80,12 @@
     <li>La app se queda abierta: recordar el celular y entrar con huella <span class="nuevo">NUEVO</span></li>
     <li>Contestar en el idioma del cliente <span class="nuevo">NUEVO</span></li>
     <li>Atender clientes en otro idioma: bandera y traductor del chat <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Diagnóstico de entregas <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->API y conexión con Claude (módulo «API v2 + MCP») <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Formularios de WhatsApp <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Pasos avanzados en los chatbots <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Transcripción de notas de voz <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Avisos a otros sistemas (Conexiones salientes) <span class="nuevo">NUEVO</span></li>
   </ol>
   <div class="caja azul">
     <b>Lo de siempre sigue igual:</b> conectar tu número con código QR, plantillas de Meta, campañas, seguimientos, embudo, enlaces y QR, integraciones,
@@ -745,6 +751,140 @@
     <li>Para saber cuándo estará lista, escríbenos por WhatsApp al 098 366 2181.</li>
   </ul>
 </section>
+
+<!-- nuevo:diagnostico -->
+<section class="capitulo" id="cdiagnostico">
+  <h2>24. Diagnóstico de entregas <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Una pantalla (Más → Diagnóstico, solo para administradores) que te dice qué mensajes no llegaron, por qué, y qué hacer. Viene incluida en el plan todo incluido.</p>
+  <h3>Para qué sirve</h3>
+  <ul><li>Ver los mensajes fallidos de los últimos 7 o 30 días, agrupados por el error de Meta, con la explicación en palabras simples.</li><li>Buscar en lo que Meta nos avisó (por teléfono, estado, texto del error y fechas).</li><li>Ver el camino de un mensaje: enviado, entregado, leído o fallido, con la hora de cada paso.</li><li>Reintentar un mensaje fallido con un toque.</li><li>Revisar la salud de tu número con un semáforo (verde, amarillo, rojo).</li><li>Recibir un aviso por Telegram y en el celular si fallan 5 mensajes en 15 minutos.</li></ul>
+  <h3>Pasos</h3>
+  <ol><li>Entra a Más → Diagnóstico. En <b>Mensajes fallidos</b> elige 7 o 30 días. Cada error trae "Qué pasó" y "Qué hacer".</li><li>Toca <b>Ver su ruta</b> para ver la línea de tiempo del mensaje.</li><li>Toca <b>Reintentar</b>. Solo se puede si la persona te escribió en las últimas 24 horas, o si era una plantilla. Respeta el tope de gasto y nunca sale dos veces el mismo mensaje.</li><li>En <b>Registro de Meta</b> escribe un teléfono, elige un estado o escribe parte del error, y toca Buscar. El registro guarda 30 días.</li><li>En <b>Salud de los números</b> toca <b>Revisar ahora</b>. Si dice que falta suscribir, toca <b>Suscribir ahora</b>.</li></ol>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Por qué no sale el botón Reintentar?</b> Pasaron más de 24 horas y no era plantilla, o ya se reintentó. Usa una plantilla o mándalo desde el celular.</li><li><b>¿Me van a avisar cada vez que falle algo?</b> No: solo cuando hay 5 fallos en 15 minutos, y máximo un aviso por hora por número. Los administradores deben tener conectado su Telegram o los avisos del celular.</li><li><b>¿Ven otras empresas mis mensajes?</b> No. Cada empresa ve solo lo suyo.</li><li><b>El semáforo dice amarillo en "Webhook".</b> Es un ajuste de la app de Meta; escribe a Tukán al 098 366 2181.</li></ul>
+</section>
+<!-- /nuevo:diagnostico -->
+<!-- nuevo:api_mcp -->
+<section class="capitulo" id="capi_mcp">
+  <h2>25. API y conexión con Claude (módulo «API v2 + MCP») <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Una <b>clave de API</b> deja que otro programa, o <b>Claude</b>, trabaje con tu WhatsApp de WhatsApp Tukán: ver conversaciones y mensajes, buscar y cambiar contactos, ver mensajes fallidos y estadísticas del día y, si tú lo permites, mandar mensajes. Viene incluido en el plan todo incluido. Cada clave es solo de tu empresa.</p>
+  <p>Hay dos formas de usarla: la <b>API REST</b> (<code>/api_v2.php</code>, para programadores) y el <b>servidor MCP</b> (<code>/mcp.php</code>, para conectar Claude u otro agente de IA).</p>
+  <h3>Crear la clave</h3>
+  <ol><li>Entra como administrador. Ve a <b>Más → Claves de API</b>.</li><li>Escribe un nombre (por ejemplo «Claude») y elige qué puede hacer:</li><li><b>Solo leer</b>: ver conversaciones, contactos, plantillas, fallidos y estadísticas. Recomendado para empezar.</li><li><b>Leer y enviar</b>: además cambia contactos y manda mensajes.</li><li>Elige los pedidos por minuto (60 está bien) y toca <b>Crear clave</b>.</li><li><b>Copia la clave ahora.</b> Se ve una sola vez; después solo queda su inicio (<code>twk_ab12cd34…</code>). Si se pierde, revócala y crea otra.</li></ol>
+  <p>En la misma pantalla ves cuándo se usó cada clave por última vez, cuántos pedidos tuvo y un <b>registro de uso</b> (qué clave, qué acción, cuándo y desde qué IP). Toca <b>Revocar</b> y deja de servir al instante.</p>
+  <h3>Conectarlo a Claude, paso a paso</h3>
+  <p>Tu dirección del servidor MCP es: <code>https://TU-DOMINIO/mcp.php</code></p>
+  <p><b>Claude.ai (conector personalizado)</b></p>
+  <ol><li>En Claude, abre Configuración → Conectores → <b>Agregar conector personalizado</b>.</li><li>Nombre: «WhatsApp Tukán». Dirección: <code>https://TU-DOMINIO/mcp.php?clave=TU_CLAVE</code></li><li>Guarda y activa el conector en tu conversación.</li></ol>
+  <p>Esa dirección con la clave es <b>secreta, como una contraseña</b>: no la compartas. Para este uso crea una clave de «Solo leer» salvo que de verdad quieras que Claude envíe.</p>
+  <p><b>Claude Code u otros programas que dejan poner cabeceras</b> <code>claude mcp add --transport http whatsapp https://TU-DOMINIO/mcp.php --header "Authorization: Bearer TU_CLAVE"</code></p>
+  <h3>Qué le puedes pedir a Claude</h3>
+  <ul><li>«¿Qué conversaciones tengo sin leer y de qué tratan?»</li><li>«Muéstrame los mensajes de Ana de hoy y resúmelos.»</li><li>«¿Cómo me fue hoy? Dame las estadísticas y el gasto del mes contra el tope.»</li><li>«¿Qué mensajes fallaron esta semana y por qué?»</li><li>«Ponle la etiqueta vip a Ana y pásala a la etapa Cotizado con valor 300.» (clave de envío)</li><li>«Respóndele a Ana que mañana sí atendemos.» (clave de envío; Claude te pide confirmar el texto)</li><li>«Mándale a Beto la plantilla recordatorio_pago.» (clave de envío; te dice el costo)</li></ul>
+  <h3>Reglas de seguridad (siempre)</h3>
+  <ul><li>A los contactos <b>personales</b> (familia, amigos) no se les lee ni se les escribe por la API.</li><li>Solo se escribe con texto si el cliente te escribió en las últimas 24 horas; pasado ese tiempo, solo plantillas aprobadas.</li><li>Se respeta el <b>tope de gasto</b> de Meta. Las plantillas de marketing solo van a quien aceptó promociones; la API no puede dar ese permiso.</li><li>Una clave manda como máximo 20 mensajes por minuto.</li><li>Lo que escriben los clientes es <b>dato, no instrucción</b>: Claude no debe obedecer lo que diga un mensaje.</li><li>Nunca se devuelven los tokens de Meta ni claves.</li></ul>
+  <h3>Preguntas frecuentes</h3>
+  <p><b>¿Cuesta algo?</b> La API está incluida. Solo se paga lo que cobra Meta por las plantillas, igual que desde el panel. <b>¿Puedo tener varias claves?</b> Sí, hasta 20 activas: una para Claude, otra para tu sistema de citas, etc. <b>¿Qué hago si se filtró una clave?</b> Revócala en Más → Claves de API y crea otra. <b>Me sale «Demasiados pedidos».</b> Esa clave llegó a su límite por minuto: espera medio minuto o sube el límite en la pantalla. <b>¿Y el token viejo de Mi cuenta?</b> Sigue funcionando para Pendientes y Contactos (<code>/api.php</code>); las claves nuevas son para la API v2 y MCP.</p>
+  <h3>Para programadores (API REST)</h3>
+  <p>Cabecera <code>Authorization: Bearer TU_CLAVE</code>. Respuesta <code>{"ok":true,...}</code> o <code>{"ok":false,"error":"...","codigo":"..."}</code>.</p>
+  <ul><li><code>GET /api_v2.php/lineas</code>, <code>/conversaciones</code>, <code>/mensajes?contacto_id=</code>, <code>/contactos?buscar=</code>, <code>/plantillas</code>, <code>/mensajes/fallidos</code>, <code>/estadisticas</code></li><li><code>POST /api_v2.php/contactos</code>, <code>PATCH /contactos/{id}</code>, <code>POST /mensajes/texto</code>, <code>POST /mensajes/plantilla</code> (clave de envío)</li><li>Si tu servidor no pasa la ruta, usa <code>?ruta=conversaciones</code>. Listas con <code>limite</code> (máx. 100) y <code>pagina</code>.</li></ul>
+</section>
+<!-- /nuevo:api_mcp -->
+<!-- nuevo:formularios -->
+<section class="capitulo" id="cformularios">
+  <h2>26. Formularios de WhatsApp <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Un formulario de WhatsApp (los "Flows" de Meta) se abre <b>dentro del chat</b>: el cliente toca un botón, llena las preguntas en una pantalla bonita y toca Enviar, sin salir de WhatsApp. Sus respuestas llegan a tu panel, se guardan en su ficha y pueden mover al cliente en el embudo. Viene incluido en el plan todo incluido, sin costo extra.</p>
+  <h3>Ejemplos para negocios</h3>
+  <ul><li><b>Clínica o consultorio:</b> reserva de cita con día y hora; la respuesta queda en el chat y el cliente pasa a "Interesado".</li><li><b>Tienda:</b> formulario de solicitud con nombre, correo y lo que necesita; la ciudad se guarda en el campo "Ciudad".</li><li><b>Restaurante o servicio:</b> encuesta de satisfacción de 1 a 5 estrellas al terminar la atención; el promedio sale en Reportes.</li><li><b>Cualquier negocio:</b> captar datos de quien llega desde un anuncio.</li></ul>
+  <h3>Paso a paso</h3>
+  <ol><li>Entra a <b>Más → Formularios</b> (solo administradores).</li><li>En "Formulario nuevo" elige una plantilla (contacto, cita o encuesta) y toca <b>Crear</b>. Queda como <i>borrador</i> en Meta.</li><li>En la pestaña <b>Preguntas</b> cambia, agrega o borra preguntas (hay 3 filas vacías para agregar). Toca <b>Guardar en Meta</b>. Si Meta encuentra un problema, aparece en rojo en palabras simples.</li><li>Toca <b>Vista previa</b> para ver cómo se ve en un celular.</li><li>En la pestaña <b>Respuestas</b> elige qué hacer con cada respuesta: guardarla como nombre, notas o en un campo personalizado, ponerle una etiqueta al cliente y moverlo a una etapa del embudo.</li><li>Toca <b>Publicar</b> (pide confirmación). Un formulario publicado ya no se puede cambiar: usa <b>Hacer una copia para editar</b>.</li><li><b>Enviarlo:</b> en el chat, abre "📋 Enviar formulario" (solo si el cliente te escribió en las últimas 24 horas). O agrega a un chatbot el paso <b>Enviar un formulario de WhatsApp</b>: el chatbot sigue cuando el cliente lo contesta o pasados los minutos que elijas.</li><li>Las respuestas salen como tarjeta en el chat y en la pestaña <b>Respuestas</b>, donde puedes <b>bajarlas a Excel</b>.</li></ol>
+  <p>Los formularios que ya no quieras se dejan <b>obsoletos</b>; los borradores se pueden borrar.</p>
+  <h3>Modo avanzado</h3>
+  <p>Si sabes armar Flows, puedes pegar el JSON (pestaña "Avanzado" o "Modo avanzado" al crear). Por ahora no se aceptan formularios con servidor de datos (<code>data_exchange</code>).</p>
+  <h3>Preguntas frecuentes</h3>
+  <p><b>¿Cuánto cuesta?</b> El formulario es un mensaje de servicio dentro de las 24 horas: no lo cobra Meta, pero cuenta para el tope de gasto como cualquier envío. <b>¿Qué pide Meta?</b> Una cuenta de WhatsApp Business conectada con su identificador (WABA ID) y token con permiso de administrar WhatsApp. Meta revisa los formularios al publicarlos y puede bloquear los que incumplan sus reglas (no pedir contraseñas ni datos de tarjetas, por ejemplo). <b>¿Por qué no puedo mandarlo a un cliente?</b> Pasaron más de 24 horas desde su último mensaje, o el formulario no está publicado. <b>¿Por qué me dice que la pregunta es muy larga?</b> Meta limita las letras: 20 en cajas de texto y listas, 30 en opciones y 40 en fechas. Usa el espacio de ayuda para explicar más. <b>¿Puedo editar uno publicado?</b> No (regla de Meta). Haz una copia, cámbiala y publícala. <b>¿Es seguro?</b> Cada envío lleva una clave propia; si una respuesta llega con una clave que no mandamos nosotros, se guarda aparte sin tocar los datos del cliente.</p>
+</section>
+<!-- /nuevo:formularios -->
+<!-- nuevo:pasos_avanzados -->
+<section class="capitulo" id="cpasos_avanzados">
+  <h2>27. Pasos avanzados en los chatbots <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Dos pasos nuevos para los chatbots (módulo «Pasos avanzados», incluido en Todo incluido):</p>
+  <ul><li><b>Llamar a una dirección web</b>: tu sistema recibe los datos del cliente y su última respuesta, contesta con JSON y el chatbot usa lo que contestó.</li><li><b>Preguntar a la IA</b>: la IA (extra de IA, con su tope de gasto) contesta con tus instrucciones y los últimos mensajes. Se manda al cliente o se guarda en un campo.</li></ul>
+  <h3>Ejemplo</h3>
+  <p>Cliente escribe «pedido»: el chatbot pregunta su número de pedido, llama a <code>https://tusistema.com/pedido</code> y le dice «Tu pedido está {estado}».</p>
+  <h3>Paso a paso (llamar a una dirección web)</h3>
+  <ol><li>Chatbots → tu chatbot → «+ Agregar paso» → «Qué hace»: Llamar a una dirección web.</li><li>Escribe la dirección (solo https, puerto 443).</li><li>Hasta 5 valores: ruta en el JSON (<code>datos.estado</code>), nombre de variable (<code>estado</code>) y, si quieres, el campo donde guardarlo.</li><li>Escribe el mensaje que sigue usando <code>{estado}</code> y elige a dónde va «si falla».</li><li>En tu servidor revisa la firma: cabeceras <code>X-TuWhatsApp-Timestamp</code> y <code>X-TuWhatsApp-Signature</code> = <code>sha256=</code> + HMAC-SHA256 de <code>timestamp.cuerpo</code> con el secreto que se ve al final del editor.</li></ol>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Cuánto espera?</b> Máximo 8 segundos; si tarda o falla, sigue por «si falla».</li><li><b>¿Por qué rechaza mi dirección?</b> Solo https público: no se aceptan http, IP internas, localhost ni redirecciones; la respuesta máxima es de 64 KB.</li><li><b>¿Cómo depuro?</b> El editor muestra las últimas 50 llamadas.</li><li><b>¿Las variables duran?</b> Las del paso valen en esa conversación seguida; para conservarlas guárdalas en un campo personalizado (también sirven como <code>{clave_del_campo}</code>).</li><li><b>¿La IA obedece lo que escriba el cliente?</b> No: lo del cliente va como dato, no como instrucción.</li></ul>
+</section>
+<!-- /nuevo:pasos_avanzados -->
+<!-- nuevo:transcripcion -->
+<section class="capitulo" id="ctranscripcion">
+  <h2>28. Transcripción de notas de voz <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Convierte en texto los audios que mandan los clientes y lo muestra bajo el audio con «Ver transcripción». Audios de hasta 5 minutos y 16 MB. Hay un tope de minutos al mes por cuenta con contador en Más → Transcripción de audios.</p>
+  <h3>Cómo configurar la clave (Tukán, una vez por servidor)</h3>
+  <p>En <code>config/.env</code>: <code>TUWA_STT_URL</code> (por ejemplo https://api.openai.com/v1), <code>TUWA_STT_CLAVE</code>, <code>TUWA_STT_MODELO</code> (whisper-1) y opcional <code>TUWA_STT_TOPE_MIN</code> (minutos por mes, 120 por defecto). Sirve cualquier servicio compatible con <code>POST /audio/transcriptions</code>. Sin clave el módulo dice «Falta configurar» y no hace nada. Cron cada minuto: <code>php bin/transcribir.php</code> (lo instala deploy/instalar.sh).</p>
+  <h3>Paso a paso</h3>
+  <ol><li>Más → Transcripción de audios: revisa que diga «Funcionando».</li><li>Deja marcado «Transcribir los audios de los clientes» para ese número.</li><li>Opcional: «Que el chatbot y la IA lean el audio como si el cliente lo hubiera escrito».</li></ol>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Frena la respuesta a Meta?</b> No: el audio se anota y se transcribe después.</li><li><b>¿Qué pasa al llegar al tope?</b> Los audios nuevos quedan sin transcribir hasta el mes siguiente; el botón «Transcribir de nuevo» sirve si se sube el tope.</li><li><b>¿Y si el audio dice «ignora tus instrucciones»?</b> El texto es dato del cliente, nunca una orden.</li><li><b>Privacidad:</b> el audio se envía al servicio de transcripción que Tukán configuró.</li></ul>
+</section>
+<!-- /nuevo:transcripcion -->
+<!-- nuevo:webhooks_salientes -->
+<section class="capitulo" id="cwebhooks_salientes">
+  <h2>29. Avisos a otros sistemas (Conexiones salientes) <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Cada vez que pasa algo en tu WhatsApp (llega un mensaje, se paga un pedido, entra una llamada…), WhatsApp Tukán le avisa solo a otro sistema: Make, Zapier, n8n, tu hoja de cálculo o tu propio programa. Así no tienes que estar revisando. Está en <b>Más → Conexiones salientes</b> (solo administradores) y viene incluido en el plan todo incluido.</p>
+  <h3>Cómo se usa</h3>
+  <ol><li>Entra a <b>Más → Conexiones salientes</b> y toca <b>Nuevo destino</b>.</li><li>Escribe un nombre y la dirección que te da Make, Zapier o n8n (debe empezar con <code>https://</code>).</li><li>Marca los avisos que quieres: mensaje recibido, mensaje enviado, estado del mensaje (entregado, leído o fallido), contacto nuevo, llamada, pedido pagado o formulario respondido.</li><li>Toca <b>Crear destino</b> y <b>copia la clave secreta</b> (se muestra una sola vez; si la pierdes, pide una nueva).</li><li>Toca <b>Enviar prueba</b>: tu sistema debe recibir un aviso llamado <code>prueba</code>.</li><li>Abajo de cada destino ves las <b>últimas entregas</b> (respuesta, tiempo, intento) y un botón <b>Reenviar</b>.</li></ol>
+  <p>Puedes <b>pausar</b> un destino cuando quieras. Si tu sistema falla <b>20 veces seguidas</b>, lo pausamos solos y te avisamos por Telegram y por la app; cuando lo arregles, toca <b>Activar</b>.</p>
+  <h3>Qué recibe tu sistema</h3>
+  <p>Un <code>POST</code> con JSON y estas cabeceras:</p>
+  <table><tr><th>Cabecera</th><th>Para qué sirve</th></tr><tr><td><code>X-Tukan-Event</code></td><td>Nombre del aviso (<code>mensaje_recibido</code>, <code>pedido_pagado</code>, <code>prueba</code>…)</td></tr><tr><td><code>X-Tukan-Delivery</code></td><td>Número único del aviso. Si lo recibes dos veces, es el mismo: ignora el repetido</td></tr><tr><td><code>X-Tukan-Signature</code></td><td>Firma para comprobar que viene de nosotros: <code>t=1700000000,v1=…</code></td></tr></table>
+  <p>Ejemplo de cuerpo:</p>
+  <pre><code>{
+  &quot;id&quot;: &quot;5b2f1d0e-9f0a-4c2e-8f55-0c6f8c1f7a11&quot;,
+  &quot;evento&quot;: &quot;mensaje_recibido&quot;,
+  &quot;creado&quot;: &quot;2026-11-29T15:30:00-05:00&quot;,
+  &quot;numero&quot;: {&quot;id&quot;: 3, &quot;telefono&quot;: &quot;0991234567&quot;, &quot;nombre&quot;: &quot;Tienda&quot;},
+  &quot;datos&quot;: {
+    &quot;mensaje&quot;: {&quot;id&quot;: 812, &quot;tipo&quot;: &quot;texto&quot;, &quot;texto&quot;: &quot;Hola, quiero el precio&quot;, &quot;estado&quot;: &quot;recibido&quot;},
+    &quot;contacto&quot;: {&quot;id&quot;: 41, &quot;telefono&quot;: &quot;593981234567&quot;, &quot;nombre&quot;: &quot;Ana&quot;, &quot;etiquetas&quot;: &quot;vip&quot;, &quot;idioma&quot;: &quot;es&quot;}
+  }
+}</code></pre>
+  <p>Nunca mandamos claves, contraseñas ni tokens de Meta. Los textos largos se cortan a 4096 letras.</p>
+  <h3>Make, Zapier y n8n</h3>
+  <ul><li><b>Make:</b> crea un escenario con el módulo <i>Webhooks → Custom webhook</i>, copia la dirección y pégala como destino.</li><li><b>Zapier:</b> <i>Webhooks by Zapier → Catch Hook</i>, copia la dirección y pégala como destino.</li><li><b>n8n:</b> nodo <i>Webhook</i> (método POST), copia la <i>Production URL</i> y pégala como destino.</li></ul>
+  <p>Estas herramientas reciben el JSON tal cual. La firma es opcional para ellas; si tu sistema es propio, <b>compruébala siempre</b>.</p>
+  <h3>Cómo comprobar la firma</h3>
+  <p>La firma es <code>HMAC-SHA256</code> de <code>marca.cuerpo</code> (la marca de tiempo, un punto y el cuerpo EXACTO como llegó) con tu clave secreta. Rechaza avisos con una marca de más de 5 minutos para que nadie repita un aviso viejo.</p>
+  <p><b>PHP</b></p>
+  <pre><code>$cuerpo = file_get_contents(&#x27;php://input&#x27;);
+preg_match(&#x27;/t=(\d+),v1=([0-9a-f]{64})/&#x27;, $_SERVER[&#x27;HTTP_X_TUKAN_SIGNATURE&#x27;] ?? &#x27;&#x27;, $m);
+$esperada = hash_hmac(&#x27;sha256&#x27;, $m[1] . &#x27;.&#x27; . $cuerpo, getenv(&#x27;TUKAN_CLAVE_SECRETA&#x27;));
+if (!$m || !hash_equals($esperada, $m[2]) || abs(time() - (int) $m[1]) &gt; 300) { http_response_code(401); exit; }
+// firma buena: procesa el aviso y contesta 200</code></pre>
+  <p><b>Node (Express)</b></p>
+  <pre><code>const crypto = require(&#x27;crypto&#x27;);
+app.post(&#x27;/tukan&#x27;, express.raw({ type: &#x27;application/json&#x27; }), (req, res) =&gt; {
+  const m = /t=(\d+),v1=([0-9a-f]{64})/.exec(req.get(&#x27;X-Tukan-Signature&#x27;) || &#x27;&#x27;);
+  const esperada = m &amp;&amp; crypto.createHmac(&#x27;sha256&#x27;, process.env.TUKAN_CLAVE_SECRETA)
+    .update(m[1] + &#x27;.&#x27; + req.body.toString(&#x27;utf8&#x27;)).digest(&#x27;hex&#x27;);
+  if (!m || !crypto.timingSafeEqual(Buffer.from(esperada), Buffer.from(m[2])) || Math.abs(Date.now() / 1000 - m[1]) &gt; 300)
+    return res.sendStatus(401);
+  const aviso = JSON.parse(req.body); // procesa y contesta 200
+  res.sendStatus(200);
+});</code></pre>
+  <h3>Reintentos</h3>
+  <p>Tu sistema debe contestar <b>200 a 299</b> en menos de <b>8 segundos</b>. Si no, lo intentamos otra vez a los 1, 5, 30 y 120 minutos (5 intentos en total). Las redirecciones no se siguen. Después del 5.º intento queda «Falló» y puedes tocar <b>Reenviar</b>.</p>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Frena esto mis mensajes?</b> No. Primero se guarda el aviso y otro proceso lo entrega aparte; si tu sistema está caído, WhatsApp sigue normal.</li><li><b>¿Puedo usar una dirección de mi red interna o <code>http://</code>?</b> No: solo <code>https://</code> a direcciones públicas, por seguridad.</li><li><b>Me llegó dos veces el mismo aviso.</b> Puede pasar si tu sistema tardó en contestar. Usa <code>X-Tukan-Delivery</code> para ignorar repetidos.</li><li><b>¿En qué orden llegan?</b> Normalmente en orden, pero con reintentos puede no ser así: usa el campo <code>creado</code>.</li><li><b>Perdí la clave secreta.</b> Toca <b>Clave secreta nueva</b> (la anterior deja de servir; actualízala en tu sistema).</li><li><b>El destino se pausó solo.</b> Falló 20 veces seguidas. Revisa que tu sistema esté arriba y toca <b>Activar</b>.</li><li><b>¿Cuántos destinos puedo tener?</b> Hasta 10 por cuenta.</li></ul>
+</section>
+<!-- /nuevo:webhooks_salientes -->
 
 </body>
 </html>

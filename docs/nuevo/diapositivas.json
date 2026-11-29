@@ -1,6 +1,73 @@
 {
  "_ayuda": "Una entrada por modulo nuevo (puntos: 3 o 4 cortos). 'comparacion' puede ser true, false, o {\"filas\":[{\"funcion\":\"...\",\"nosotros\":\"Sí\",\"kapso\":\"Sí/No/texto\"}]} para llenar la columna Kapso.",
- "modulos": [],
+ "modulos": [
+  {
+   "id": "diagnostico",
+   "etiqueta": "Diagnóstico de entregas",
+   "titulo": "Sepa por qué un mensaje no llegó",
+   "puntos": [
+    "Mensajes fallidos con el error explicado",
+    "Ruta de cada mensaje: enviado, entregado, leído",
+    "Reintentar con un toque",
+    "Semáforo de salud de cada número"
+   ]
+  },
+  {
+   "id": "api_mcp",
+   "etiqueta": "API y MCP",
+   "titulo": "Que Claude opere su WhatsApp",
+   "puntos": [
+    "Claves de API por empresa, solo lectura o con envío",
+    "API REST y servidor MCP",
+    "Conéctelo a Claude y pídale resúmenes o respuestas",
+    "Registro de uso y límites de seguridad"
+   ]
+  },
+  {
+   "id": "formularios",
+   "etiqueta": "Formularios de WhatsApp",
+   "titulo": "Formularios, citas y encuestas dentro del chat",
+   "puntos": [
+    "Plantillas listas: contacto, cita y encuesta",
+    "Respuestas guardadas en el contacto",
+    "Pasos de chatbot que envían formularios",
+    "Promedio de satisfacción en Reportes"
+   ]
+  },
+  {
+   "id": "pasos_avanzados",
+   "etiqueta": "Pasos avanzados",
+   "titulo": "Chatbots que llaman a su sistema y usan IA",
+   "puntos": [
+    "Llamar a una dirección web y usar la respuesta",
+    "Preguntar a la IA dentro del chatbot",
+    "Firma de seguridad y protección anti-intrusos",
+    "Registro de las últimas llamadas"
+   ]
+  },
+  {
+   "id": "transcripcion",
+   "etiqueta": "Transcripción de audios",
+   "titulo": "Las notas de voz, convertidas en texto",
+   "puntos": [
+    "Texto bajo cada audio del cliente",
+    "El chatbot y la IA entienden los audios",
+    "Tope mensual de minutos visible",
+    "Se configura con una clave de transcripción"
+   ]
+  },
+  {
+   "id": "webhooks_salientes",
+   "etiqueta": "Conexiones salientes",
+   "titulo": "Avise a Make, Zapier o n8n al instante",
+   "puntos": [
+    "Mensajes, pedidos, llamadas y formularios",
+    "Firma verificable y reintentos automáticos",
+    "Pausa sola si el destino falla",
+    "Registro de entregas con reenvío"
+   ]
+  }
+ ],
  "comparacion": {
   "filas": [
    {
