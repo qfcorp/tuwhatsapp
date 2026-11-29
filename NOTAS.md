@@ -590,3 +590,6 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - 5️⃣ Partidos de la semana: enlaces de vocalía + hoja para imprimir (consulta al Panel, accion=consultar, sin aprobación). También por texto: «partidos Abierta sábado», «partidos hoy/mañana/fin de semana», «links …».
 - 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
 - Pruebas: Soporte 98/0; suite completa sin fallas.
+
+## 29 nov 2026 — Equipo de Tukán: elegir cliente
+- Si el número atiende a varios clientes (los 2 del equipo de Tukán), el bot pide elegir con quién habla (lista numerada o parte del nombre); vale 12 h; la palabra «cliente» lo cambia. Tabla soporte_cliente + estado `cliente`. Soporte 105/0.

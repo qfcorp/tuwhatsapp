@@ -105,9 +105,9 @@ final class Soporte
         if (!is_array($lista) || !$lista) {
             return null;
         }
-        $x = $lista[0];   // si el mismo número sirve en dos clientes se usa el primero; en el Panel cada pedido dice de cuál es
+        $x = $lista[0];   // si hay varios clientes (equipo de Tukán), alLlegar pregunta cuál; aquí va el primero
         return ['numero_id' => (int) $x['numero_id'], 'programa' => (string) ($x['programa'] ?? ''),
-                'cliente_nombre' => (string) ($x['cliente_nombre'] ?? ''), 'nombre' => (string) ($x['nombre'] ?? '')];
+                'cliente_nombre' => (string) ($x['cliente_nombre'] ?? ''), 'nombre' => (string) ($x['nombre'] ?? ''), 'todos' => $lista];
     }
 
     // ------------------------------------------------------------------
@@ -177,6 +177,40 @@ final class Soporte
         return $t . "\nResponde con el número. Para volver, escribe *menu*. Si tu duda es otra, escríbela con tus palabras o escribe *3* para hablar con una persona.";
     }
 
+    /** El cliente que eligió este contacto (vale 12 horas) o null. @param array[] $todos */
+    private static function clienteElegido(PDO $db, int $contactoId, array $todos, DateTimeImmutable $ahora): ?array
+    {
+        $st = $db->prepare('SELECT numero_id FROM soporte_cliente WHERE contacto_id = ? AND actualizado > ?');
+        $st->execute([$contactoId, $ahora->modify('-12 hours')->format('c')]);
+        $id = (int) $st->fetchColumn();
+        foreach ($todos as $c) {
+            if ($id > 0 && (int) $c['numero_id'] === $id) {
+                return $c;
+            }
+        }
+        return null;
+    }
+
+    private static function guardarCliente(PDO $db, int $contactoId, int $numeroId, DateTimeImmutable $ahora): void
+    {
+        $db->prepare('INSERT INTO soporte_cliente (contacto_id, numero_id, actualizado) VALUES (?, ?, ?)
+                      ON CONFLICT (contacto_id) DO UPDATE SET numero_id = EXCLUDED.numero_id, actualizado = EXCLUDED.actualizado')
+           ->execute([$contactoId, $numeroId, $ahora->format('c')]);
+    }
+
+    /** @param array[] $lista */
+    public static function listaClientes(array $lista, bool $todos): string
+    {
+        $t = $todos ? "¿Con qué cliente quieres trabajar?\n\n" : "Encontré varios, ¿cuál?\n\n";
+        foreach (array_slice($lista, 0, 20) as $i => $c) {
+            $t .= ($i + 1) . '. ' . $c['cliente_nombre'] . (isset($c['programa_nombre']) ? ' (' . $c['programa_nombre'] . ')' : '') . "\n";
+        }
+        if (count($lista) > 20) {
+            $t .= "…y " . (count($lista) - 20) . " más.\n";
+        }
+        return $t . "\nResponde con el número o escribe parte del nombre.";
+    }
+
     public static function menu(string $nombre): string
     {
         $hola = trim($nombre) !== '' ? 'Hola ' . mb_substr(trim($nombre), 0, 30) . ' 👋' : 'Hola 👋';
@@ -213,10 +247,46 @@ final class Soporte
         };
         $fija = fn (string $e, int $seg = 0) => self::fijarEstado($db, (int) $contacto['id'], $e, $ahora);
 
+        // Quien atiende a varios clientes (el equipo de Tukán) elige con quién habla: «cliente», un número o parte del nombre
+        $pie = '';
+        $todos = is_array($reg['todos'] ?? null) ? $reg['todos'] : [];
+        if (count($todos) > 1) {
+            $elegido = self::clienteElegido($db, (int) $contacto['id'], $todos, $ahora);
+            $pideCambio = $esTexto && in_array($limpio, ['cliente', 'clientes', 'cambiar cliente', 'cambiar de cliente'], true);
+            if ($esTexto && (($estado === 'cliente' && !in_array($limpio, ['menu', 'menú', 'soporte', 'ayuda', 'inicio', 'cancelar', 'cancel'], true)) || $pideCambio)) {
+                $coinc = [];
+                if (!$pideCambio) {
+                    if (preg_match('/^\d{1,3}$/', $limpio) === 1) {
+                        $coinc = isset($todos[(int) $limpio - 1]) ? [$todos[(int) $limpio - 1]] : [];
+                    } else {
+                        $coinc = array_values(array_filter($todos, fn ($c) => str_contains(mb_strtolower((string) ($c['cliente_nombre'] ?? '')), $limpio)));
+                    }
+                }
+                if (count($coinc) === 1) {
+                    self::guardarCliente($db, (int) $contacto['id'], (int) $coinc[0]['numero_id'], $ahora);
+                    $fija('menu');
+                    $decir('Listo, ahora atiendo a *' . $coinc[0]['cliente_nombre'] . "*. Para cambiar de cliente escribe *cliente*.\n\n" . self::menu($reg['nombre']) . $pie);
+                    return 'Soporte: eligió cliente ' . $coinc[0]['cliente_nombre'];
+                }
+                $fija('cliente');
+                $decir(self::listaClientes($coinc ?: $todos, !$coinc));
+                return 'Soporte: se mostró la lista de clientes';
+            }
+            if ($elegido === null) {
+                $fija('cliente');
+                $decir(self::listaClientes($todos, true));
+                return 'Soporte: se pidió elegir cliente';
+            }
+            $reg['numero_id'] = (int) $elegido['numero_id'];
+            $reg['programa'] = (string) ($elegido['programa'] ?? $reg['programa']);
+            $reg['cliente_nombre'] = (string) ($elegido['cliente_nombre'] ?? '');
+            $pie = "\n\n📌 Cliente: *" . $reg['cliente_nombre'] . '* (escribe *cliente* para cambiar)';
+        }
+
         // Palabras que siempre se entienden
         if ($esTexto && in_array($limpio, ['menu', 'menú', 'soporte', 'ayuda', 'inicio'], true)) {
             $fija('menu');
-            $decir(self::menu($reg['nombre']));
+            $decir(self::menu($reg['nombre']) . $pie);
             return 'Soporte: se mostró el menú';
         }
         if ($estado === 'humano') {
@@ -305,7 +375,7 @@ final class Soporte
         }
         // Texto corto sin haber elegido nada ("hola", "buenas"): el menú
         $fija('menu');
-        $decir(self::menu($reg['nombre']));
+        $decir(self::menu($reg['nombre']) . $pie);
         return 'Soporte: se mostró el menú';
     }
 
