@@ -199,6 +199,16 @@ igual(($llamadas()[0]['numero_id'] ?? null), 21, 'elegir por número: ahora los 
 $llega($QF, 'menu');
 $limpiar();
 
+echo "== Soporte: tabla y goleadores\n";
+$limpiar();
+$llega($DANNY, 'Tabla de la Abierta');
+$c = $llamadas();
+igual([$c[0]['op'] ?? null, $c[0]['filtros'] ?? null], ['consultar_tabla', ['torneo' => 'abierta', 'que' => 'tabla']], '«tabla de la Abierta»: pide la tabla del campeonato');
+$limpiar();
+$llega($DANNY, 'goleadores maestros');
+igual([$llamadas()[0]['op'] ?? null, $llamadas()[0]['filtros']['que'] ?? null], ['consultar_tabla', 'goleadores'], '«goleadores …»: pide los goleadores');
+$limpiar();
+
 echo "== Soporte: Meta repite el mensaje\n";
 $limpiar();
 $cuerpoRepetido = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [

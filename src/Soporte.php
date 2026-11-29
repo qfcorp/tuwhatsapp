@@ -114,6 +114,14 @@ final class Soporte
     // La conversación
     // ------------------------------------------------------------------
 
+    /** «tabla Abierta» / «goleadores Máster» → ['torneo' => 'abierta', 'que' => 'tabla'|'goleadores']. */
+    public static function filtrosTabla(string $limpio, string $palabra): array
+    {
+        $t = trim(preg_replace('/^(tabla|posiciones|goleadores)\s*/u', '', $limpio) ?? '');
+        $t = trim(preg_replace('/\b(de|del|la|el|los|las|torneo|campeonato|categoria|categoría)\b/u', ' ', $t) ?? '');
+        return ['torneo' => mb_substr(trim(preg_replace('/\s+/u', ' ', $t) ?? ''), 0, 60), 'que' => $palabra === 'goleadores' ? 'goleadores' : 'tabla'];
+    }
+
     /**
      * «partidos Abierta sábado» → ['torneo' => 'abierta', 'desde' => ..., 'hasta' => ...]. Las palabras de día se leen aparte;
      * lo que sobra es el campeonato (el programa decide si coincide con uno solo; si no, lo dice).
@@ -164,6 +172,8 @@ final class Soporte
         ['Cambiar fecha, hora o cancha de un partido', "Escríbeme: «Pasa el partido Bayern vs HUB para el sábado 5 de diciembre a las 15:00 en la cancha 2». Solo funciona con partidos que todavía no se juegan."],
         ['Corregir goles o tarjetas de un partido ya jugado', "Escríbeme qué quitar o agregar: «En Bayern vs HUB quita el gol del 9 de Bayern y pon una amarilla al 4 de HUB». El marcador se recalcula solo."],
         ['Cargar la nómina de un equipo', "Mándame el Excel (.xlsx), la foto o pega la lista, y dime el equipo y el campeonato. Mejor con número y nombre completo de cada jugador. Si hay varios campeonatos parecidos te pregunto cuál."],
+        ['Ver la tabla de posiciones o los goleadores', "Escríbeme: *tabla Abierta* o *goleadores Abierta* (con el nombre del campeonato). Te mando la tabla con PJ, PG-PE-PP, diferencia de goles y puntos, o los 15 máximos goleadores."],
+        ['Postergar o suspender un partido', "Escríbeme: «Posterga el partido Bayern vs HUB por lluvia» o «Suspende el partido Bayern vs HUB». Queda marcado, sin borrar nada. Después me dices la fecha nueva: «Pasa Bayern vs HUB para el sábado 12 a las 15:00»."],
         ['Sacar los enlaces de vocalía y la hoja para imprimir', "Escribe *5* (o *partidos Abierta sábado*). Te mando, partido por partido, el enlace para el vocal y el enlace de la hoja de vocalía para imprimir. Cada enlace es solo para el vocal de ese partido."],
         ['Subir el acta de un partido', "Escribe *1* y mándame la foto de la hoja de vocalía (varias fotos, una por una). Yo leo goles y tarjetas y tú apruebas antes de que se cargue."],
     ];
@@ -318,15 +328,17 @@ final class Soporte
         }
 
         // Partidos de la semana con los enlaces de los vocales y las hojas para imprimir (solo lee: no pide aprobación)
-        if ($esTexto && (($limpio === '5' && in_array($estado, ['menu', 'foto', 'lista'], true)) || preg_match('/^(partidos|links?|enlaces|hojas?)(\s|$)/u', $limpio) === 1)) {
-            $r = self::llamar(['accion' => 'consultar', 'telefono' => preg_replace('/\D+/', '', (string) $contacto['telefono']), 'numero_id' => $reg['numero_id'],
-                'filtros' => $limpio === '5' ? [] : self::filtrosPartidos($limpio, $ahora)], 25, $http);
+        if ($esTexto && (($limpio === '5' && in_array($estado, ['menu', 'foto', 'lista'], true)) || preg_match('/^(partidos|links?|enlaces|hojas?)(\s|$)/u', $limpio) === 1 || preg_match('/^(tabla|posiciones|goleadores)(\s|$)/u', $limpio) === 1)) {
+            $tabla = preg_match('/^(tabla|posiciones|goleadores)(\s|$)/u', $limpio, $mt) === 1;
+            $filtros = $limpio === '5' ? [] : ($tabla ? self::filtrosTabla($limpio, $mt[1]) : self::filtrosPartidos($limpio, $ahora));
+            $r = self::llamar(['accion' => 'consultar', 'op' => $tabla ? 'consultar_tabla' : 'consultar_partidos', 'telefono' => preg_replace('/\D+/', '', (string) $contacto['telefono']), 'numero_id' => $reg['numero_id'],
+                'filtros' => $filtros], 25, $http);
             if (!empty($r['ok']) && is_array($r['mensajes'] ?? null) && $r['mensajes']) {
                 foreach ($r['mensajes'] as $m) {
                     $decir((string) $m);
                 }
-                $decir("Para otro campeonato o día escribe, por ejemplo: *partidos Abierta*, *partidos hoy*, *partidos mañana*, *partidos fin de semana* o *partidos Bayern*.");
-                return 'Soporte: partidos y enlaces de vocalía';
+                $decir($tabla ? 'Otro campeonato: escribe *tabla Abierta* o *goleadores Abierta*.' : "Para otro campeonato o día escribe, por ejemplo: *partidos Abierta*, *partidos hoy*, *partidos mañana*, *partidos fin de semana* o *partidos Bayern*.");
+                return $tabla ? 'Soporte: tabla o goleadores' : 'Soporte: partidos y enlaces de vocalía';
             }
             $decir(!empty($r['error']) ? (string) $r['error'] : 'No pude consultar los partidos ahora. Intenta en unos minutos o escribe *3* para hablar con una persona.');
             return 'Soporte: consulta de partidos sin respuesta';

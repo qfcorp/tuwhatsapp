@@ -26,7 +26,7 @@ if (!$bien) {
 }
 $d = json_decode($cuerpo, true) ?: [];
 $accion = (string) ($d['accion'] ?? '');
-file_put_contents($log, json_encode(['filtros' => $d['filtros'] ?? null, 'accion' => $accion, 'numero_id' => $d['numero_id'] ?? null, 'telefono' => $d['telefono'] ?? null, 'texto' => $d['texto'] ?? null,
+file_put_contents($log, json_encode(['op' => $d['op'] ?? null, 'filtros' => $d['filtros'] ?? null, 'accion' => $accion, 'numero_id' => $d['numero_id'] ?? null, 'telefono' => $d['telefono'] ?? null, 'texto' => $d['texto'] ?? null,
     'archivo_bytes' => isset($d['archivo_base64']) ? strlen((string) base64_decode((string) $d['archivo_base64'])) : 0, 'archivo_nombre' => $d['archivo_nombre'] ?? null, 'imagen_bytes' => isset($d['imagen_base64']) ? strlen((string) base64_decode((string) $d['imagen_base64'])) : 0, 'ref' => $d['ref_externa'] ?? null], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
 
 if ($accion === 'identificar') {
