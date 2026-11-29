@@ -648,3 +648,9 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Manuales: docs/nuevo/pasos_avanzados.md y docs/nuevo/transcripcion.md.
 ## 29 nov 2026 — Equipo de Tukán: elegir cliente
 - Si el número atiende a varios clientes (los 2 del equipo de Tukán), el bot pide elegir con quién habla (lista numerada o parte del nombre); vale 12 h; la palabra «cliente» lo cambia. Tabla soporte_cliente + estado `cliente`. Soporte 105/0.
+## 29 nov 2026 — Chatbots de ventas con todos los programas (fichas de venta)
+- Precios y planes ahora manda la **ficha de venta** (2 hojas, `deploy/pdf_planes/Ficha_<Programa>.pdf`, 20 PDF) en vez del PDF de planes. Los 4 PDF `Tukan_*_Planes_y_Precios.pdf` que ya no se usaban se borraron; las demos siguen con los suyos.
+- Menú de precios nuevo: «Más programas» (TuDron, TuBroadcast, TuGym, TuConsultorio, TuCondominio, TuPass, ERP Productoras, TuRemolque, TuRenta). TuGym y TuConsultorio: Básico $12,99 / Completo $25 (+IVA) y sede extra $5; TuCondominio por escalas ($15 / $35 / $75 / $150). TuPass, ERP Productoras, TuRemolque y TuRenta NO tienen ficha ni precio público: pasan a una persona. TuVocalía tiene submenú Ligas / Escuelas / Federaciones (federaciones se cotiza).
+- Palabras: el nombre del programa solo (tusalon, tugym…) arranca «Precios y planes»; «demo de <programa>», «demo <programa>» y «probar <programa>» arrancan «Pedir demo» (gana la palabra más larga; Soporte y Tienda vMix siguen ganando donde corresponde).
+- Pendiente: «Pedir demo» no ofrece TuGym, TuConsultorio ni TuCondominio (su enlace de demo no está confirmado) ni los programas sin ficha. Para aplicarlo en el servidor: `sudo -iu qf actualizar tuwhatsapp` y luego `php deploy/chatbots_tukan.php` (vuelve a poner los textos de fábrica: borra lo que se haya editado a mano en esos 6 chatbots).
+- Pruebas: tests/prueba_chatbots_tukan.php (1399).

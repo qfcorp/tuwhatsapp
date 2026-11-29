@@ -292,7 +292,7 @@ final class ChatbotsTukan
                 'p20' => ['texto' => 'Grazie! 🙌 Tra un momento una persona del team ti risponde.'],
             ]],
         ];
-        $D[] = ['nombre' => 'Pedir demo', 'palabras' => 'demo, demos, una demo, quiero una demo, pedir demo, solicitar demo, prueba del programa, demostracion, demostraciones, una demostracion, quiero una demostracion, demo gratis, prueba gratis, version de prueba, quiero probar', 'pasos' => $pasos, 'tr' => $tr];
+        $D[] = ['nombre' => 'Pedir demo', 'palabras' => 'demo, demos, una demo, quiero una demo, pedir demo, solicitar demo, prueba del programa, demostracion, demostraciones, una demostracion, quiero una demostracion, demo gratis, prueba gratis, version de prueba, quiero probar, demo de tusalon, demo tusalon, probar tusalon, demo de tuspa, demo tuspa, probar tuspa, demo de tugroomer, demo tugroomer, probar tugroomer, demo de tuguarderia, demo tuguarderia, probar tuguarderia, demo de tulavadora, demo tulavadora, probar tulavadora, demo de tumecanica, demo tumecanica, probar tumecanica, demo de tuevento, demo tuevento, probar tuevento, demo de tuplanner, demo tuplanner, probar tuplanner, demo de tuhospedaje, demo tuhospedaje, probar tuhospedaje, demo de tuvocalia, demo tuvocalia, probar tuvocalia, demo de tuacademia, demo tuacademia, probar tuacademia, demo de tudron, demo tudron, probar tudron, demo de tubroadcast, demo tubroadcast, probar tubroadcast, demo de tugym, demo tugym, probar tugym, demo de tuconsultorio, demo tuconsultorio, probar tuconsultorio, demo de tucondominio, demo tucondominio, probar tucondominio, demo de tupass, demo tupass, probar tupass, demo de erp productoras, demo erp productoras, probar erp productoras, demo de tuflota, demo tuflota, probar tuflota, demo de flota tukan, demo flota tukan, probar flota tukan, demo de turemolque, demo turemolque, probar turemolque, demo de turenta, demo turenta, probar turenta', 'pasos' => $pasos, 'tr' => $tr];
 
         // ============================================================ 2. PRECIOS Y PLANES (precios sin IVA, 12 nov 2026) — con el PDF de cada programa
         $sede = "\n• Cada sede extra: \$10 al mes.|\n• Each extra location: \$10 per month.|\n• Cada unidade extra: US\$ 10 por mês.|\n• Chaque site en plus : 10 \$ par mois.|\n• Ogni sede in più: 10 \$ al mese.";
@@ -305,7 +305,7 @@ final class ChatbotsTukan
             'p12' => ['TuMecanica', self::precioModular('TuMecánica', true, $sede)],
             'p14' => ['TuEvento', self::precioModular('TuEvento', true)],
             'p15' => ['TuPlanner', self::precioModular('TuPlanner', true)],
-            'p17' => ['TuVocalia', self::precioModular('TuVocalía', true,
+            'p34' => ['TuVocalia_Ligas', self::precioModular('TuVocalía', true,
                 "\n• Para ligas los planes son Básico y Profesional; para escuelas, Escuela Básico y Escuela Completo. Cada deporte adicional: \$7 al mes."
                 . "|\n• Leagues: Basic and Professional; schools: School Basic and School Complete. Each extra sport: \$7 per month."
                 . "|\n• Ligas: Básico e Profissional; escolas: Escola Básico e Escola Completo. Cada esporte adicional: US\$ 7 por mês."
@@ -314,6 +314,8 @@ final class ChatbotsTukan
             'p18' => ['TuAcademia', self::precioModular('TuAcademia', true,
                 "\n• Cada disciplina adicional: \$7 al mes.|\n• Each extra discipline: \$7 per month.|\n• Cada modalidade adicional: US\$ 7 por mês.|\n• Chaque discipline en plus : 7 \$ par mois.|\n• Ogni disciplina in più: 7 \$ al mese.")],
         ];
+        $P['p35'] = ['TuVocalia_Escuelas', $P['p34'][1]];   // mismo texto de precios; cambia la ficha
+        $P['p36'] = ['TuVocalia_Federaciones', ["📄 Arriba tienes la ficha de *TuVocalía para federaciones*.\n\nLos planes para federaciones y redes de ligas se cotizan según el caso. Escribe *asesor* y una persona del equipo te prepara la propuesta.", '', '', '', '']];
         $arriba = ["📄 Arriba tienes el PDF con todos los detalles.\n\n", "📄 Above is the PDF with all the details (in Spanish).\n\n", "📄 Acima está o PDF com todos os detalhes (em espanhol).\n\n",
                    "📄 Ci-dessus, le PDF avec tous les détails (en espagnol).\n\n", "📄 Qui sopra trovi il PDF con tutti i dettagli (in spagnolo).\n\n"];
         $esp = [   // programas con planes propios: [archivo, [es, en, pt, fr, it]]
@@ -321,13 +323,13 @@ final class ChatbotsTukan
                 "*Flota Tukán* (gasolina, gastos y mantenimiento de tus vehículos)\n\n• \$5 + IVA al mes: hasta 5 vehículos y 5 conductores, todo incluido.\n🎁 Pagando 6 meses pagas 5, y pagando el año pagas 10.\n\nEscribe *asesor* y te preparamos una demo de 3 días.",
                 "*Flota Tukán* (fuel, expenses and maintenance of your vehicles)\n\n• \$5 + VAT per month: up to 5 vehicles and 5 drivers, everything included.\n🎁 Pay 6 months and get 1 free; pay the year and get 2 free.\n\nType *agent* and we will set up a 3-day demo for you.",
                 "*Flota Tukán* (combustível, gastos e manutenção dos seus veículos)\n\n• US\$ 5 + impostos por mês: até 5 veículos e 5 motoristas, tudo incluído.\n🎁 Pagando 6 meses você paga 5, e pagando o ano paga 10.\n\nEscreva *atendente* e preparamos uma demonstração de 3 dias.",
-                "*Flota Tukán* (carburant, dépenses et entretien de vos véhicules)\n\n• 5 \$ + TVA par mois : jusqu'à 5 véhicules et 5 conducteurs, tout compris.\n🎁 6 mois payés = 1 mois offert ; l'année payée = 2 mois offerts.\n\nÉcrivez *conseiller* et nous vous préparons une démo de 3 jours.",
+                "*Flota Tukán* (carburant, dépenses et entretien de vos véhicules)\n\n• 5 \$ + TVA par mois : jusqu'à 5 véhicules et 5 conducteurs, tout compris.\n🎁 6 mois payés = 1 mois en plus ; l'année payée = 2 mois en plus.\n\nÉcrivez *conseiller* et nous vous préparons une démo de 3 jours.",
                 "*Flota Tukán* (carburante, spese e manutenzione dei tuoi veicoli)\n\n• 5 \$ + IVA al mese: fino a 5 veicoli e 5 autisti, tutto incluso.\n🎁 Pagando 6 mesi ne paghi 5, pagando l'anno ne paghi 10.\n\nScrivi *operatore* e ti prepariamo una demo di 3 giorni."]],
             'p16' => ['TuHospedaje', [
                 "*TuHospedaje* (hoteles, hostales y hosterías)\n\n• *Hotel / Hostería:* \$33,99 + IVA al mes, hasta 30 habitaciones.\n• *Hostería Total:* \$55 + IVA al mes, hasta 50 habitaciones, todo incluido con IA.\n\n🎁 Pagando 6 meses pagas 5, y pagando el año pagas 10.\n\nPruébalo 3 días: escribe *demo*.",
                 "*TuHospedaje* (hotels, hostels and inns)\n\n• *Hotel / Inn:* \$33.99 + VAT per month, up to 30 rooms.\n• *Inn Total:* \$55 + VAT per month, up to 50 rooms, everything included with AI.\n\n🎁 Pay 6 months and get 1 free; pay the year and get 2 free.\n\nTry it for 3 days: type *demo*.",
                 "*TuHospedaje* (hotéis, hostels e pousadas)\n\n• *Hotel / Pousada:* US\$ 33,99 + impostos por mês, até 30 quartos.\n• *Pousada Total:* US\$ 55 + impostos por mês, até 50 quartos, tudo incluído com IA.\n\n🎁 Pagando 6 meses você paga 5, e pagando o ano paga 10.\n\nTeste por 3 dias: escreva *demo*.",
-                "*TuHospedaje* (hôtels, auberges et maisons d'hôtes)\n\n• *Hôtel / Auberge :* 33,99 \$ + TVA par mois, jusqu'à 30 chambres.\n• *Auberge Total :* 55 \$ + TVA par mois, jusqu'à 50 chambres, tout compris avec l'IA.\n\n🎁 6 mois payés = 1 mois offert ; l'année payée = 2 mois offerts.\n\nEssayez-le 3 jours : écrivez *demo*.",
+                "*TuHospedaje* (hôtels, auberges et maisons d'hôtes)\n\n• *Hôtel / Auberge :* 33,99 \$ + TVA par mois, jusqu'à 30 chambres.\n• *Auberge Total :* 55 \$ + TVA par mois, jusqu'à 50 chambres, tout compris avec l'IA.\n\n🎁 6 mois payés = 1 mois en plus ; l'année payée = 2 mois en plus.\n\nEssayez-le 3 jours : écrivez *demo*.",
                 "*TuHospedaje* (hotel, ostelli e agriturismi)\n\n• *Hotel / Locanda:* 33,99 \$ + IVA al mese, fino a 30 camere.\n• *Locanda Total:* 55 \$ + IVA al mese, fino a 50 camere, tutto incluso con IA.\n\n🎁 Pagando 6 mesi ne paghi 5, pagando l'anno ne paghi 10.\n\nProvalo per 3 giorni: scrivi *demo*."]],
             'p20' => ['WhatsApp_Tukan', [
                 "*WhatsApp Tukán* (la API oficial de WhatsApp para tu negocio)\n\n• *Todo incluido:* \$15 + IVA al mes: bandeja para tu equipo, chatbots, campañas, catálogo y pedidos.\n• *Todo incluido + IA:* \$20 + IVA al mes: además, un agente con IA contesta solo las 24 horas.\n\nMes a mes, sin contrato. Los mensajes que cobra Meta se pagan directo a Meta.\n\nEscribe *asesor* y te explicamos cómo conectarlo a tu número.",
@@ -367,7 +369,18 @@ final class ChatbotsTukan
                 "*TuEvento*: salões de festas e chácaras.\n*TuPlanner*: wedding planners e organizadores de eventos.\n*TuHospedaje*: hotéis, hostels e pousadas.",
                 "*TuEvento* : salles de réception et domaines.\n*TuPlanner* : wedding planners et organisateurs d'événements.\n*TuHospedaje* : hôtels, auberges et maisons d'hôtes.",
                 "*TuEvento*: sale ricevimenti e tenute.\n*TuPlanner*: wedding planner e organizzatori di eventi.\n*TuHospedaje*: hotel, ostelli e agriturismi."]],
-            'p6' => [[['TuVocalía', 'p17'], ['TuAcademia', 'p18']], ["*TuVocalía*: ligas, campeonatos y escuelas deportivas.\n*TuAcademia*: academias de baile, música y natación.",
+            'p25' => [[['TuDron', 'p21'], ['TuBroadcast', 'p22'], ['TuGym', 'p26'], ['TuConsultorio', 'p27'], ['TuCondominio', 'p28'], ['TuPass', 'p29'], ['ERP Productoras', 'p30'], ['TuRemolque', 'p31'], ['TuRenta', 'p32']],
+                ["*TuDron*: operadores de drones.\n*TuBroadcast*: transmite en vivo desde tu celular.\n*TuGym*: gimnasios y estudios.\n*TuConsultorio*: consultorios y clínicas.\n*TuCondominio*: conjuntos y edificios.\n*TuPass*: venta de boletos y eventos.\n*ERP Productoras*: productoras audiovisuales.\n*TuRemolque*: fábricas de remolques.\n*TuRenta*: rentas.",
+                 "*TuDron*: drone operators.\n*TuBroadcast*: stream live from your phone.\n*TuGym*: gyms and studios.\n*TuConsultorio*: medical offices and clinics.\n*TuCondominio*: gated communities and buildings.\n*TuPass*: ticket and event sales.\n*ERP Productoras*: production companies.\n*TuRemolque*: trailer manufacturers.\n*TuRenta*: rentals.",
+                 "*TuDron*: operadores de drones.\n*TuBroadcast*: transmita ao vivo pelo celular.\n*TuGym*: academias e estúdios.\n*TuConsultorio*: consultórios e clínicas.\n*TuCondominio*: condomínios e prédios.\n*TuPass*: venda de ingressos e eventos.\n*ERP Productoras*: produtoras audiovisuais.\n*TuRemolque*: fábricas de reboques.\n*TuRenta*: aluguéis.",
+                 "*TuDron* : opérateurs de drones.\n*TuBroadcast* : diffusez en direct depuis votre téléphone.\n*TuGym* : salles de sport et studios.\n*TuConsultorio* : cabinets et cliniques.\n*TuCondominio* : résidences et immeubles.\n*TuPass* : vente de billets et d'événements.\n*ERP Productoras* : sociétés de production.\n*TuRemolque* : fabricants de remorques.\n*TuRenta* : locations.",
+                 "*TuDron*: operatori di droni.\n*TuBroadcast*: trasmetti in diretta dal telefono.\n*TuGym*: palestre e studi.\n*TuConsultorio*: studi medici e cliniche.\n*TuCondominio*: condomini ed edifici.\n*TuPass*: vendita di biglietti ed eventi.\n*ERP Productoras*: case di produzione.\n*TuRemolque*: produttori di rimorchi.\n*TuRenta*: affitti."]],
+            'p33' => [[['Ligas', 'p34'], ['Escuelas', 'p35'], ['Federaciones', 'p36']], ["*Ligas*: campeonatos y torneos.\n*Escuelas*: escuelas deportivas.\n*Federaciones*: federaciones y redes de ligas.",
+                "*Leagues*: championships and tournaments.\n*Schools*: sports schools.\n*Federations*: federations and league networks.",
+                "*Ligas*: campeonatos e torneios.\n*Escolas*: escolinhas esportivas.\n*Federações*: federações e redes de ligas.",
+                "*Ligues* : championnats et tournois.\n*Écoles* : écoles de sport.\n*Fédérations* : fédérations et réseaux de ligues.",
+                "*Leghe*: campionati e tornei.\n*Scuole*: scuole sportive.\n*Federazioni*: federazioni e reti di leghe."]],
+            'p6' => [[['TuVocalía', 'p33'], ['TuAcademia', 'p18']], ["*TuVocalía*: ligas, campeonatos y escuelas deportivas.\n*TuAcademia*: academias de baile, música y natación.",
                 "*TuVocalía*: leagues, tournaments and sports schools.\n*TuAcademia*: dance, music and swimming academies.",
                 "*TuVocalía*: ligas, campeonatos e escolinhas esportivas.\n*TuAcademia*: academias de dança, música e natação.",
                 "*TuVocalía* : ligues, tournois et écoles de sport.\n*TuAcademia* : académies de danse, musique et natation.",
@@ -375,22 +388,61 @@ final class ChatbotsTukan
         ];
         $pasos = [['id' => 'p1', 'tipo' => 'botones', 'texto' => "💰 Con gusto te cuento los precios y te mando el PDF con todos los detalles.\n\n¿De qué tipo de negocio es?",
                    'opciones' => [['Belleza y spa', 'p2'], ['Mascotas', 'p3'], ['Autos y flotas', 'p4'], ['Eventos y hoteles', 'p5'], ['Deportes y academias', 'p6'],
-                                  ['WhatsApp Tukán', 'p20'], ['TuDron', 'p21'], ['TuBroadcast', 'p22'], ['Gráficos vMix', 'p24'], ['Hablar con asesor', 'p23']]]];
+                                  ['WhatsApp Tukán', 'p20'], ['Gráficos vMix', 'p24'], ['Más programas', 'p25'], ['Hablar con asesor', 'p23']]]];
         foreach ($grupos as $id => [$ops, $txt]) {
             $pasos[] = ['id' => $id, 'tipo' => 'botones', 'texto' => $txt[0] . "\n\n" . $de[0], 'opciones' => $ops];
         }
         foreach ($P as $id => [$archivo, $t]) {
-            $pasos[] = ['id' => $id, 'tipo' => 'fin', 'pdf' => 'Tukan_' . $archivo . '_Planes_y_Precios.pdf', 'texto' => $t[0], 'etiqueta' => 'precios', 'etapa' => 'interesado'];
+            $pasos[] = ['id' => $id, 'tipo' => 'fin', 'pdf' => 'Ficha_' . $archivo . '.pdf', 'texto' => $t[0], 'etiqueta' => 'precios', 'etapa' => 'interesado'];
         }
         $pasos[] = ['id' => 'p23', 'tipo' => 'persona', 'texto' => '¡Claro! 🙌 En un momento te atiende una persona del equipo.'];
+        // (29 nov 2026) Programas que faltaban en el menú. Sin PDF todavía: TuGym y TuConsultorio con el plan de siempre,
+        // TuCondominio por escalas, y los que se cotizan a medida pasan a una persona (no se inventan precios).
+        $modular = fn (string $p, string $que) => "📄 Arriba tienes la ficha con todos los detalles de *$p* ($que).\n\n• *Básico:* \$12,99 + IVA al mes, con 3 módulos a elegir (cada módulo más, \$5).\n• *Completo:* \$25 + IVA al mes, con todos los módulos.\n• Cada sede extra: \$5 al mes.\n\n🎁 Pagando 6 meses pagas 5, y pagando el año pagas 10.\n\nSu demo la prepara una persona del equipo: escribe *asesor* y te atendemos.";
+        $pasos[] = ['id' => 'p26', 'tipo' => 'fin', 'pdf' => 'Ficha_TuGym.pdf', 'texto' => $modular('TuGym', 'gimnasios, crossfit y estudios de yoga, pilates o artes marciales'), 'etiqueta' => 'precios', 'etapa' => 'interesado'];
+        $pasos[] = ['id' => 'p27', 'tipo' => 'fin', 'pdf' => 'Ficha_TuConsultorio.pdf', 'texto' => $modular('TuConsultorio', 'consultorios y clínicas'), 'etiqueta' => 'precios', 'etapa' => 'interesado'];
+        $pasos[] = ['id' => 'p28', 'tipo' => 'fin', 'pdf' => 'Ficha_TuCondominio.pdf', 'texto' => "📄 Arriba tienes la ficha con todos los detalles de *TuCondominio* (conjuntos, condominios, urbanizaciones y edificios).\n\nTodos los módulos incluidos; el precio depende de cuántos condóminos tengas, + IVA al mes:\n• Hasta 30: \$15\n• De 31 a 80: \$35\n• De 81 a 200: \$75\n• Más de 200: \$150\n\nSu demo la prepara una persona del equipo: escribe *asesor* y te atendemos.", 'etiqueta' => 'precios', 'etapa' => 'interesado'];
+        foreach ([['p29', 'TuPass'], ['p30', 'ERP Productoras'], ['p31', 'TuRemolque'], ['p32', 'TuRenta']] as [$pid, $nombre]) {
+            $pasos[] = ['id' => $pid, 'tipo' => 'persona', 'texto' => "*$nombre* se cotiza según cada negocio. 🙌 En un momento te atiende una persona del equipo con la propuesta.", 'etiqueta' => 'precios ' . mb_strtolower($nombre), 'etapa' => 'interesado'];
+        }
+
+        // Traducciones de los pasos nuevos (en, pt, fr, it)
+        $modTr = fn (string $p, array $que) => [
+            "📄 Above is the sheet with all the details of *$p* ({$que[0]}) (in Spanish).\n\n• *Basic:* \$12.99 + VAT per month, with 3 modules of your choice (each extra module, \$5).\n• *Complete:* \$25 + VAT per month, with every module.\n• Each extra location: \$5 per month.\n\n🎁 Pay for 6 months and get 1 extra month; pay for the year and get 2 extra months.\n\nYour demo is prepared by someone on our team: type *agent* and we will help you.",
+            "📄 Acima está a ficha com todos os detalhes do *$p* ({$que[1]}) (em espanhol).\n\n• *Básico:* US\$ 12,99 + impostos por mês, com 3 módulos à escolha (cada módulo extra, US\$ 5).\n• *Completo:* US\$ 25 + impostos por mês, com todos os módulos.\n• Cada unidade extra: US\$ 5 por mês.\n\n🎁 Pagando 6 meses você recebe 1 mês a mais; pagando o ano, recebe 2 meses a mais.\n\nSua demonstração é preparada por uma pessoa da equipe: escreva *atendente* e atendemos você.",
+            "📄 Ci-dessus, la fiche avec tous les détails de *$p* ({$que[2]}) (en espagnol).\n\n• *Basique :* 12,99 \$ + TVA par mois, avec 3 modules au choix (chaque module en plus : 5 \$).\n• *Complet :* 25 \$ + TVA par mois, avec tous les modules.\n• Chaque site en plus : 5 \$ par mois.\n\n🎁 6 mois payés = 1 mois en plus ; l'année payée = 2 mois en plus.\n\nVotre démo est préparée par une personne de l'équipe : écrivez *conseiller* et nous vous aidons.",
+            "📄 Qui sopra trovi la scheda con tutti i dettagli di *$p* ({$que[3]}) (in spagnolo).\n\n• *Base:* 12,99 \$ + IVA al mese, con 3 moduli a scelta (ogni modulo in più, 5 \$).\n• *Completo:* 25 \$ + IVA al mese, con tutti i moduli.\n• Ogni sede in più: 5 \$ al mese.\n\n🎁 Pagando 6 mesi ne ricevi 1 in più; pagando l'anno ne ricevi 2 in più.\n\nLa tua demo la prepara una persona del team: scrivi *operatore* e ti aiutiamo.",
+        ];
+        $nuevosTr = [
+            'p26' => $modTr('TuGym', ['gyms, crossfit and yoga, pilates or martial arts studios', 'academias, crossfit e estúdios de yoga, pilates ou artes marciais', 'salles de sport, crossfit et studios de yoga, pilates ou arts martiaux', 'palestre, crossfit e studi di yoga, pilates o arti marziali']),
+            'p27' => $modTr('TuConsultorio', ['medical offices and clinics', 'consultórios e clínicas', 'cabinets médicaux et cliniques', 'studi medici e cliniche']),
+            'p28' => [
+                "📄 Above is the sheet with all the details of *TuCondominio* (gated communities, condominiums and buildings) (in Spanish).\n\nEvery module is included; the price depends on how many owners you have, + VAT per month:\n• Up to 30: \$15\n• 31 to 80: \$35\n• 81 to 200: \$75\n• Over 200: \$150\n\nYour demo is prepared by someone on our team: type *agent* and we will help you.",
+                "📄 Acima está a ficha com todos os detalhes do *TuCondominio* (condomínios, loteamentos e prédios) (em espanhol).\n\nTodos os módulos incluídos; o preço depende de quantos condôminos você tem, + impostos por mês:\n• Até 30: US\$ 15\n• De 31 a 80: US\$ 35\n• De 81 a 200: US\$ 75\n• Mais de 200: US\$ 150\n\nSua demonstração é preparada por uma pessoa da equipe: escreva *atendente* e atendemos você.",
+                "📄 Ci-dessus, la fiche avec tous les détails de *TuCondominio* (résidences, copropriétés et immeubles) (en espagnol).\n\nTous les modules sont inclus ; le prix dépend du nombre de copropriétaires, + TVA par mois :\n• Jusqu'à 30 : 15 \$\n• De 31 à 80 : 35 \$\n• De 81 à 200 : 75 \$\n• Plus de 200 : 150 \$\n\nVotre démo est préparée par une personne de l'équipe : écrivez *conseiller* et nous vous aidons.",
+                "📄 Qui sopra trovi la scheda con tutti i dettagli di *TuCondominio* (condomini, residence ed edifici) (in spagnolo).\n\nTutti i moduli sono inclusi; il prezzo dipende da quanti condomini hai, + IVA al mese:\n• Fino a 30: 15 \$\n• Da 31 a 80: 35 \$\n• Da 81 a 200: 75 \$\n• Oltre 200: 150 \$\n\nLa tua demo la prepara una persona del team: scrivi *operatore* e ti aiutiamo."],
+            'p36' => [
+                "📄 Above is the sheet for *TuVocalía for federations* (in Spanish).\n\nPlans for federations and league networks are quoted case by case. Type *agent* and someone on our team will prepare your proposal.",
+                "📄 Acima está a ficha do *TuVocalía para federações* (em espanhol).\n\nOs planos para federações e redes de ligas são cotados caso a caso. Escreva *atendente* e uma pessoa da equipe prepara sua proposta.",
+                "📄 Ci-dessus, la fiche de *TuVocalía pour les fédérations* (en espagnol).\n\nLes forfaits pour fédérations et réseaux de ligues sont sur devis. Écrivez *conseiller* et une personne de l'équipe prépare votre proposition.",
+                "📄 Qui sopra trovi la scheda di *TuVocalía per federazioni* (in spagnolo).\n\nI piani per federazioni e reti di leghe si quotano caso per caso. Scrivi *operatore* e una persona del team prepara la tua proposta."],
+        ];
+        $quien = ['p29' => 'TuPass', 'p30' => 'ERP Productoras', 'p31' => 'TuRemolque', 'p32' => 'TuRenta'];
+        foreach ($quien as $pid => $nombre) {
+            $nuevosTr[$pid] = [
+                "*$nombre* is quoted for each business. 🙌 Someone from our team will be with you shortly with a proposal.",
+                "O *$nombre* é cotado conforme cada negócio. 🙌 Em instantes uma pessoa da equipe te atende com a proposta.",
+                "*$nombre* est sur devis selon chaque entreprise. 🙌 Un membre de l'équipe va vous répondre dans un instant avec une proposition.",
+                "*$nombre* si quota in base a ogni attività. 🙌 Tra un momento una persona del team ti risponde con una proposta."];
+        }
         $vmix = self::tiendaVmix();
         $pasos[] = ['id' => 'p24', 'tipo' => 'fin', 'texto' => $vmix[0], 'etiqueta' => 'tienda vmix', 'etapa' => 'interesado'];   // (24 nov 2026) sin PDF: la tienda tiene videos
         $L = ['en' => 1, 'pt' => 2, 'fr' => 3, 'it' => 4];
         $p1 = [
-            'en' => ["💰 Happy to tell you our prices and send you the PDF with all the details.\n\nWhat kind of business is it?", ['Beauty and spa', 'Pets', 'Cars and fleets', 'Events and hotels', 'Sports and academies', 'WhatsApp Tukán', 'TuDron', 'TuBroadcast', 'vMix graphics', 'Talk to an agent']],
-            'pt' => ["💰 Com prazer te conto os preços e envio o PDF com todos os detalhes.\n\nDe que tipo de negócio é?", ['Beleza e spa', 'Pets', 'Carros e frotas', 'Eventos e hotéis', 'Esportes e academias', 'WhatsApp Tukán', 'TuDron', 'TuBroadcast', 'Gráficos vMix', 'Falar com atendente']],
-            'fr' => ["💰 Avec plaisir, voici nos prix et le PDF avec tous les détails.\n\nQuel type d'entreprise est-ce ?", ['Beauté et spa', 'Animaux', 'Voitures et flottes', 'Événements et hôtels', 'Sports et académies', 'WhatsApp Tukán', 'TuDron', 'TuBroadcast', 'Habillages vMix', 'Parler à un conseiller']],
-            'it' => ["💰 Volentieri ti dico i prezzi e ti mando il PDF con tutti i dettagli.\n\nChe tipo di attività è?", ['Bellezza e spa', 'Animali', 'Auto e flotte', 'Eventi e hotel', 'Sport e accademie', 'WhatsApp Tukán', 'TuDron', 'TuBroadcast', 'Grafiche vMix', 'Parla con operatore']],
+            'en' => ["💰 Happy to tell you our prices and send you the PDF with all the details.\n\nWhat kind of business is it?", ['Beauty and spa', 'Pets', 'Cars and fleets', 'Events and hotels', 'Sports and academies', 'WhatsApp Tukán', 'vMix graphics', 'More programs', 'Talk to an agent']],
+            'pt' => ["💰 Com prazer te conto os preços e envio o PDF com todos os detalhes.\n\nDe que tipo de negócio é?", ['Beleza e spa', 'Pets', 'Carros e frotas', 'Eventos e hotéis', 'Esportes e academias', 'WhatsApp Tukán', 'Gráficos vMix', 'Mais programas', 'Falar com atendente']],
+            'fr' => ["💰 Avec plaisir, voici nos prix et le PDF avec tous les détails.\n\nQuel type d'entreprise est-ce ?", ['Beauté et spa', 'Animaux', 'Voitures et flottes', 'Événements et hôtels', 'Sports et académies', 'WhatsApp Tukán', 'Habillages vMix', 'Autres programmes', 'Parler à un conseiller']],
+            'it' => ["💰 Volentieri ti dico i prezzi e ti mando il PDF con tutti i dettagli.\n\nChe tipo di attività è?", ['Bellezza e spa', 'Animali', 'Auto e flotte', 'Eventi e hotel', 'Sport e accademie', 'WhatsApp Tukán', 'Grafiche vMix', 'Altri programmi', 'Parla con operatore']],
         ];
         $p23 = ['en' => 'Of course! 🙌 Someone from our team will be with you shortly.', 'pt' => 'Claro! 🙌 Em instantes uma pessoa da equipe vai te atender.',
                 'fr' => "Bien sûr ! 🙌 Un membre de l'équipe va vous répondre dans un instant.", 'it' => 'Certo! 🙌 Tra un momento una persona del team ti risponde.'];
@@ -405,9 +457,12 @@ final class ChatbotsTukan
             foreach ($P as $id => [, $t]) {
                 $ps[$id] = ['texto' => $t[$n]];
             }
+            foreach ($nuevosTr as $id => $t) {
+                $ps[$id] = ['texto' => $t[$n - 1]];
+            }
             $tr[$l] = ['palabras' => $palabras[$l], 'pasos' => $ps];
         }
-        $D[] = ['nombre' => 'Precios y planes', 'palabras' => 'precio, precios, costo, costos, cuanto cuesta, cuanto vale, cuanto sale, planes, tarifa, tarifas, mensualidad', 'pasos' => $pasos, 'tr' => $tr];
+        $D[] = ['nombre' => 'Precios y planes', 'palabras' => 'precio, precios, costo, costos, cuanto cuesta, cuanto vale, cuanto sale, planes, tarifa, tarifas, mensualidad, tusalon, tuspa, tugroomer, tuguarderia, tulavadora, tumecanica, tuevento, tuplanner, tuhospedaje, tuvocalia, tuacademia, tudron, tubroadcast, tugym, tuconsultorio, tucondominio, tupass, erp productoras, tuflota, flota tukan, turemolque, turenta', 'pasos' => $pasos, 'tr' => $tr];
 
         // ============================================================ 3. SOPORTE
         $pasos = [
