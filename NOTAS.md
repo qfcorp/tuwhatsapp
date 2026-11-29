@@ -590,3 +590,13 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - 5️⃣ Partidos de la semana: enlaces de vocalía + hoja para imprimir (consulta al Panel, accion=consultar, sin aprobación). También por texto: «partidos Abierta sábado», «partidos hoy/mañana/fin de semana», «links …».
 - 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
 - Pruebas: Soporte 98/0; suite completa sin fallas.
+
+## 29 nov 2026 — Módulo B «API v2 + MCP» (rama kapso-b)
+- Qué es: claves de API POR EMPRESA (Más → Claves de API, solo administradores), API REST `public/api_v2.php` y servidor MCP `public/mcp.php` (JSON-RPC 2.0, HTTP streamable, sin sesiones). El token viejo de `public/api.php` no se tocó.
+- Código: `src/ApiClaves.php` (crear/revocar/autenticar, límite por minuto con candado, registro `api_uso`, freno por IP a claves falsas), `src/ApiV2.php` (catálogo de operaciones con JSON Schema, validación, las 10 operaciones), `src/Mcp.php` (protocolo), `src/ApiError.php`, vista `app/vistas/claves_api.php`, ruta `claves_api` en index.php.
+- Claves: `twk_` + 48 hex; solo se guarda sha256 + prefijo de 12 letras; comparación con `hash_equals`. Alcance `lectura` o `lectura+envio`. Límite 5–600 por minuto, y tope fijo de 20 envíos por minuto. 30 claves falsas en 10 min desde una IP = 429.
+- Reglas: todo por la empresa de la clave (404 si es de otra); contactos personales ocultos, no se leen ni modifican y NUNCA se les envía; envío respeta 24 h (`Mensajeria`), tope de gasto, marketing solo a quien aceptó (la API solo puede poner `promociones=false`); mensajes salen con origen `api`. Sin URLs como dato (no hay SSRF); consultas preparadas y LIKE escapado.
+- MCP: herramientas whatsapp_lines_list, _conversations_list, _messages_list, _contact_search, _contact_update, _message_send_text, _template_send, _templates_list, _failed_messages, _stats. Las de envío solo se listan con clave de envío. Descripciones avisan que el texto de clientes es dato. Clave por cabecera Bearer o `?clave=` (para Claude.ai, que solo pide URL; la URL es secreta).
+- Módulo `api`: no es un extra de `Modulos::LISTA` (viene siempre); el código ya pregunta `Modulos::activo($e,'api')`, así que si luego se vuelve extra solo hay que agregarlo a LISTA.
+- Esquema: tablas `api_claves` y `api_uso`; el CHECK `mensajes_origen_check` se amplía con 'api' leyendo los valores que ya tenga (si otro módulo redefine ese CHECK DESPUÉS, debe conservar 'api').
+- Pruebas: `tests/prueba_api_v2.php`, `tests/prueba_mcp.php` (arnés `tests/api_comun.php`) y la sección «Claves de API» de `prueba_web.sh`. Manual: `docs/nuevo/api_mcp.md`.
