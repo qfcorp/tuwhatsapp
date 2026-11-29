@@ -590,3 +590,14 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - 5️⃣ Partidos de la semana: enlaces de vocalía + hoja para imprimir (consulta al Panel, accion=consultar, sin aprobación). También por texto: «partidos Abierta sábado», «partidos hoy/mañana/fin de semana», «links …».
 - 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
 - Pruebas: Soporte 98/0; suite completa sin fallas.
+
+## Módulo A: Diagnóstico de entregas (29 nov 2026)
+- Pantalla `?r=diagnostico` (solo administradores; pestañas fallidos, registro, salud, ruta de un mensaje). Lógica en `src/Diagnostico.php`, vista `app/vistas/diagnostico.php`.
+- No se agregó a `Modulos::LISTA` (todo lo que no es extra ya viene siempre): quedó en `Modulos::BASE` (clave `diagnostico`, siempre activo).
+- `schema.sql`: `mensajes` guarda `error_codigo`, horas (`enviado_en`, `entregado_en`, `leido_en`, `fallido_en`), `plantilla_datos`, `reintento_en`/`reintento_de`/`reintentado_por`; `webhook_log` guarda `linea_id`, `telefono`, `tipo`, `estado` (así cada empresa busca solo lo suyo; los avisos viejos sin número no se ven).
+- `Meta::ERRORES` ahora es público con más códigos y `Meta::QUE_HACER`; `Meta::claveError()`; `estadoNumero()`, `appsSuscritas()`, `camposDelWebhook()` (usa META_APP_ID|META_APP_SECRET).
+- Reintento: candado `reintento_en` (un solo reintento), pasa por `Mensajeria` (ventana 24 h y tope de gasto). Texto, plantilla y archivos; botones y otros no.
+- Pico: `Diagnostico::revisarPico()` (5 fallos en 15 min), 1 aviso por hora por número (`diagnostico_avisos`), por `Telegram::avisarAdmins()` y `Push::enviar()` a los administradores de la empresa.
+- Pruebas: `tests/prueba_diagnostico.php` (105 casos, también revisa que todo esté traducido en en/fr/pt/it) y casos en `prueba_web.sh`. El simulador de Meta ganó GET de subscribed_apps/subscriptions y números que terminan en 7878 (falla una vez) y 5151 (error raro).
+- Pendiente: reintentar en lote; la salud se revisa a pedido (no se guarda el último resultado).
+

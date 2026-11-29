@@ -182,8 +182,26 @@ if (preg_match('#^/v[\d.]+/(\d+)/phone_numbers$#', $ruta, $m)) {
     ];
     sale(200, ['data' => $nums[$m[1]] ?? []]);
 }
-if (preg_match('#^/v[\d.]+/(\d+)/subscribed_apps$#', $ruta) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+if (preg_match('#^/v[\d.]+/(\d+)/subscribed_apps$#', $ruta, $m) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($m[1] === '998') {   // Diagnóstico: esta cuenta no deja suscribir
+        sale(400, ['error' => ['message' => 'Permission denied', 'code' => 10]]);
+    }
+    @unlink($log . '.sin_suscribir.' . $m[1]);   // al suscribir, queda suscrita
     sale(200, ['success' => true]);
+}
+if (preg_match('#^/v[\d.]+/(\d+)/subscribed_apps$#', $ruta, $m) && $_SERVER['REQUEST_METHOD'] === 'GET') {   // Diagnóstico: ¿está suscrita la app?
+    if ($m[1] === '999' || is_file($log . '.sin_suscribir.' . $m[1])) {
+        sale(200, ['data' => []]);
+    }
+    sale(200, ['data' => [['whatsapp_business_api_data' => ['id' => '2592670637899782', 'name' => 'Tukán Mensajes', 'link' => 'https://www.facebook.com/games/?app_id=2592670637899782'], 'override_callback_uri' => '']]]);
+}
+if (preg_match('#^/v[\d.]+/(\d+)/subscriptions$#', $ruta, $m) && $_SERVER['REQUEST_METHOD'] === 'GET') {   // Diagnóstico: campos del webhook de la app (token de la app)
+    if ($auth !== 'Bearer ' . $m[1] . '|secreto_de_prueba') {
+        sale(400, ['error' => ['message' => 'Invalid app token', 'code' => 190]]);
+    }
+    $campos = is_file($log . '.campos') ? (json_decode((string) file_get_contents($log . '.campos'), true) ?: []) : ['messages', 'calls'];
+    sale(200, ['data' => [['object' => 'whatsapp_business_account', 'callback_url' => 'https://whatsapp.ejemplo.com/webhook.php', 'active' => $campos !== [],
+                           'fields' => array_map(fn ($c) => ['name' => $c, 'version' => 'v24.0'], $campos)]]]);
 }
 if (preg_match('#^/v[\d.]+/(\d+)/register$#', $ruta) && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $d = json_decode($cuerpo, true);
@@ -230,6 +248,16 @@ if (preg_match('#^/v[\d.]+/(\d+)/messages$#', $ruta, $m) && $_SERVER['REQUEST_ME
     }
     if (str_ends_with((string) ($d['to'] ?? ''), '4747')) {
         sale(400, ['error' => ['message' => 'Re-engagement message', 'code' => 131047]]);
+    }
+    if (str_ends_with((string) ($d['to'] ?? ''), '7878')) {   // Diagnóstico (números que terminan en 7878): falla la primera vez (Meta saturado) y la segunda sale bien
+        $marca = $log . '.una_vez.' . $d['to'];
+        if (!is_file($marca)) {
+            file_put_contents($marca, '1');
+            sale(503, ['error' => ['message' => 'Service unavailable', 'code' => 131016]]);
+        }
+    }
+    if (str_ends_with((string) ($d['to'] ?? ''), '5151')) {   // Diagnóstico: error que no está en nuestra lista
+        sale(400, ['error' => ['message' => 'Rarísimo', 'code' => 999777, 'error_data' => ['details' => 'Detalle raro de Meta']]]);
     }
     sale(200, ['messaging_product' => 'whatsapp', 'contacts' => [['input' => $d['to'], 'wa_id' => $d['to']]], 'messages' => [['id' => 'wamid.SIM' . bin2hex(random_bytes(6))]]]);
 }
@@ -302,6 +330,9 @@ if (preg_match('#^/v[\d.]+/(\d+)$#', $ruta, $m)) {
     if (($m[1] ?? '') === '402') {   // Boutique Mía, que pasó de la app del celular a "solo API"
         sale(200, ['display_phone_number' => '+593 99 640 1111', 'verified_name' => 'Boutique Mía', 'is_on_biz_app' => false, 'id' => '402']);
     }
-    sale(200, ['display_phone_number' => '+593 98 366 2181', 'verified_name' => 'Tukán Software', 'quality_rating' => 'GREEN', 'id' => $m[1] ?? '']);
+    if (($m[1] ?? '') === '4001') {   // Diagnóstico: número con mala calidad
+        sale(200, ['display_phone_number' => '+593 98 000 4001', 'verified_name' => 'Calidad baja', 'quality_rating' => 'RED', 'status' => 'FLAGGED', 'id' => '4001']);
+    }
+    sale(200, ['display_phone_number' => '+593 98 366 2181', 'verified_name' => 'Tukán Software', 'quality_rating' => 'GREEN', 'status' => 'CONNECTED', 'messaging_limit_tier' => 'TIER_1K', 'id' => $m[1] ?? '']);
 }
 sale(404, ['error' => ['message' => 'ruta desconocida ' . $ruta, 'code' => 100]]);

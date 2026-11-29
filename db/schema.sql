@@ -906,3 +906,29 @@ CREATE TABLE IF NOT EXISTS soporte_estado (
 -- (29 nov 2026) preguntas frecuentes del menú: el estado «faq»
 ALTER TABLE soporte_estado DROP CONSTRAINT IF EXISTS soporte_estado_estado_check;
 ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'humano', 'ventas'));
+
+-- =====================================================================
+-- (29 nov 2026) Módulo Diagnóstico de entregas (src/Diagnostico.php): mensajes fallidos con el error de Meta explicado,
+-- buscador del registro del webhook, ruta de un mensaje (enviado → entregado → leído) y reintentar.
+-- =====================================================================
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS error_codigo   integer;       -- número de error de Meta (131047...)
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS enviado_en     timestamptz;   -- Meta recibió el mensaje
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS entregado_en   timestamptz;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS leido_en       timestamptz;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS fallido_en     timestamptz;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS plantilla_datos text NOT NULL DEFAULT '[]';   -- lo que iba en {{1}}, {{2}}... (para reintentar)
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reintento_en   timestamptz;   -- ya se reintentó (candado: nunca dos veces el mismo)
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reintento_de   bigint REFERENCES mensajes(id) ON DELETE SET NULL;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reintentado_por bigint REFERENCES mensajes(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS mensajes_fallidos ON mensajes (linea_id, creado) WHERE estado = 'fallido';
+-- Registro del webhook: de qué número es, a qué teléfono, qué tipo de aviso y su estado (para buscar por cada empresa)
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS linea_id integer REFERENCES lineas(id) ON DELETE CASCADE;
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS telefono text NOT NULL DEFAULT '';
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS tipo     text NOT NULL DEFAULT '';   -- messages, calls, smb_message_echoes...
+ALTER TABLE webhook_log ADD COLUMN IF NOT EXISTS estado   text NOT NULL DEFAULT '';   -- sent, delivered, read, failed, entrante...
+CREATE INDEX IF NOT EXISTS webhook_log_linea ON webhook_log (linea_id, recibido);
+-- Aviso de pico de fallos: máximo uno por hora por número
+CREATE TABLE IF NOT EXISTS diagnostico_avisos (
+    linea_id integer PRIMARY KEY REFERENCES lineas(id) ON DELETE CASCADE,
+    ultimo   timestamptz NOT NULL
+);

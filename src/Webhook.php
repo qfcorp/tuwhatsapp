@@ -53,6 +53,7 @@ final class Webhook
             $this->error($logId, 'No es JSON');
             return;
         }
+        $this->anotar($logId, $datos);
         $errores = [];
         foreach ((array) ($datos['entry'] ?? []) as $entry) {
             foreach ((array) ($entry['changes'] ?? []) as $cambio) {
@@ -68,6 +69,23 @@ final class Webhook
         }
         if ($errores) {
             $this->error($logId, implode(' | ', $errores));
+        }
+    }
+
+    /** Diagnóstico: guarda en el registro de qué número es el aviso, a qué teléfono, de qué tipo y su estado (para poder buscarlo). */
+    private function anotar(int $logId, array $datos): void
+    {
+        try {
+            $c = (array) ($datos['entry'][0]['changes'][0] ?? []);
+            $v = (array) ($c['value'] ?? []);
+            $linea = ($pnid = (string) ($v['metadata']['phone_number_id'] ?? '')) !== '' ? Lineas::porPhoneNumberId($this->db, $pnid) : null;
+            $e = (array) ($v['statuses'][0] ?? []);
+            $tel = (string) ($e['recipient_id'] ?? $v['messages'][0]['from'] ?? $v['message_echoes'][0]['to'] ?? $v['calls'][0]['from'] ?? $v['calls'][0]['to'] ?? '');
+            $estado = (string) ($e['status'] ?? (!empty($v['messages']) ? 'recibido' : (!empty($v['message_echoes']) ? 'eco' : '')));
+            $this->db->prepare('UPDATE webhook_log SET linea_id = ?, telefono = ?, tipo = ?, estado = ? WHERE id = ?')
+               ->execute([$linea['id'] ?? null, mb_substr(preg_replace('/\D+/', '', $tel), 0, 30), mb_substr((string) ($c['field'] ?? ''), 0, 40), mb_substr($estado, 0, 20), $logId]);
+        } catch (\Throwable $e) {
+            error_log('tuwhatsapp webhook anotar: ' . $e->getMessage());
         }
     }
 
@@ -435,18 +453,24 @@ final class Webhook
         if ($wamid === '' || $nuevo === null) {
             return;
         }
-        $st = $this->db->prepare("SELECT id, estado, costo, categoria FROM mensajes WHERE wamid = ? AND direccion = 'sale'");
+        $st = $this->db->prepare("SELECT id, linea_id, estado, costo, categoria FROM mensajes WHERE wamid = ? AND direccion = 'sale'");
         $st->execute([$wamid]);
         $msg = $st->fetch();
         if (!$msg) {
             return;
         }
+        $ahora = $this->ahora ?? new DateTimeImmutable();
+        $cuando = isset($s['timestamp']) && (int) $s['timestamp'] > 0 ? (new DateTimeImmutable('@' . (int) $s['timestamp']))->setTimezone($ahora->getTimezone()) : $ahora;
         if ($nuevo === 'fallido') {
             $err = (array) ($s['errors'][0] ?? []);
-            $this->db->prepare("UPDATE mensajes SET estado = 'fallido', costo = 0, error = ? WHERE id = ?")
-               ->execute([Meta::explicar($err), $msg['id']]);
+            $this->db->prepare("UPDATE mensajes SET estado = 'fallido', costo = 0, error = ?, error_codigo = NULLIF(?, 0), fallido_en = ? WHERE id = ?")
+               ->execute([Meta::explicar($err), Meta::claveError($err), $cuando->format('c'), $msg['id']]);
+            Diagnostico::revisarPico($this->db, (int) $msg['linea_id'], $ahora);
             return;
         }
+        // Ruta del mensaje: la hora de cada paso (aunque Meta los avise en otro orden)
+        $col = ['enviado' => 'enviado_en', 'entregado' => 'entregado_en', 'leido' => 'leido_en'][$nuevo];
+        $this->db->prepare("UPDATE mensajes SET $col = COALESCE($col, ?) WHERE id = ?")->execute([$cuando->format('c'), $msg['id']]);
         $antes = self::ORDEN_ESTADOS[$msg['estado']] ?? 99;
         if (self::ORDEN_ESTADOS[$nuevo] > $antes) {
             $this->db->prepare('UPDATE mensajes SET estado = ? WHERE id = ?')->execute([$nuevo, $msg['id']]);

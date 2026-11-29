@@ -1424,7 +1424,13 @@ get "/?r=asistente"; post "/?r=asistente" --data-urlencode "accion=etiqueta" --d
 get "/?r=pedidos"; ok '[ "$CODIGO" = 200 ] && tiene "Pedidos"' "el agente sí ve los pedidos"
 get "/?r=app"; ok '[ "$CODIGO" = 200 ]' "el agente puede activar la app"
 get "/?r=mas"; ok 'tiene "r=pedidos" && ! tiene "r=catalogo" && tiene "r=app"' "Más del agente"
+get "/?r=diagnostico"; ok '[ "$CODIGO" = 302 ]' "el agente no abre Diagnóstico"
 J="$TUKAN_J"
+for T in fallidos registro salud; do get "/?r=diagnostico&t=$T"; ok '[ "$CODIGO" = 200 ] && tiene "Diagnóstico" && tiene "Salud de los números"' "el administrador abre Diagnóstico ($T)"; done
+get "/?r=diagnostico&t=salud&revisar=-1"; ok '[ "$CODIGO" = 200 ] && tiene "Token de Meta"' "Diagnóstico revisa la salud del número con Meta simulado"
+get "/?r=diagnostico&t=mensaje&m=99999999"; ok '[ "$CODIGO" = 302 ]' "ruta de un mensaje que no existe: vuelve"
+get "/?r=diagnostico&t=registro&lang=en"; ok 'tiene "Search what Meta told us"' "Diagnóstico en inglés"
+get "/?r=diagnostico&lang=es"
 
 echo "== Idiomas (botón 🌐)"
 get "/?r=bandeja&lang=en"

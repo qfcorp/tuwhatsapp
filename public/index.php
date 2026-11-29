@@ -16,7 +16,7 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'cuenta', 'bloqueada', 'clientes', 'cliente', 'ver_cuenta', 'volver_tukan', 'campanias', 'respuestas', 'aceptar', 'mas', 'archivo',
           'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones',
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
-          'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase'];
+          'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico'];
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -33,7 +33,7 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 // Permisos: lo de Tukán solo para su personal; la configuración solo para administradores de la cuenta
 $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
-              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda'];
+              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico'];
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -279,7 +279,7 @@ $linea = usuario() ? linea_actual() : null;
 if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendientes', 'contactos', 'reglas', 'gasto', 'plantilla', 'nuevos', 'plantillas', 'campanias', 'respuestas',
                                     'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones',
                                     'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda',
-                                    'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura'], true)) {
+                                    'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'diagnostico'], true)) {
     if (!es_admin()) {
         aviso('El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
         redirigir('cuenta');
@@ -982,6 +982,70 @@ try {
         header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'");
         readfile($ruta);
         exit;
+
+    case 'diagnostico':   // (29 nov 2026) Módulo Diagnóstico de entregas: ver src/Diagnostico.php
+        $empId = (int) empresa_actual()['id'];
+        $pestana = in_array($_GET['t'] ?? '', ['fallidos', 'registro', 'salud', 'mensaje'], true) ? (string) $_GET['t'] : 'fallidos';
+        $dias = in_array((int) ($_GET['d'] ?? 7), \TuWhatsApp\Diagnostico::DIAS, true) ? (int) ($_GET['d'] ?? 7) : 7;
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            if ($accion === 'reintentar') {
+                $r = \TuWhatsApp\Diagnostico::reintentar(db(), $empId, (int) ($_POST['id'] ?? 0), (int) usuario()['id']);
+                if ($r['ok']) {
+                    aviso('Listo: el mensaje se mandó otra vez' . ($r['costo'] > 0 ? ' (' . dinero($r['costo'], true) . ')' : ' (gratis)') . '.');
+                } else {
+                    aviso(!empty($r['id']) ? 'Se volvió a intentar, pero Meta lo rechazó otra vez: ' . $r['error'] : ($r['error'] ?? 'No se pudo reintentar.'), 'error');
+                }
+                redirigir('diagnostico', array_filter(['t' => (string) ($_POST['t'] ?? ''), 'd' => (string) ($_POST['d'] ?? ''), 'm' => (string) ($_POST['m'] ?? '')]));
+            }
+            if ($accion === 'suscribir') {
+                $l = Lineas::buscar(db(), (int) ($_POST['linea'] ?? 0), $empId);
+                if (!$l) {
+                    throw new RuntimeException('Ese número no es de tu cuenta.');
+                }
+                $sus = Meta::deLinea($l)->suscribirApp();
+                $sus['ok'] ? aviso('Listo: Meta ya le avisa a Tukán los mensajes que llegan a este número.') : aviso('Meta no dejó suscribirlo: ' . $sus['error'], 'error');
+                redirigir('diagnostico', ['t' => 'salud', 'revisar' => (int) $l['id']]);
+            }
+            redirigir('diagnostico');
+        }
+        $lineasDiag = Lineas::todas(db(), $empId);
+        $datos = ['pestana' => $pestana, 'dias' => $dias, 'lineas' => $lineasDiag, 'linea' => $linea];
+        $datos['picos'] = [];
+        foreach ($lineasDiag as $l) {
+            $n = \TuWhatsApp\Diagnostico::fallosRecientes(db(), (int) $l['id']);
+            if ($n >= \TuWhatsApp\Diagnostico::PICO_FALLOS) {
+                $datos['picos'][] = ['linea' => $l['nombre'], 'n' => $n];
+            }
+        }
+        if ($pestana === 'fallidos') {
+            $datos['fallidos'] = \TuWhatsApp\Diagnostico::fallidos(db(), $empId, $dias);
+        } elseif ($pestana === 'registro') {
+            $filtros = array_intersect_key($_GET, array_flip(['telefono', 'estado', 'error', 'solo_error', 'desde', 'hasta']));
+            $filtros = array_map(fn ($v) => is_string($v) ? $v : '', $filtros);
+            $datos['filtros'] = $filtros;
+            $datos['registro'] = \TuWhatsApp\Diagnostico::buscarRegistro(db(), $empId, $filtros, (int) ($_GET['p'] ?? 1));
+        } elseif ($pestana === 'mensaje') {
+            $ruta1 = \TuWhatsApp\Diagnostico::ruta(db(), $empId, (int) ($_GET['m'] ?? 0));
+            if ($ruta1 === null) {
+                aviso('Ese mensaje no existe en tu cuenta.', 'error');
+                redirigir('diagnostico');
+            }
+            $datos['ruta'] = $ruta1;
+            $c1 = db()->prepare('SELECT m.*, c.ultimo_entrante FROM mensajes m JOIN contactos c ON c.id = m.contacto_id WHERE m.id = ?');
+            $c1->execute([(int) $_GET['m']]);
+            $fila = $c1->fetch();
+            $datos['reintento'] = $fila && $fila['direccion'] === 'sale' && $fila['estado'] === 'fallido' ? \TuWhatsApp\Diagnostico::reintentable($fila, $fila) : [false, ''];
+        } else {
+            $datos['salud'] = [];
+            $revisar = (int) ($_GET['revisar'] ?? 0);
+            foreach ($lineasDiag as $l) {
+                if ($revisar === (int) $l['id'] || ($revisar === -1 && count($lineasDiag) > 0)) {
+                    $datos['salud'][(int) $l['id']] = \TuWhatsApp\Diagnostico::salud(db(), $l);
+                }
+            }
+        }
+        vista('diagnostico', 'Diagnóstico', $datos);
 
     case 'mas':
         vista('mas', 'Más');

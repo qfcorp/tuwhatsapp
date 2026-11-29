@@ -740,3 +740,10 @@ body.tk { --fuente: var(--tk-letra); font-family: var(--tk-letra); font-size: 15
 .confirmar-traduccion textarea { width: 100%; }
 .idioma-cliente { margin-top: .6rem; }
 .filtro-idioma { display: flex; gap: .4rem; align-items: center; margin: .3rem 0; font-size: .9em; }
+
+/* Diagnóstico de entregas (29 nov 2026) */
+.ruta-mensaje { list-style: none; padding: 0; margin: 10px 0 14px; }
+.ruta-mensaje li { padding: 8px 0; border-bottom: 1px solid var(--linea); }
+.ruta-mensaje li.paso-pendiente, .ruta-mensaje li.paso-omitido { opacity: .6; }
+.registro-json { white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; font-size: .78rem; background: var(--fondo); padding: 8px; border-radius: 6px; }
+.lista-simple.revisiones li { align-items: flex-start; flex-wrap: wrap; }

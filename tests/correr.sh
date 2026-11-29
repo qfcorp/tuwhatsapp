@@ -78,6 +78,10 @@ php -d display_errors=1 -d error_reporting=-1 tests/prueba_chatbots_tukan.php ||
 echo "######## Factura electrónica con TuFactura (simulado)"
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_tufactura.php || exit 1
 
+echo "######## Diagnóstico de entregas (Meta, Telegram y Push simulados)"
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_diagnostico.php || exit 1
+
 echo "######## Panel Tukán Central v2"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_central_v2.php || exit 1

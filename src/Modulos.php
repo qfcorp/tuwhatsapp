@@ -53,6 +53,7 @@ final class Modulos
         'Catálogo, carrito y pedidos en el chat', 'Enlaces de pago (Payphone, DeUna, transferencia)', 'Cotizaciones en PDF',
         'Tienda en línea: Shopify y WooCommerce', 'Enlaces, QR y botón para la web', 'Integraciones (Excel, Make, Zapier, n8n)',
         'App en el celular con avisos',
+        'Diagnóstico de entregas: mensajes fallidos explicados, reintento y salud del número',   // clave `diagnostico` (29 nov 2026): viene siempre
     ];
 
     /**
