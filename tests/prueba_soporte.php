@@ -219,6 +219,12 @@ $llega($DANNY, 'deudores');
 igual($llamadas()[0]['op'] ?? null, 'morosos', '«deudores» se entiende como «morosos»');
 $limpiar();
 
+echo "== Soporte: el menú anuncia las consultas del programa\n";
+$mm = Soporte::menu('Ana', ['agenda', 'caja']);
+igual([str_contains($mm, 'Consultas rápidas'), str_contains($mm, '*agenda*, *caja*')], [true, true], 'el menú lista agenda y caja');
+igual(str_contains(Soporte::menu('Ana', ['consultar_partidos']), 'Consultas rápidas'), false, 'TuVocalía no repite lo que ya está en el menú');
+igual(str_contains(Soporte::menu('Ana'), 'Consultas rápidas'), false, 'sin consultas no se agrega nada');
+
 echo "== Soporte: Meta repite el mensaje\n";
 $limpiar();
 $cuerpoRepetido = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [

@@ -107,7 +107,7 @@ final class Soporte
         }
         $x = $lista[0];   // si hay varios clientes (equipo de Tukán), alLlegar pregunta cuál; aquí va el primero
         return ['numero_id' => (int) $x['numero_id'], 'programa' => (string) ($x['programa'] ?? ''),
-                'cliente_nombre' => (string) ($x['cliente_nombre'] ?? ''), 'nombre' => (string) ($x['nombre'] ?? ''), 'todos' => $lista];
+                'cliente_nombre' => (string) ($x['cliente_nombre'] ?? ''), 'nombre' => (string) ($x['nombre'] ?? ''), 'todos' => $lista, 'consultas' => is_array($x['consultas'] ?? null) ? array_values(array_filter($x['consultas'], 'is_string')) : []];
     }
 
     // ------------------------------------------------------------------
@@ -222,11 +222,13 @@ final class Soporte
         return $t . "\nResponde con el número o escribe parte del nombre.";
     }
 
-    public static function menu(string $nombre): string
+    public static function menu(string $nombre, array $consultas = []): string
     {
         $hola = trim($nombre) !== '' ? 'Hola ' . mb_substr(trim($nombre), 0, 30) . ' 👋' : 'Hola 👋';
+        $rapidas = array_values(array_filter($consultas, fn ($c) => !str_starts_with((string) $c, 'consultar_')));
+        $extra = $rapidas ? "\n⚡ Consultas rápidas (escribe la palabra): *" . implode('*, *', $rapidas) . "*\n" : '';
         return $hola . ' Soy el asistente de soporte de Tukán. ¿Qué necesitas?' . "\n\n"
-            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista o nómina (Excel)\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n5️⃣ Partidos de la semana: enlaces de vocales y hojas para imprimir\n6️⃣ Preguntas frecuentes (cómo hago…)\n\n"
+            . "1️⃣ Subir una vocalía o una foto\n2️⃣ Actualizar una lista o nómina (Excel)\n3️⃣ Hablar con una persona\n4️⃣ Ventas e información\n5️⃣ Partidos de la semana: enlaces de vocales y hojas para imprimir\n6️⃣ Preguntas frecuentes (cómo hago…)\n" . $extra . "\n"
             . 'Responde con el número, mándame la foto o el Excel, o escríbeme lo que necesitas (ej.: «arma el fixture de Bayern», «partidos Abierta sábado»).';
     }
 
@@ -276,7 +278,7 @@ final class Soporte
                 if (count($coinc) === 1) {
                     self::guardarCliente($db, (int) $contacto['id'], (int) $coinc[0]['numero_id'], $ahora);
                     $fija('menu');
-                    $decir('Listo, ahora atiendo a *' . $coinc[0]['cliente_nombre'] . "*. Para cambiar de cliente escribe *cliente*.\n\n" . self::menu($reg['nombre']) . $pie);
+                    $decir('Listo, ahora atiendo a *' . $coinc[0]['cliente_nombre'] . "*. Para cambiar de cliente escribe *cliente*.\n\n" . self::menu($reg['nombre'], (array) ($reg['consultas'] ?? [])) . $pie);
                     return 'Soporte: eligió cliente ' . $coinc[0]['cliente_nombre'];
                 }
                 $fija('cliente');
@@ -291,13 +293,14 @@ final class Soporte
             $reg['numero_id'] = (int) $elegido['numero_id'];
             $reg['programa'] = (string) ($elegido['programa'] ?? $reg['programa']);
             $reg['cliente_nombre'] = (string) ($elegido['cliente_nombre'] ?? '');
+            $reg['consultas'] = is_array($elegido['consultas'] ?? null) ? $elegido['consultas'] : [];
             $pie = "\n\n📌 Cliente: *" . $reg['cliente_nombre'] . '* (escribe *cliente* para cambiar)';
         }
 
         // Palabras que siempre se entienden
         if ($esTexto && in_array($limpio, ['menu', 'menú', 'soporte', 'ayuda', 'inicio'], true)) {
             $fija('menu');
-            $decir(self::menu($reg['nombre']) . $pie);
+            $decir(self::menu($reg['nombre'], (array) ($reg['consultas'] ?? [])) . $pie);
             return 'Soporte: se mostró el menú';
         }
         if ($estado === 'humano') {
@@ -405,7 +408,7 @@ final class Soporte
         }
         // Texto corto sin haber elegido nada ("hola", "buenas"): el menú
         $fija('menu');
-        $decir(self::menu($reg['nombre']) . $pie);
+        $decir(self::menu($reg['nombre'], (array) ($reg['consultas'] ?? [])) . $pie);
         return 'Soporte: se mostró el menú';
     }
 
