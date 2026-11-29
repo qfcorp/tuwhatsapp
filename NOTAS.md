@@ -572,3 +572,16 @@ Pedido de Dimitry: «asegúrate que el chatbot tenga uno para la tienda, no hab�
 - Menú: 1 subir foto/vocalía, 2 actualizar lista, 3 hablar con una persona (el bot calla 4 h), 4 ventas (24 h). «menu» siempre vuelve.
 - Si el Panel no contesta, el mensaje no se pierde: pasa a una persona. Nada se aplica sin que Dimitry apruebe en Telegram (eso lo hace el Panel).
 - Pruebas: `tests/prueba_soporte.php` (70) con `tests/soporte_simulado.php` (Panel de mentira). Suite completa: todo en 0 mal.
+
+## 29 nov 2026 — Chatbot «Títulos vMix a medida» y el chatbot más específico gana
+Pedido de Dimitry: un segmento en la tienda para pedir títulos vMix a medida y exclusivos, con formulario hacia el WhatsApp de Tukán, y un
+bot que atienda distinto lo que viene de la tienda preguntando qué tipo de título necesita.
+- La tienda (tienda.tukansoftware.com/a-medida) abre WhatsApp al 098 366 2181 con «Hola Tukán 👋 Quiero *títulos vMix a medida* (solicitud N° … de la Tienda Tukán).» + los datos.
+- `src/ChatbotsTukan.php`: 6.º chatbot **Títulos vMix a medida**, en 5 idiomas, sin IA. p1 pregunta el tipo (Marcador deportivo, Paquete deportivo,
+  Créditos y lower thirds, Evento o empresa, Otro) → explica qué incluye (etiqueta «a medida …», etapa interesado) → p3 pide los datos (notas) →
+  p4 pasa a una persona con «desde USD 150 + IVA» (**precio a confirmar con Dimitry**). Etiqueta general «titulos a medida».
+- `Flujos::elegir` + `Reglas::palabraMasLarga`: entre los chatbots de palabras gana el de la palabra más larga que aparece (antes ganaba el primero
+  por id). Así el mensaje de la tienda, que dice «vMix», va a este y no a «Tienda gráficos vMix». El de primer mensaje funciona igual que antes.
+- Pruebas: tests/prueba_chatbots_tukan.php (mensaje real de la tienda, «quiero gráficos para vmix» sigue en la tienda, recorridos en 5 idiomas,
+  regla del más específico y del primer mensaje). Todo el `tests/correr.sh` en verde.
+- Instalar en el servidor (VPS-1, usuario ubuntu): `sudo -u "$(sudo stat -c %U /var/www/tuwhatsapp)" git -C /var/www/tuwhatsapp pull --ff-only origin main && sudo -u www-data php /var/www/tuwhatsapp/deploy/chatbots_tukan.php` (pone los 6 chatbots con sus textos de fábrica).

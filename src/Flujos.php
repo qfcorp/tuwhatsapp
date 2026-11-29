@@ -35,6 +35,38 @@ final class Flujos
     // ------------------------------------------------------------------ guardar y leer
 
     /** @return list<array> */
+    /**
+     * Qué chatbot arranca con este mensaje (null = ninguno). Recorre los chatbots encendidos en orden (lista()).
+     * (29 nov 2026, pedido de Dimitry) Entre los de palabras gana el de la palabra MÁS ESPECÍFICA (la más larga que aparece),
+     * no el primero: lo que viene del formulario «Títulos a medida» de la tienda dice «títulos vMix a medida» y debe ir a ese
+     * chatbot, no al de la tienda (que arranca con «vmix»). Empate: el primero de la lista. Un chatbot «nuevo» (primer mensaje)
+     * gana como antes si está antes en la lista que el primer chatbot de palabras que coincide.
+     */
+    public static function elegir(array $flujos, string $texto, string $idioma, bool $primerMensaje): ?array
+    {
+        $mejor = null;
+        $largo = 0;
+        foreach ($flujos as $f) {
+            if (!$f['activo']) {
+                continue;
+            }
+            if ($f['disparador'] === 'nuevo') {
+                if ($primerMensaje && $mejor === null) {
+                    return $f;
+                }
+                continue;
+            }
+            if ($f['disparador'] === 'palabras') {
+                $n = Reglas::palabraMasLarga($texto, Traducir::palabrasFlujo($f, $idioma));   // las del español + las de su idioma
+                if ($n > $largo) {
+                    $mejor = $f;
+                    $largo = $n;
+                }
+            }
+        }
+        return $mejor;
+    }
+
     public static function lista(PDO $db, int $lineaId): array
     {
         $st = $db->prepare('SELECT * FROM flujos WHERE linea_id = ? ORDER BY activo DESC, id');
@@ -431,16 +463,9 @@ final class Flujos
             }
         }
         if ($flujo === null) {
-            foreach (self::lista($db, $lid) as $f) {
-                if (!$f['activo']) {
-                    continue;
-                }
-                if (($f['disparador'] === 'nuevo' && $primerMensaje)
-                    || ($f['disparador'] === 'palabras' && Reglas::tienePalabra($texto, Traducir::palabrasFlujo($f, $idioma)))) {   // las del español + las de su idioma
-                    $flujo = $f;
-                    $db->prepare('UPDATE flujos SET usos = usos + 1 WHERE id = ?')->execute([$f['id']]);
-                    break;
-                }
+            $flujo = self::elegir(self::lista($db, $lid), $texto, $idioma, $primerMensaje);
+            if ($flujo !== null) {
+                $db->prepare('UPDATE flujos SET usos = usos + 1 WHERE id = ?')->execute([$flujo['id']]);
             }
         }
         if ($flujo === null) {
