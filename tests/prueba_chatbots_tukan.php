@@ -35,14 +35,14 @@ $otro = (int) $db->query("INSERT INTO flujos (linea_id, nombre, activo, palabras
 
 echo "== Instalar y reinstalar\n";
 $r = ChatbotsTukan::instalar($db, $l);
-ok($r['creados'] === ChatbotsTukan::NOMBRES && $r['actualizados'] === [], 'crea los 5 chatbots');
+ok($r['creados'] === ChatbotsTukan::NOMBRES && $r['actualizados'] === [], 'crea los 6 chatbots');
 ok($r['faltan'] === [] && $r['pdf'] >= 25, 'pone los PDF de planes en los pasos (' . $r['pdf'] . ')');
 $rutas1 = $db->query("SELECT pasos FROM flujos WHERE linea_id = $l AND nombre = 'Precios y planes'")->fetchColumn();
 $db->exec("UPDATE flujos SET activo = false, palabras = 'cambiada' WHERE linea_id = $l AND nombre = 'Soporte'");
 $r = ChatbotsTukan::instalar($db, $l);
 ok($r['creados'] === [] && $r['actualizados'] === ChatbotsTukan::NOMBRES, 'la segunda vez los actualiza (no duplica)');
 ok($db->query("SELECT pasos FROM flujos WHERE linea_id = $l AND nombre = 'Precios y planes'")->fetchColumn() === $rutas1, 'reinstalar reutiliza los mismos PDF (no copia otra vez)');
-ok((int) $db->query("SELECT count(*) FROM flujos WHERE linea_id = $l")->fetchColumn() === 6, 'quedan 5 + el chatbot propio del negocio');
+ok((int) $db->query("SELECT count(*) FROM flujos WHERE linea_id = $l")->fetchColumn() === 7, 'quedan 6 + el chatbot propio del negocio');
 ok((bool) $db->query("SELECT activo AND palabras LIKE 'soporte%' FROM flujos WHERE linea_id = $l AND nombre = 'Soporte'")->fetchColumn(), 'vuelve a poner textos de fábrica y lo enciende');
 ok($db->query("SELECT palabras FROM flujos WHERE id = $otro")->fetchColumn() === 'hola', 'no toca otros chatbots');
 try {
@@ -87,15 +87,11 @@ foreach ($flujos as $nombre => $f) {
     ok(!preg_match('/whatsapp\.tukanec\.com\/\?r=registro|tuner\.tukanec\.com\/\?r=registro|demo=1/u', $todo), "{$nombre}: WhatsApp Tukán, TuDron y TuBroadcast sin demo");
 }
 
-/** Qué chatbot arranca con este mensaje para un cliente de este idioma ('' = ninguno), como en Flujos::responder. */
+/** Qué chatbot arranca con este mensaje para un cliente de este idioma ('' = ninguno): la misma regla de Flujos::responder. */
 function cual(array $flujos, string $texto, string $idioma): string
 {
-    foreach ($flujos as $nombre => $f) {
-        if (Reglas::tienePalabra($texto, Traducir::palabrasFlujo($f, $idioma))) {
-            return $nombre;
-        }
-    }
-    return '';
+    $f = Flujos::elegir(array_values($flujos), $texto, $idioma, false);
+    return $f === null ? '' : (string) $f['nombre'];
 }
 
 echo "== Qué chatbot arranca con mensajes reales\n";
@@ -134,6 +130,16 @@ foreach ([
     ['Hi, do you sell vMix graphics?', 'en', 'Tienda gráficos vMix'],
     ['Olá, vocês têm placar para vMix?', 'pt', 'Tienda gráficos vMix'],
     ['Quiero una tienda en línea para mi negocio', 'es', ''],   // «tienda» suelta no es la de vMix
+    // (29 nov 2026) el formulario «Títulos a medida» de la tienda: dice «vMix» y «títulos vMix», pero gana el chatbot más específico
+    ["Hola Tukán 👋 Quiero *títulos vMix a medida* (solicitud N° 12 de la Tienda Tukán).\nNombre: Juan Pérez\nTipo: Marcador deportivo\nDeporte o evento: Fútbol\nPara cuándo: 15/12/2026\nDetalle: colores azul y blanco", 'es', 'Títulos vMix a medida'],
+    ['Quiero gráficos para vMix', 'es', 'Tienda gráficos vMix'],
+    ['quiero graficos para vmix', 'es', 'Tienda gráficos vMix'],
+    ['¿Hacen títulos personalizados para mi liga?', 'es', 'Títulos vMix a medida'],
+    ['Necesito gráficos exclusivos para un evento', 'es', 'Títulos vMix a medida'],
+    ['Hi, do you make custom vMix graphics?', 'en', 'Títulos vMix a medida'],
+    ['Vocês fazem gráficos personalizados?', 'pt', 'Títulos vMix a medida'],
+    ['Vous faites un habillage sur mesure ?', 'fr', 'Títulos vMix a medida'],
+    ['Fate grafiche su misura?', 'it', 'Títulos vMix a medida'],
 ] as [$texto, $idioma, $esperado]) {
     $sale = cual($flujos, $texto, $idioma);
     ok($sale === $esperado, "«{$texto}» ($idioma) → esperaba «{$esperado}», salió «{$sale}»");
@@ -180,6 +186,14 @@ $caminos = [
     ['Tienda gráficos vMix', 'fr', ['Comment installer'], 'C:\\UTC QF'],
     ['Tienda gráficos vMix', 'it', ['Contenuto e prezzo'], '12 $ + IVA'],
     ['Soporte', 'en', ['Help group'], 'https://t.me/+dQfU0W9yvo85MzRh'],
+    // (29 nov 2026) títulos a medida: tipo → datos → pasa a una persona con la cotización
+    ['Títulos vMix a medida', 'es', ['1', 'Fútbol, Liga Barrial La Floresta, azul y blanco, tengo logo, para el 15 de diciembre'], 'USD 150 + IVA'],
+    ['Títulos vMix a medida', 'es', ['Paquete deportivo', 'Ecuavóley, Copa Quito'], 'te manda la cotización'],
+    ['Títulos vMix a medida', 'es', ['5', 'Un reloj para una boda'], 'se cotiza antes de empezar'],
+    ['Títulos vMix a medida', 'en', ['Credits & lower thirds', 'Podcast, blue'], 'USD 150 + VAT'],
+    ['Títulos vMix a medida', 'pt', ['Evento ou empresa', 'Congresso'], 'US$ 150 + impostos'],
+    ['Títulos vMix a medida', 'fr', ['1', 'Basket'], '150 $ + TVA'],
+    ['Títulos vMix a medida', 'it', ['Altro', 'Gara di nuoto'], '150 $ + IVA'],
 ];
 foreach ($caminos as [$nombre, $idioma, $toques, $debe]) {
     $f = $flujos[$nombre];
@@ -281,6 +295,26 @@ $r = Flujos::avanzar((int) $flujos['Hablar con un asesor']['id'], Traducir::paso
 ok($r['persona'] && str_contains($r['salidas'][0]['texto'], 'Someone from our team'), 'asesor en inglés: contesta en inglés y pasa a una persona');
 $r = Flujos::avanzar((int) $flujos['Pedir demo']['id'], Traducir::pasos($flujos['Pedir demo'], 'es'), null, 'demo', '', null, 'Tukán Software', 'es');
 ok($r['etiquetas'] === [] && count($r['salidas'][0]['opciones']) === 8, 'el primer paso muestra los 8 tipos de negocio en una lista');
+
+echo "== Títulos vMix a medida (29 nov 2026)\n";
+$f = $flujos['Títulos vMix a medida'];
+$pasos = Traducir::pasos($f, 'es');
+$r = Flujos::avanzar((int) $f['id'], $pasos, null, 'Hola Tukán 👋 Quiero *títulos vMix a medida* (solicitud N° 12 de la Tienda Tukán).', '', null, 'Tukán Software', 'es');
+ok($r['esperando'] === 'p1' && count($r['salidas'][0]['opciones']) === 5 && str_contains($r['salidas'][0]['texto'], '¿Qué tipo de título necesitas?') && in_array('titulos a medida', $r['etiquetas'], true),
+   'el mensaje de la tienda pregunta qué tipo de título necesita (5 opciones) y etiqueta «titulos a medida»');
+$r = Flujos::avanzar((int) $f['id'], $pasos, $r['esperando'], 'Marcador deportivo', '', null, 'Tukán Software', 'es');
+ok($r['esperando'] === 'p3' && str_contains($r['salidas'][0]['texto'], 'Marcador deportivo') && str_contains($r['salidas'][1]['texto'], 'para qué fecha') && in_array('a medida marcador', $r['etiquetas'], true) && $r['etapa'] === 'interesado',
+   'elige marcador: explica qué incluye, etiqueta «a medida marcador» y pide los datos');
+$r = Flujos::avanzar((int) $f['id'], $pasos, $r['esperando'], 'Fútbol, Liga La Floresta, azul y blanco, 15 de diciembre', '', null, 'Tukán Software', 'es');
+ok($r['persona'] && $r['fin'] && $r['guardar'] === [['notas', 'Fútbol, Liga La Floresta, azul y blanco, 15 de diciembre']], 'guarda los datos en las notas y pasa a una persona');
+$sinV = $flujos;
+unset($sinV['Títulos vMix a medida']);
+ok(cual($sinV, 'Hola Tukán 👋 Quiero *títulos vMix a medida* (solicitud N° 12 de la Tienda Tukán).', 'es') === 'Tienda gráficos vMix', 'sin el chatbot nuevo, ese mensaje iría al de la tienda (por eso gana el más específico)');
+$nuevo = ['id' => 1, 'nombre' => 'Bienvenida', 'activo' => true, 'disparador' => 'nuevo', 'palabras' => '', 'traducciones' => null];
+ok((Flujos::elegir(array_merge([$nuevo], array_values($flujos)), 'precios', 'es', true)['nombre'] ?? '') === 'Bienvenida', 'el chatbot de primer mensaje sigue ganando si está primero');
+ok((Flujos::elegir(array_merge(array_values($flujos), [$nuevo]), 'precios', 'es', true)['nombre'] ?? '') === 'Precios y planes', 'y si está después de uno de palabras que coincide, gana el de palabras (como antes)');
+ok((Flujos::elegir(array_merge(array_values($flujos), [$nuevo]), 'hola', 'es', true)['nombre'] ?? '') === 'Bienvenida', 'si ningún chatbot de palabras coincide, el de primer mensaje arranca');
+ok(Reglas::palabraMasLarga('Quiero títulos vMix a medida', ['vmix', 'titulos vmix', 'titulos vmix a medida']) === strlen('titulos vmix a medida') && Reglas::palabraMasLarga('hola', ['vmix']) === 0, 'palabraMasLarga: la más larga que aparece completa; 0 si ninguna');
 
 $db->exec("DELETE FROM empresas WHERE id = $e");
 echo $mal === 0 ? "CHATBOTS TUKAN: TODO BIEN ($bien pruebas)\n" : "CHATBOTS TUKAN: $mal FALLAS de " . ($bien + $mal) . "\n";

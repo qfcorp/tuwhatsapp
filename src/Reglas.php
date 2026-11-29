@@ -157,6 +157,23 @@ final class Reglas
         return false;
     }
 
+    /**
+     * (29 nov 2026) Largo (en letras, ya simplificado) de la palabra clave MÁS LARGA que aparece completa en el texto; 0 si ninguna.
+     * Sirve para que gane el chatbot más específico: «títulos vMix a medida» le gana a «vmix».
+     */
+    public static function palabraMasLarga(string $texto, array $palabras): int
+    {
+        $t = ' ' . self::simple($texto) . ' ';
+        $max = 0;
+        foreach ($palabras as $p) {
+            $p = self::simple($p);
+            if ($p !== '' && str_contains($t, ' ' . $p . ' ')) {
+                $max = max($max, strlen($p));
+            }
+        }
+        return $max;
+    }
+
     public static function simple(string $s): string
     {
         $s = mb_strtolower($s);
