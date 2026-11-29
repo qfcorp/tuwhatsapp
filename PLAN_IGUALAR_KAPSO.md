@@ -17,6 +17,7 @@ NOS FALTA (lo que Kapso tiene y nosotros no):
 | C | WhatsApp Flows | Formularios y reservas dentro del chat: crear/publicar, enviar, recibir respuestas y guardarlas | ⬜ |
 | D | Pasos nuevos en chatbots + transcripción | Paso "llamar a una URL" y paso "pregunta a la IA"; transcribir notas de voz | ⬜ |
 | E | Cierre | Revisión por un agente fuerte, manual, presentación, README/NOTAS, GitHub | ⬜ |
+| E (webhooks) | Avisos a otros sistemas (webhooks salientes) | Destinos con firma HMAC, eventos elegibles, reintentos, pausa automática, registro de entregas y protección SSRF (`src/Eventos.php`, clave `webhooks_salientes`) | ✅ 29 nov |
 
 ## Reglas para quien construya un módulo
 1. Todo módulo nuevo es un módulo de `src/Modulos.php` (se enciende/apaga), incluido en el plan todo incluido.
@@ -28,3 +29,4 @@ NOS FALTA (lo que Kapso tiene y nosotros no):
 
 ## Bitácora
 - 29 nov: repo clonado (a51505f), pruebas base TODO BIEN.
+- 29 nov: Módulo E (webhooks salientes) hecho en la rama kapso-e: `src/Eventos.php`, `bin/entregar_eventos.php`, pantalla Más → Conexiones salientes, `tests/prueba_eventos.php`.

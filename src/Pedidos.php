@@ -242,6 +242,7 @@ final class Pedidos
             throw $e;
         }
         if ($nuevo === 'pagado' && !in_array($p['estado'], FacturaTukan::PAGADOS, true)) {
+            Eventos::emitir($db, $linea, 'pedido_pagado', ['pedido_id' => $pedidoId]);   // avisos a otros sistemas (módulo E)
             FacturaTukan::alCobrar($db, (int) $linea['id'], $pedidoId);   // TuFactura (extra facturacion): factura sola si se eligió «automático»
         }
         return self::buscar($db, (int) $linea['id'], $pedidoId);

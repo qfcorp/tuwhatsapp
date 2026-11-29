@@ -167,6 +167,7 @@ final class Mensajeria
         if ($costo > 0) {
             Avisos::revisar($this->db, $linea, $ahora);
         }
+        Eventos::emitir($this->db, $linea, 'mensaje_enviado', ['mensaje_id' => $id]);   // avisos a otros sistemas (módulo E)
         return ['ok' => true, 'costo' => $costo, 'id' => $id];
     }
 

@@ -906,3 +906,40 @@ CREATE TABLE IF NOT EXISTS soporte_estado (
 -- (29 nov 2026) preguntas frecuentes del menú: el estado «faq»
 ALTER TABLE soporte_estado DROP CONSTRAINT IF EXISTS soporte_estado_estado_check;
 ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'humano', 'ventas'));
+
+-- =====================================================================
+-- (29 nov 2026) Módulo E «Avisos a otros sistemas» (src/Eventos.php, clave webhooks_salientes): destinos y cola de entregas.
+--   eventos_destinos: a dónde se avisa (por empresa); el secreto va cifrado como el resto de claves
+--   eventos_entregas: cada aviso con su estado, intentos y respuesta (lo manda bin/entregar_eventos.php, no el webhook de Meta)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS eventos_destinos (
+    id               serial PRIMARY KEY,
+    empresa_id       integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    nombre           text NOT NULL,
+    url              text NOT NULL,
+    secreto_cifrado  text NOT NULL,
+    eventos          text NOT NULL DEFAULT '',
+    activo           boolean NOT NULL DEFAULT true,
+    fallos_seguidos  integer NOT NULL DEFAULT 0,
+    pausado_motivo   text NOT NULL DEFAULT '',
+    creado           timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eventos_destinos_empresa ON eventos_destinos (empresa_id);
+CREATE TABLE IF NOT EXISTS eventos_entregas (
+    id            bigserial PRIMARY KEY,
+    destino_id    integer NOT NULL REFERENCES eventos_destinos(id) ON DELETE CASCADE,
+    empresa_id    integer NOT NULL,
+    evento        text NOT NULL,
+    uuid          text NOT NULL UNIQUE,
+    cuerpo        text NOT NULL,
+    estado        text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'ok', 'fallido', 'cancelado')),
+    intentos      integer NOT NULL DEFAULT 0,
+    proximo       timestamptz NOT NULL DEFAULT now(),
+    http          integer,
+    ms            integer,
+    error         text NOT NULL DEFAULT '',
+    creado        timestamptz NOT NULL DEFAULT now(),
+    actualizado   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eventos_entregas_cola ON eventos_entregas (proximo) WHERE estado = 'pendiente';
+CREATE INDEX IF NOT EXISTS eventos_entregas_destino ON eventos_entregas (destino_id, id DESC);
