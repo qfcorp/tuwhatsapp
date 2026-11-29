@@ -112,6 +112,20 @@ if [ "$CLAVE2" != "$CLAVE" ]; then
   ok 'tiene "incorrectos"' "la contraseña anterior ya no sirve"
 fi
 entrar "$CORREO" "" "$CLAVE2"; ok 'tiene "Te escribieron hoy"' "entra con la contraseña nueva"
+echo "== Cuenta de muestra: contraseña fija con REVISOR_CLAVE (la misma en todas las apps)"
+FIJA="ClaveFijaDePrueba-$$"
+REVISOR_CLAVE="corta" demo crear > "$S" 2>&1; R=$?
+ok '[ $R = 1 ] && grep -q "8 caracteres" "$S"' "REVISOR_CLAVE corta: error"
+entrar "$CORREO" "" "$CLAVE2"; ok 'tiene "Te escribieron hoy"' "REVISOR_CLAVE corta no cambió nada (sigue la contraseña anterior)"
+REVISOR_CLAVE="$FIJA" demo crear > "$S" 2>&1; R=$?
+ok '[ $R = 0 ] && grep -q "Usuario:    $CORREO" "$S" && grep -q "la de REVISOR_CLAVE" "$S"' "crear con REVISOR_CLAVE termina bien"
+ok '! grep -q -- "$FIJA" "$S" && ! grep -q "Demo-[0-9]\{6\}" "$S"' "crear con REVISOR_CLAVE NO imprime la contraseña"
+entrar "$CORREO" "" "$FIJA"; ok 'tiene "Te escribieron hoy"' "entra con la contraseña de REVISOR_CLAVE"
+entrar "$CORREO" "" "$CLAVE2"; ok 'tiene "incorrectos"' "la contraseña al azar anterior ya no sirve"
+REVISOR_CLAVE="$FIJA" demo crear > "$S" 2>&1
+ok '[ "$(sql "SELECT count(*) FROM empresas WHERE muestra")" = 1 ] && [ "$(sql "SELECT count(*) FROM usuarios WHERE correo='"'"'$CORREO'"'"'")" = 1 ]' "repetir con REVISOR_CLAVE: una sola cuenta de muestra"
+entrar "$CORREO" "" "$FIJA"; ok 'tiene "Te escribieron hoy"' "repetir con REVISOR_CLAVE: sigue entrando con esa contraseña"
+ok '[ "$(meta)" = "$M0" ] && [ "$(sql "$OTRAS")" = "$ANTES" ]' "REVISOR_CLAVE no llamó a Meta ni tocó otra cuenta"
 demo borrar > "$S" 2>&1
 ok '[ $? = 0 ] && grep -q "se borro la Tienda Muestra" "$S"' "borrar"
 ok '[ "$(sql "SELECT count(*) FROM empresas WHERE muestra")" = 0 ] && [ "$(sql "SELECT count(*) FROM usuarios WHERE correo='"'"'$CORREO'"'"'")" = 0 ] && [ "$(sql "SELECT count(*) FROM lineas WHERE phone_number_id LIKE '"'"'muestra-%'"'"'")" = 0 ]' "no queda la cuenta, el revisor ni el número de ficción"

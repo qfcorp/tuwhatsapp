@@ -69,6 +69,13 @@ final class DemoGoogle
         ['TE-06', 'Té de hierbas andinas', 'Caja de 20 sobres de té de hierbas.', '5.75', 18],
     ];
 
+    /** (28 nov 2026) La contraseña fija de la variable REVISOR_CLAVE (tal cual; crear() solo la usa con 8 caracteres o más) o null si no hay. */
+    public static function claveFija(): ?string
+    {
+        $c = getenv('REVISOR_CLAVE');
+        return is_string($c) && $c !== '' ? $c : null;
+    }
+
     /** Id de la empresa de muestra (o null). Lanza error si el correo es de una cuenta que NO es de muestra. */
     public static function empresa(PDO $db): ?int
     {
@@ -99,7 +106,9 @@ final class DemoGoogle
             Modulos::aplicarPlan($db, $eid, 'todo', []);   // sin IA: la cuenta de muestra no manda nada a servicios de IA
             $db->prepare('UPDATE empresas SET muestra = true, ia_tope = 0, terminos_version = ?, terminos_aceptados_en = now() WHERE id = ?')
                ->execute([Terminos::VERSION, $eid]);
-            $clave = 'Demo-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            // (28 nov 2026) REVISOR_CLAVE=... (8 letras o más) fija la contraseña: la misma del revisor en todas las apps (Google Play y App Store)
+            $fija = self::claveFija();
+            $clave = $fija !== null && strlen($fija) >= 8 ? $fija : 'Demo-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $db->prepare('UPDATE usuarios SET clave = ? WHERE lower(correo) = ?')->execute([password_hash($clave, PASSWORD_DEFAULT), self::CORREO]);
             $uid = (int) $db->query("SELECT id FROM usuarios WHERE lower(correo) = '" . self::CORREO . "'")->fetchColumn();
             // Un agente de ejemplo (nadie conoce su contraseña)
