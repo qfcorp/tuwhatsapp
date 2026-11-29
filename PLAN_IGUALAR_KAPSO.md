@@ -15,7 +15,7 @@ NOS FALTA (lo que Kapso tiene y nosotros no):
 | A | Diagnóstico de entregas | Panel de mensajes fallidos con el error explicado, búsqueda en el registro del webhook, ruta de un mensaje, reintentar, chequeo de salud del número | ✅ |
 | B | API v2 + MCP | Claves de API por empresa, API REST completa y servidor MCP para que Claude (u otro agente) lea y escriba | ✅ |
 | C | WhatsApp Flows | Formularios y reservas dentro del chat: crear/publicar, enviar, recibir respuestas y guardarlas | ✅ |
-| D | Pasos nuevos en chatbots + transcripción | Paso "llamar a una URL" y paso "pregunta a la IA"; transcribir notas de voz | ⬜ |
+| D | Pasos nuevos en chatbots + transcripción | Paso "llamar a una URL" y paso "pregunta a la IA"; transcribir notas de voz | ✅ |
 | E | Cierre | Revisión por un agente fuerte, manual, presentación, README/NOTAS, GitHub | ⬜ |
 | E (webhooks) | Avisos a otros sistemas (webhooks salientes) | Destinos con firma HMAC, eventos elegibles, reintentos, pausa automática, registro de entregas y protección SSRF (`src/Eventos.php`, clave `webhooks_salientes`) | ✅ 29 nov |
 
@@ -32,3 +32,4 @@ NOS FALTA (lo que Kapso tiene y nosotros no):
 - 29 nov: módulo A (Diagnóstico de entregas) hecho y probado (105 casos propios + suite completa en verde).
 - 29 nov: B (API v2 + MCP) hecho en rama kapso-b: claves por empresa, public/api_v2.php, public/mcp.php, pruebas prueba_api_v2 y prueba_mcp.
 - 29 nov: Módulo E (webhooks salientes) hecho en la rama kapso-e: `src/Eventos.php`, `bin/entregar_eventos.php`, pantalla Más → Conexiones salientes, `tests/prueba_eventos.php`.
+- 29 nov: módulo D listo (rama kapso-d): pasos web e IA + transcripción; pruebas TODO BIEN.

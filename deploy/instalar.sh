@@ -123,6 +123,9 @@ LINEA="40 3 * * * sudo -u postgres pg_dump -Fc tuwhatsapp > /var/backups/tuwhats
 echo "== 7. Envio automatico: campanias y seguimientos (cada minuto, como www-data)"
 sudo touch /var/log/tuwhatsapp-campanias.log && sudo chown www-data:www-data /var/log/tuwhatsapp-campanias.log
 (sudo crontab -u www-data -l 2>/dev/null | grep -v "tuwhatsapp/bin/campanias"; echo "* * * * * php $APP/bin/campanias.php >> /var/log/tuwhatsapp-campanias.log 2>&1") | sudo crontab -u www-data - && echo "   listo"
+# (29 nov 2026) Transcripcion de notas de voz: atrapa los audios que no se pudieron transcribir al llegar (solo hace algo si hay TUWA_STT_CLAVE)
+sudo touch /var/log/tuwhatsapp-transcribir.log && sudo chown www-data:www-data /var/log/tuwhatsapp-transcribir.log
+(sudo crontab -u www-data -l 2>/dev/null | grep -v "tuwhatsapp/bin/transcribir"; echo "* * * * * php $APP/bin/transcribir.php >> /var/log/tuwhatsapp-transcribir.log 2>&1") | sudo crontab -u www-data - && echo "   transcripcion: lista"
 
 echo
 echo "=========== RESULTADO ==========="

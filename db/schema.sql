@@ -1068,3 +1068,60 @@ CREATE TABLE IF NOT EXISTS eventos_entregas (
 );
 CREATE INDEX IF NOT EXISTS eventos_entregas_cola ON eventos_entregas (proximo) WHERE estado = 'pendiente';
 CREATE INDEX IF NOT EXISTS eventos_entregas_destino ON eventos_entregas (destino_id, id DESC);
+-- =====================================================================
+-- (29 nov 2026) Módulo D, parte 1: pasos avanzados de los chatbots (src/PasosAvanzados.php, src/LlamadaWeb.php)
+--   flujos.web_secreto: secreto (cifrado) con el que se firman las llamadas a la dirección web del cliente (uno por chatbot)
+--   flujo_web_log:      registro de las últimas 50 llamadas de cada chatbot, para depurar (sin secretos)
+-- =====================================================================
+ALTER TABLE flujos ADD COLUMN IF NOT EXISTS web_secreto text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS flujo_web_log (
+    id       bigserial PRIMARY KEY,
+    flujo_id integer NOT NULL REFERENCES flujos(id) ON DELETE CASCADE,
+    paso     text NOT NULL DEFAULT '',
+    url      text NOT NULL DEFAULT '',        -- sin la parte de después del ?, que puede traer claves
+    ok       boolean NOT NULL DEFAULT false,
+    http     integer NOT NULL DEFAULT 0,
+    ms       integer NOT NULL DEFAULT 0,
+    detalle  text NOT NULL DEFAULT '',        -- error o resumen corto de lo que contestó
+    creado   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS flujo_web_log_flujo ON flujo_web_log (flujo_id, id DESC);
+
+-- =====================================================================
+-- (29 nov 2026) Módulo D, parte 2: transcripción de notas de voz y audios (src/Transcripcion.php)
+--   transcripciones:   una fila por audio que llegó (cola + resultado). El texto transcrito es DATO del cliente.
+--   transcripcion_uso: segundos transcritos por empresa y mes (para el tope mensual y el contador visible)
+--   lineas.stt_activo / stt_alimenta: por número, transcribir y (opcional) que el texto alimente al chatbot y a la IA
+--   empresas.stt_tope_min: tope mensual de minutos de esa empresa (vacío = el de TUWA_STT_TOPE_MIN, por defecto 120)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS transcripciones (
+    mensaje_id bigint PRIMARY KEY REFERENCES mensajes(id) ON DELETE CASCADE,
+    linea_id   integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    estado     text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'procesando', 'listo', 'fallo', 'omitido', 'tope')),
+    texto      text NOT NULL DEFAULT '',
+    segundos   integer NOT NULL DEFAULT 0,
+    intentos   integer NOT NULL DEFAULT 0,
+    error      text NOT NULL DEFAULT '',
+    alimentar  boolean NOT NULL DEFAULT false,   -- al terminar, el texto se le da al chatbot y a la IA como si el cliente lo hubiera escrito
+    creado     timestamptz NOT NULL DEFAULT now(),
+    actualizado timestamptz NOT NULL DEFAULT now(),
+    listo_en   timestamptz
+);
+CREATE INDEX IF NOT EXISTS transcripciones_pendientes ON transcripciones (creado) WHERE estado IN ('pendiente', 'procesando');
+CREATE TABLE IF NOT EXISTS transcripcion_uso (
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    mes        text NOT NULL,
+    segundos   integer NOT NULL DEFAULT 0,
+    audios     integer NOT NULL DEFAULT 0,
+    PRIMARY KEY (empresa_id, mes)
+);
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS stt_activo   boolean NOT NULL DEFAULT true;
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS stt_alimenta boolean NOT NULL DEFAULT false;
+ALTER TABLE empresas ADD COLUMN IF NOT EXISTS stt_tope_min integer;
+
+-- Los dos módulos nuevos vienen incluidos en el plan Todo incluido: se les agregan una sola vez a las cuentas que ya existían
+-- (la marca en ajustes evita volver a encenderlos si alguien los apaga después). Idempotente.
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'pasos_avanzados,transcripcion')
+    WHERE modulos NOT LIKE '%pasos_avanzados%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_d', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');

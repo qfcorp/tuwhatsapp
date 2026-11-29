@@ -16,7 +16,7 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'cuenta', 'bloqueada', 'clientes', 'cliente', 'ver_cuenta', 'volver_tukan', 'campanias', 'respuestas', 'aceptar', 'mas', 'archivo',
           'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones', 'claves_api', 'conexiones',
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
-          'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico'];
+          'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico', 'transcripcion'];
 array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
@@ -34,7 +34,7 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 // Permisos: lo de Tukán solo para su personal; la configuración solo para administradores de la cuenta
 $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
-              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones'];
+              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones', 'transcripcion'];
 array_push($soloAdmin, 'formularios', 'formulario');
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
@@ -281,7 +281,7 @@ $linea = usuario() ? linea_actual() : null;
 if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendientes', 'contactos', 'reglas', 'gasto', 'plantilla', 'nuevos', 'plantillas', 'campanias', 'respuestas',
                                     'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones',
                                     'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda',
-                                    'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'diagnostico'], true)) {
+                                    'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'diagnostico', 'transcripcion'], true)) {
     if (!es_admin()) {
         aviso('El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
         redirigir('cuenta');
@@ -690,7 +690,8 @@ try {
             'idiomaCliente' => $idiomaCliente, 'idiomaPanel' => $idiomaPanel,
             'traducirOn' => (bool) ($_SESSION['traducir_chat'][$cid] ?? ($idiomaCliente !== $idiomaPanel)),
             'traduccion' => $_SESSION['traduccion'][$cid] ?? null,
-            'linea' => $linea, 'c' => $c, 'mensajes' => $st->fetchAll(), 'borrador' => $borrador,
+            'linea' => $linea, 'c' => $c, 'mensajes' => $mensajesChat = $st->fetchAll(), 'borrador' => $borrador,
+            'transcripciones' => modulo('transcripcion') ? \TuWhatsApp\Transcripcion::deMensajes(db(), array_column($mensajesChat, 'id')) : [],
             'equipo' => array_values(array_filter(\TuWhatsApp\Empresas::usuarios(db(), (int) empresa_actual()['id']), fn ($x) => $x['activo'])),
             'respuestas' => \TuWhatsApp\Respuestas::lista(db(), $lid),
             'ventana' => Gasto::ventanaAbierta($c, new DateTimeImmutable()),
@@ -1559,6 +1560,11 @@ try {
                 aviso('Chatbot borrado.');
                 redirigir('flujos');
             }
+            if ($accion === 'secreto_nuevo') {   // (29 nov 2026) secreto con el que se firman las llamadas web de este chatbot
+                \TuWhatsApp\PasosAvanzados::secretoNuevo(db(), (int) $f['id']);
+                aviso('Secreto nuevo. Recuerda ponerlo también en tu servidor.');
+                redirigir('flujo', ['id' => $f['id']]);
+            }
             if ($accion === 'probar') {
                 $entradas = (string) ($_POST['entradas'] ?? '');
                 $lineasEntrada = array_values(array_filter(array_map('trim', preg_split('/\R/', $entradas) ?: []), fn ($x) => $x !== ''));
@@ -1585,6 +1591,7 @@ try {
                         aviso('No se adjuntó el archivo: ' . $e->getMessage(), 'error');
                     }
                 }
+                \TuWhatsApp\PasosAvanzados::revisarPermiso((array) ($datos['paso'] ?? []), empresa_actual());
                 \TuWhatsApp\Flujos::guardar(db(), $lid, (int) $f['id'], $datos, array_column($camposF, 'clave'), $nuevosArch);
                 aviso($accion === 'agregar_paso' ? 'Paso agregado al final. El chatbot quedó apagado mientras lo completas: enciéndelo al guardar.' : 'Chatbot guardado.');
                 if ($accion === 'traducir') {   // (23 nov 2026) 🌐 con el extra de IA: una sola llamada, queda editable
@@ -1630,6 +1637,36 @@ try {
         $st = db()->prepare('SELECT id, nombre, rol, disponible, recibe_chats FROM usuarios WHERE empresa_id = ? AND activo AND NOT super ORDER BY nombre');
         $st->execute([(int) $emp['id']]);
         vista('equipo', 'Equipo y reparto', ['linea' => Lineas::buscar(db(), $lid), 't' => \TuWhatsApp\Reparto::tablero(db(), $linea), 'equipo' => $st->fetchAll()]);
+
+    case 'transcripcion':   // (29 nov 2026, módulo D) transcripción de notas de voz: estado, contador del mes y opciones por número
+        $emp = empresa_actual();
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? 'guardar');
+            if ($accion === 'reintentar') {
+                if (\TuWhatsApp\Transcripcion::reencolar(db(), $linea, (int) ($_POST['mensaje'] ?? 0))) {
+                    \TuWhatsApp\Transcripcion::procesarPendientes(db(), 1);
+                    aviso('Listo: se volvió a transcribir el audio.');
+                } else {
+                    aviso('No se pudo transcribir ese audio ahora.', 'error');
+                }
+                $st = db()->prepare('SELECT contacto_id FROM mensajes WHERE id = ? AND linea_id = ?');
+                $st->execute([(int) ($_POST['mensaje'] ?? 0), $lid]);
+                $cidAtras = (int) $st->fetchColumn();
+                $cidAtras ? redirigir('chat', ['c' => $cidAtras]) : redirigir('transcripcion');
+            }
+            if ($accion === 'tope' && es_super()) {   // solo el personal de Tukán cambia el tope de minutos de una cuenta
+                $v = trim((string) ($_POST['tope_min'] ?? ''));
+                db()->prepare('UPDATE empresas SET stt_tope_min = ? WHERE id = ?')->execute([$v === '' ? null : max(0, min(100000, (int) $v)), (int) $emp['id']]);
+                aviso($v === '' ? 'El tope vuelve al de siempre del servidor.' : 'Tope de minutos guardado.');
+                redirigir('transcripcion');
+            }
+            \TuWhatsApp\Transcripcion::guardarLinea(db(), $lid, !empty($_POST['stt_activo']), !empty($_POST['stt_alimenta']));
+            aviso('Guardado.');
+            redirigir('transcripcion');
+        }
+        $emp = \TuWhatsApp\Empresas::buscar(db(), (int) $emp['id']);
+        vista('transcripcion', 'Transcripción de audios', ['linea' => \TuWhatsApp\Lineas::buscar(db(), $lid), 'estado' => \TuWhatsApp\Transcripcion::estado($emp),
+            'uso' => \TuWhatsApp\Transcripcion::uso(db(), $emp), 'empresaX' => $emp]);
 
     case 'campos':
         if ($post) {

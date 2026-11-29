@@ -881,7 +881,7 @@ putenv('TUKAN_CENTRAL_SECRET=');
 
 echo "== Plan todo incluido (solo la IA es extra)\n";
 use TuWhatsApp\{Archivos, Modulos};
-igual(Modulos::deEmpresa(['id' => 1, 'modulos' => '']), ['ia'], 'Tukán tiene todo, con IA');
+igual(Modulos::deEmpresa(['id' => 1, 'modulos' => '']), ['ia', 'pasos_avanzados', 'transcripcion'], 'Tukán tiene todo, con IA');
 $eMod = ['id' => 5, 'modulos' => 'embudo,campanias'];   // cuenta vieja con módulos de antes
 ok(Modulos::activo($eMod, 'embudo') && Modulos::activo($eMod, 'campanias') && Modulos::activo($eMod, 'catalogo') && Modulos::activo($eMod, 'agentes'), 'todo viene incluido');
 ok(!Modulos::activo($eMod, 'ia'), 'la IA no viene si no se pagó');

@@ -639,3 +639,10 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Tablas nuevas: `eventos_destinos`, `eventos_entregas` (schema.sql corre dos veces sin error).
 - Pruebas: `tests/prueba_eventos.php` (90) con el receptor falso `tests/eventos_receptor_falso.php` (puerto EV_PUERTO, 8091 por omisión) y pantallas en `tests/prueba_web.sh`. Manual: `docs/nuevo/webhooks_salientes.md`.
 - Pendiente: los textos de la pantalla están en español (los diccionarios en/pt/fr/it caen a español); no hay todavía reintento por «Reenviar todos los fallidos».
+## Módulo D: pasos avanzados y transcripción (29 nov 2026)
+- Módulos `pasos_avanzados` y `transcripcion` en src/Modulos.php (incluidos en los dos planes, $0; schema.sql los enciende una vez a las cuentas existentes).
+- Pasos `web` e `ia` en src/Flujos.php (cambios mínimos: TIPOS, limpiarPasos, avanzar con ejecutor opcional y variables, responder, simular); lógica en src/PasosAvanzados.php; red segura (SSRF, firma HMAC `X-TuWhatsApp-Signature`, 8 s, 64 KB, sin redirecciones, registro de 50) en src/LlamadaWeb.php; IA en Asistente::paso.
+- Transcripción: src/Transcripcion.php (cola en tabla `transcripciones`, contador `transcripcion_uso`, variables TUWA_STT_URL/CLAVE/MODELO/TOPE_MIN), se procesa tras contestar a Meta (public/webhook.php) y con bin/transcribir.php por cron. Pantalla `transcripcion`.
+- Seam de pruebas: TUWA_WEB_PRUEBA_PERMITIR=host:puerto (solo esa pareja) y TUWA_WEB_ESPERA (solo baja la espera). No existen en producción.
+- Pruebas: tests/prueba_pasos_avanzados.php, tests/prueba_transcripcion.php (+ web_falso.php, stt_simulado.php). Puertos nuevos de correr.sh: WEBF_PUERTO, STT_PUERTO. La base de prueba debe llevar «prueba» en el nombre.
+- Manuales: docs/nuevo/pasos_avanzados.md y docs/nuevo/transcripcion.md.
