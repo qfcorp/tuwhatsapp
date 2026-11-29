@@ -239,7 +239,7 @@ final class Webhook
             if (Soporte::activo() && !Campanias::pideBaja($texto)) {
                 try {
                     $tipoMsg = in_array((string) ($m['type'] ?? ''), ['interactive', 'button'], true) ? 'texto' : self::tipoDe($m);
-                    $s = Soporte::alLlegar($this->db, $linea, $contacto, ['id' => (int) $id, 'wamid' => $wamid, 'tipo' => $tipoMsg], $texto,
+                    $s = Soporte::alLlegar($this->db, $linea, $contacto, ['id' => (int) $id, 'wamid' => $wamid, 'tipo' => $tipoMsg, 'media_nombre' => $mediaNombre, 'media_mime' => $mediaMime], $texto,
                         (string) ($m['interactive']['button_reply']['id'] ?? $m['interactive']['list_reply']['id'] ?? ''), $ahora, null, $this->ahora);
                     if ($s !== null) {
                         $this->motivo((int) $id, $s);

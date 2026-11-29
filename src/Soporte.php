@@ -188,6 +188,11 @@ final class Soporte
             }
         }
 
+        if ($msg['tipo'] === 'documento' && !isset($msg['media_nombre']) && !isset($msg['media_mime'])) {   // si no vinieron, se leen de la base
+            $st = $db->prepare('SELECT media_nombre, media_mime FROM mensajes WHERE id = ?');
+            $st->execute([$msg['id']]);
+            $msg = array_merge($msg, $st->fetch() ?: []);
+        }
         $esFoto = $msg['tipo'] === 'imagen';
         $esTabla = $msg['tipo'] === 'documento' && self::esArchivoLeible($msg);   // Excel (.xlsx), CSV o PDF: nóminas y listas
         $esXlsViejo = $msg['tipo'] === 'documento' && !$esTabla && preg_match('/\.xls$/i', (string) ($msg['media_nombre'] ?? '')) === 1;

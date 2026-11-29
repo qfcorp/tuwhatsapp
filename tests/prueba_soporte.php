@@ -264,6 +264,15 @@ Soporte::alLlegar($db, $linea, $contacto, ['id' => $id, 'wamid' => 'wamid.XLS4',
 igual($estadoDe($DANNY), 'humano', 'un Excel que no se pudo bajar de Meta: pasa a una persona (no se pierde)');
 $llega($DANNY, 'menu');
 
+// Por el webhook de verdad, como lo manda Meta (el nombre del archivo llega en document.filename)
+$limpiar();
+$llega($DANNY, '', ['type' => 'document', 'document' => ['id' => '7770001', 'mime_type' => $xlsxMime, 'filename' => 'Plantilla Bayern F.C.xlsx']]);
+$c = $llamadas();
+ok(count($c) === 1 && ($c[0]['archivo_nombre'] ?? '') === 'Plantilla Bayern F.C.xlsx', 'webhook real: un Excel reenviado llega al Panel con su nombre (' . json_encode($c) . ')');
+ok(!str_contains(implode(' ', $textos()), 'fotos, texto, Excel'), '...y el bot NO le dice que solo lee fotos y texto');
+$limpiar();
+$llega($DANNY, 'menu');
+
 echo "== Soporte: estado que vence y contactos personales\n";
 $cid = (int) $contacto['id'];
 Soporte::fijarEstado($db, $cid, 'foto', new DateTimeImmutable('-3 hours'));
