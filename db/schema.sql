@@ -910,7 +910,7 @@ ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (est
 -- =====================================================================
 -- (29 nov 2026) Módulo Diagnóstico de entregas (src/Diagnostico.php): mensajes fallidos con el error de Meta explicado,
 -- buscador del registro del webhook, ruta de un mensaje (enviado → entregado → leído) y reintentar.
--- ==============================================================-- =====================================================================
+-- =====================================================================
 ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS error_codigo   integer;       -- número de error de Meta (131047...)
 ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS enviado_en     timestamptz;   -- Meta recibió el mensaje
 ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS entregado_en   timestamptz;
@@ -932,7 +932,7 @@ CREATE TABLE IF NOT EXISTS diagnostico_avisos (
     linea_id integer PRIMARY KEY REFERENCES lineas(id) ON DELETE CASCADE,
     ultimo   timestamptz NOT NULL
 );
-=======
+-- =====================================================================
 -- (29 nov 2026) Módulo B «API v2 + MCP» (src/ApiClaves.php, src/ApiV2.php, src/Mcp.php, public/api_v2.php, public/mcp.php)
 --   api_claves: claves de API POR EMPRESA (solo se guarda el sha256; el prefijo visible sirve para reconocerla en la pantalla)
 --   api_uso:    registro de uso (auditoría) y contador del límite por minuto; clave_id nulo = intento con clave falsa (por IP)
