@@ -1415,9 +1415,25 @@ get "/?r=firebase"; post "/?r=firebase" --data-urlencode "accion=quitar"
 ok 'tiene "Clave de Firebase quitada" && [ "$(sqlp "SELECT count(*) FROM ajustes WHERE clave IN ('"'"'fcm_clave'"'"', '"'"'fcm_acceso'"'"')")" = 0 ]' "quitar la clave"
 J="$J_FCM_ANTES"
 
+echo "== Claves de API (módulo B: API v2 + MCP)"
+get "/?r=mas";  ok 'tiene "r=claves_api" && tiene "Claves de API"' "Más: aparece Claves de API"
+get "/?r=claves_api"; ok '[ "$CODIGO" = 200 ] && tiene "Crear una clave" && tiene "Todavía no tienes claves"' "pantalla de claves vacía"
+post "/?r=claves_api" --data-urlencode "accion=crear" --data-urlencode "nombre=Claude de prueba" --data-urlencode "alcance=lectura" --data-urlencode "limite=60"
+ok 'tiene "Cópiala ahora" && grep -qE "twk_[0-9a-f]{48}" "$P" && tiene "Claude de prueba" && tiene "Solo leer"' "crea la clave y la muestra una vez"
+CLAVE_API=$(grep -oE "twk_[0-9a-f]{48}" "$P" | head -1)
+get "/?r=claves_api"; ok '! tiene "$CLAVE_API" && tiene "${CLAVE_API:0:12}" && tiene "Activa" && tiene "Última vez usada: nunca"' "al recargar ya no se ve entera, solo el prefijo"
+ok '[ "$(sqlp "SELECT count(*) FROM api_claves WHERE hash = encode(sha256('"'"'$CLAVE_API'"'"'::bytea), '"'"'hex'"'"')")" = 1 ] && [ "$(sqlp "SELECT count(*) FROM api_claves WHERE hash LIKE '"'"'twk_%'"'"'")" = 0 ]' "en la base solo queda el hash"
+CODIGO=$(curl -s -o "$P" -w '%{http_code}' -H "Authorization: Bearer $CLAVE_API" "$W/api_v2.php/lineas"); ok '[ "$CODIGO" = 200 ] && tiene "\"ok\":true" && tiene "Tukán ventas"' "la clave sirve en la API v2"
+get "/?r=claves_api"; ok '! tiene "Última vez usada: nunca" && tiene "lineas"' "queda anotado el uso"
+post "/?r=claves_api" --data-urlencode "accion=crear" --data-urlencode "nombre=" --data-urlencode "alcance=lectura"; ok 'tiene "Ponle un nombre"' "sin nombre no se crea"
+ID_API=$(sqlp "SELECT id FROM api_claves WHERE hash = encode(sha256('$CLAVE_API'::bytea), 'hex')")
+post "/?r=claves_api" --data-urlencode "accion=limite" --data-urlencode "id=$ID_API" --data-urlencode "limite=7"; ok 'tiene "Límite cambiado" && tiene "Límite: 7 por minuto"' "cambiar el límite"
+post "/?r=claves_api" --data-urlencode "accion=revocar" --data-urlencode "id=$ID_API"; ok 'tiene "Clave revocada" && tiene "Revocada"' "revocar la clave"
+CODIGO=$(curl -s -o "$P" -w '%{http_code}' -H "Authorization: Bearer $CLAVE_API" "$W/api_v2.php/lineas"); ok '[ "$CODIGO" = 401 ] && tiene "clave_revocada"' "la clave revocada ya no sirve"
+
 echo "== Permisos de lo nuevo"
 entrar luis@tukan.com "$CLAVE_LUIS"
-for R in catalogo cobros flujos equipo campos tienda; do get "/?r=$R"; ok '[ "$CODIGO" = 302 ]' "el agente no abre $R"; done
+for R in catalogo cobros flujos equipo campos tienda claves_api; do get "/?r=$R"; ok '[ "$CODIGO" = 302 ]' "el agente no abre $R"; done
 get "/?r=llamadas"; ok '[ "$CODIGO" = 200 ] && ! tiene "Apagar llamadas"' "el agente ve las llamadas pero no las apaga"
 post "/?r=llamadas" --data-urlencode "accion=apagar"; ok 'tiene "Solo el administrador"' "el agente no apaga las llamadas"
 get "/?r=asistente"; post "/?r=asistente" --data-urlencode "accion=etiqueta" --data-urlencode "q=1" --data-urlencode "etiqueta=x"; ok 'tiene "Solo el administrador"' "el agente pregunta pero no cambia etiquetas"

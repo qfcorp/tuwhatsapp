@@ -14,7 +14,7 @@ use TuWhatsApp\Registro;
 
 $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendientes', 'contactos', 'reglas', 'gasto', 'lineas', 'linea', 'plantilla', 'cambiar_linea', 'nuevos', 'conectar_qr', 'plantillas',
           'cuenta', 'bloqueada', 'clientes', 'cliente', 'ver_cuenta', 'volver_tukan', 'campanias', 'respuestas', 'aceptar', 'mas', 'archivo',
-          'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones',
+          'embudo', 'seguimientos', 'reportes', 'ia', 'enlaces', 'integraciones', 'claves_api',
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico'];
 $ruta = (string) ($_GET['r'] ?? 'inicio');
@@ -33,7 +33,7 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 // Permisos: lo de Tukán solo para su personal; la configuración solo para administradores de la cuenta
 $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
-              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico'];
+              'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api'];
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -68,7 +68,7 @@ if (usuario()) {
     // Cuenta de muestra del revisor de Google (deploy/demo_google.php): se puede mirar todo, pero no conectar números, cambiar la
     // contraseña o el equipo, ni poner claves de cobro o avisos a otros sistemas. Los envíos a Meta los frena src/Meta.php.
     if ($post && !es_super() && cuenta_muestra($empresaHoy)
-        && in_array($ruta, ['conectar_qr', 'linea', 'lineas', 'cuenta', 'integraciones', 'tienda', 'cobros', 'tufactura'], true)) {
+        && in_array($ruta, ['conectar_qr', 'linea', 'lineas', 'cuenta', 'integraciones', 'claves_api', 'tienda', 'cobros', 'tufactura'], true)) {
         if ($ruta === 'conectar_qr') {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => false, 'error' => 'Cuenta de demostración: aquí no se conectan números.'], JSON_UNESCAPED_UNICODE);
@@ -1250,6 +1250,32 @@ try {
             redirigir('enlaces');
         }
         vista('enlaces', 'Enlaces y QR', ['linea' => $linea, 'enlaces' => \TuWhatsApp\Enlaces::lista(db(), $lid)]);
+
+    case 'claves_api':   // Módulo B «API v2 + MCP»: claves de API por empresa (src/ApiClaves.php)
+        if (!modulo('api')) {
+            aviso('La API no está incluida en tu plan. Escribe a Tukán para activarla.', 'info');
+            redirigir('mas');
+        }
+        $e = empresa_actual();
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            if ($accion === 'revocar') {
+                aviso(\TuWhatsApp\ApiClaves::revocar(db(), (int) $e['id'], (int) ($_POST['id'] ?? 0)) ? 'Clave revocada: ya no sirve.' : 'Esa clave no existe o ya estaba revocada.');
+            } elseif ($accion === 'limite') {
+                \TuWhatsApp\ApiClaves::cambiarLimite(db(), (int) $e['id'], (int) ($_POST['id'] ?? 0), (int) ($_POST['limite'] ?? 0));
+                aviso('Límite cambiado.');
+            } else {
+                $nueva = \TuWhatsApp\ApiClaves::crear(db(), (int) $e['id'], (string) ($_POST['nombre'] ?? ''), (string) ($_POST['alcance'] ?? ''),
+                    (int) ($_POST['limite'] ?? 60), (int) usuario()['id']);
+                $_SESSION['clave_api_mostrar'] = $nueva + ['nombre' => trim((string) $_POST['nombre']), 'alcance' => \TuWhatsApp\ApiClaves::alcance((string) $_POST['alcance'])];
+                aviso('Clave creada. Cópiala ahora: no se vuelve a mostrar.');
+            }
+            redirigir('claves_api');
+        }
+        $nueva = $_SESSION['clave_api_mostrar'] ?? null;
+        unset($_SESSION['clave_api_mostrar']);
+        vista('claves_api', 'Claves de API', ['linea' => $linea, 'empresa' => $e, 'claves' => \TuWhatsApp\ApiClaves::lista(db(), (int) $e['id']),
+            'registro' => \TuWhatsApp\ApiClaves::registro(db(), (int) $e['id'], 30), 'nueva' => $nueva]);
 
     case 'integraciones':
         $bajar = (string) ($_GET['bajar'] ?? '');

@@ -910,7 +910,7 @@ ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (est
 -- =====================================================================
 -- (29 nov 2026) Módulo Diagnóstico de entregas (src/Diagnostico.php): mensajes fallidos con el error de Meta explicado,
 -- buscador del registro del webhook, ruta de un mensaje (enviado → entregado → leído) y reintentar.
--- =====================================================================
+-- ==============================================================-- =====================================================================
 ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS error_codigo   integer;       -- número de error de Meta (131047...)
 ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS enviado_en     timestamptz;   -- Meta recibió el mensaje
 ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS entregado_en   timestamptz;
@@ -932,3 +932,48 @@ CREATE TABLE IF NOT EXISTS diagnostico_avisos (
     linea_id integer PRIMARY KEY REFERENCES lineas(id) ON DELETE CASCADE,
     ultimo   timestamptz NOT NULL
 );
+=======
+-- (29 nov 2026) Módulo B «API v2 + MCP» (src/ApiClaves.php, src/ApiV2.php, src/Mcp.php, public/api_v2.php, public/mcp.php)
+--   api_claves: claves de API POR EMPRESA (solo se guarda el sha256; el prefijo visible sirve para reconocerla en la pantalla)
+--   api_uso:    registro de uso (auditoría) y contador del límite por minuto; clave_id nulo = intento con clave falsa (por IP)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS api_claves (
+    id            serial PRIMARY KEY,
+    empresa_id    integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    nombre        text NOT NULL,
+    alcance       text NOT NULL DEFAULT 'lectura' CHECK (alcance IN ('lectura', 'lectura+envio')),
+    prefijo       text NOT NULL,
+    hash          text NOT NULL UNIQUE,
+    limite_minuto integer NOT NULL DEFAULT 60 CHECK (limite_minuto BETWEEN 5 AND 600),
+    creada        timestamptz NOT NULL DEFAULT now(),
+    creada_por    integer REFERENCES usuarios(id) ON DELETE SET NULL,
+    ultimo_uso    timestamptz,
+    revocada_en   timestamptz
+);
+CREATE INDEX IF NOT EXISTS api_claves_empresa ON api_claves (empresa_id);
+CREATE INDEX IF NOT EXISTS api_claves_prefijo ON api_claves (prefijo);
+CREATE TABLE IF NOT EXISTS api_uso (
+    id         bigserial PRIMARY KEY,
+    clave_id   integer REFERENCES api_claves(id) ON DELETE CASCADE,
+    empresa_id integer REFERENCES empresas(id) ON DELETE CASCADE,
+    via        text NOT NULL DEFAULT 'rest',       -- rest | mcp
+    accion     text NOT NULL DEFAULT '',
+    ip         text NOT NULL DEFAULT '',
+    http       integer,                            -- código de respuesta (nulo = todavía atendiéndose)
+    creado     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS api_uso_clave ON api_uso (clave_id, creado);
+CREATE INDEX IF NOT EXISTS api_uso_ip ON api_uso (ip, creado) WHERE clave_id IS NULL;
+-- Lo que se manda por la API v2 queda con origen «api»: se agrega a los orígenes que ya tenga la tabla (sin pisar los de otros módulos)
+DO $$
+DECLARE def text; valores text[]; v text;
+BEGIN
+    SELECT pg_get_constraintdef(oid) INTO def FROM pg_constraint WHERE conname = 'mensajes_origen_check' AND conrelid = 'mensajes'::regclass;
+    IF def IS NULL OR def NOT LIKE '%''api''%' THEN
+        SELECT COALESCE(array_agg(m[1]), ARRAY[]::text[]) INTO valores FROM regexp_matches(COALESCE(def, ''), '''([a-z_]+)''', 'g') AS m;
+        IF NOT 'api' = ANY(valores) THEN valores := array_append(valores, 'api'::text); END IF;
+        ALTER TABLE mensajes DROP CONSTRAINT IF EXISTS mensajes_origen_check;
+        EXECUTE 'ALTER TABLE mensajes ADD CONSTRAINT mensajes_origen_check CHECK (origen IN ('
+            || (SELECT string_agg(quote_literal(x), ', ') FROM unnest(valores) AS x) || '))';
+    END IF;
+END $$;
