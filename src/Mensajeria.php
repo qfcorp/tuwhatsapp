@@ -85,6 +85,21 @@ final class Mensajeria
             fn (Meta $m) => $m->enviarBotones((string) $contacto['telefono'], $texto, $opciones, $textoBoton, $forzarLista));
     }
 
+    /**
+     * Botón que abre un formulario de WhatsApp (Flow). Solo con la ventana de 24 horas abierta y respetando el tope del mes.
+     * @param array{flow_id:string,token:string,texto:string,boton:string,pantalla:string,borrador?:bool} $p
+     */
+    public function formulario(array $linea, array $contacto, array $p, string $origen, ?int $usuarioId = null): array
+    {
+        if (!Gasto::ventanaAbierta($contacto, $this->ahora())) {
+            return ['ok' => false, 'ventana' => true,
+                    'error' => 'Pasaron más de 24 horas desde el último mensaje de esta persona: un formulario solo se puede mandar si te escribió hace menos de 24 horas.'];
+        }
+        $resumen = '📋 ' . $p['texto'] . "\n▸ " . $p['boton'];
+        return $this->enviar($linea, $contacto, 'servicio', ['tipo' => 'botones', 'texto' => mb_substr($resumen, 0, 4096), 'plantilla' => null], $origen, $usuarioId,
+            fn (Meta $m) => $m->enviarFormulario((string) $contacto['telefono'], $p));
+    }
+
     /** @param array{nombre:string,idioma:string,categoria:string,cuerpo:string} $p */
     public function plantilla(array $linea, array $contacto, array $p, array $datos, string $origen, ?int $usuarioId = null): array
     {

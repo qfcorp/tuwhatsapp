@@ -220,10 +220,117 @@ if (preg_match('#^/descarga/(777\d+)$#', $ruta, $m)) {
     echo "\xFF\xD8\xFF\xE0" . 'JPEGPRUEBA' . $m[1];
     exit;
 }
+// ---- Formularios de WhatsApp (Flows). Los ids de formulario empiezan con 888.
+function flows_estado(): array { global $log; $f = $log . '.flows.json'; return is_file($f) ? (json_decode((string) file_get_contents($f), true) ?: []) : []; }
+function flows_guardar(array $x): void { global $log; file_put_contents($log . '.flows.json', json_encode($x)); }
+function flows_errores(string $json): array
+{
+    $d = json_decode($json, true);
+    if (!is_array($d)) {
+        return [['error' => 'JSON_PARSING_ERROR', 'error_type' => 'JSON_PARSING_ERROR', 'message' => 'Unexpected token', 'line_start' => 1]];
+    }
+    $e = [];
+    if (empty($d['version'])) { $e[] = ['error' => 'MISSING_PROPERTY', 'message' => 'Property version is required', 'line_start' => 1]; }
+    $term = false;
+    foreach ((array) ($d['screens'] ?? []) as $p) {
+        if (!preg_match('/^[A-Za-z_]+$/', (string) ($p['id'] ?? ''))) { $e[] = ['error' => 'INVALID_PROPERTY_VALUE', 'message' => 'Screen id must be alphabetic', 'line_start' => 3]; }
+        $term = $term || !empty($p['terminal']);
+    }
+    if (!$term) { $e[] = ['error' => 'INVALID_PROPERTY_VALUE', 'message' => 'A terminal screen is required', 'line_start' => 2]; }
+    return $e;
+}
+if (preg_match('#^/simular/nfm_reply$#', $ruta)) {   // el "cliente" llena el formulario: devuelve el aviso (webhook) que mandaría Meta
+    $d = json_decode($cuerpo, true) ?: [];
+    $token = (string) ($d['token'] ?? '');
+    if ($token === '') {   // el último formulario que se le mandó a ese teléfono
+        foreach (file($log) ?: [] as $l) {
+            $r = json_decode($l, true);
+            if (($r['cuerpo']['to'] ?? '') === ($d['de'] ?? '') && ($r['cuerpo']['interactive']['type'] ?? '') === 'flow') {
+                $token = (string) $r['cuerpo']['interactive']['action']['parameters']['flow_token'];
+            }
+        }
+    }
+    $resp = json_encode(['flow_token' => $token] + (array) ($d['respuestas'] ?? []), JSON_UNESCAPED_UNICODE);
+    sale(200, ['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [
+        'messaging_product' => 'whatsapp', 'metadata' => ['phone_number_id' => (string) ($d['phone_number_id'] ?? '400')],
+        'contacts' => [['profile' => ['name' => 'Cliente'], 'wa_id' => $d['de']]],
+        'messages' => [['from' => $d['de'], 'id' => 'wamid.NFM' . bin2hex(random_bytes(5)), 'timestamp' => (string) ($d['ts'] ?? time()), 'type' => 'interactive',
+            'interactive' => ['type' => 'nfm_reply', 'nfm_reply' => ['response_json' => $d['crudo'] ?? $resp, 'body' => 'Sent', 'name' => 'flow']]]]]]]]]]);
+}
+if (preg_match('#^/v[\d.]+/(\d+)/flows$#', $ruta, $m)) {
+    $todos = flows_estado();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $d = json_decode($cuerpo, true) ?: [];
+        if (empty($d['name']) || empty($d['categories'])) { sale(400, ['error' => ['message' => 'Invalid parameter', 'code' => 100, 'error_user_msg' => 'Faltan el nombre o las categorías']]); }
+        $id = '888' . random_int(10000, 99999);
+        $json = (string) ($d['flow_json'] ?? '');
+        $todos[$id] = ['id' => $id, 'waba' => $m[1], 'name' => $d['name'], 'status' => 'DRAFT', 'categories' => $d['categories'], 'json' => $json, 'errores' => $json !== '' ? flows_errores($json) : []];
+        flows_guardar($todos);
+        sale(200, ['id' => $id, 'success' => true, 'validation_errors' => $todos[$id]['errores']]);
+    }
+    $lista = [];
+    foreach ($todos as $f) {
+        if ($f['waba'] === $m[1]) { $lista[] = ['id' => $f['id'], 'name' => $f['name'], 'status' => $f['status'], 'categories' => $f['categories'], 'validation_errors' => $f['errores']]; }
+    }
+    sale(200, ['data' => $lista]);
+}
+if (preg_match('#^/v[\d.]+/(888\d+)(/assets|/publish|/deprecate)?$#', $ruta, $m)) {
+    $todos = flows_estado();
+    $id = $m[1];
+    $acc = $m[2] ?? '';
+    if (!isset($todos[$id])) { sale(400, ['error' => ['message' => 'Flow not found', 'code' => 100, 'error_user_msg' => 'No existe ese formulario']]); }
+    $f = &$todos[$id];
+    $metodo = $_SERVER['REQUEST_METHOD'];
+    if ($acc === '/assets' && $metodo === 'POST') {
+        if ($f['status'] !== 'DRAFT') { sale(400, ['error' => ['message' => 'Flow is not a draft', 'code' => 100, 'error_user_msg' => 'Solo se pueden editar borradores']]); }
+        $json = isset($_FILES['file']['tmp_name']) ? (string) file_get_contents($_FILES['file']['tmp_name']) : '';
+        $f['json'] = $json;
+        $f['errores'] = flows_errores($json);
+        flows_guardar($todos);
+        sale(200, ['success' => true, 'validation_errors' => $f['errores']]);
+    }
+    if ($acc === '/assets') {
+        sale(200, ['data' => [['name' => 'flow.json', 'asset_type' => 'FLOW_JSON', 'download_url' => 'http://' . $_SERVER['HTTP_HOST'] . '/flowjson/' . $id]]]);
+    }
+    if ($acc === '/publish') {
+        if ($f['errores']) { sale(400, ['error' => ['message' => 'Flow has validation errors', 'code' => 100, 'error_user_msg' => 'El formulario tiene errores']]); }
+        $f['status'] = 'PUBLISHED';
+        flows_guardar($todos);
+        sale(200, ['success' => true]);
+    }
+    if ($acc === '/deprecate') {
+        if ($f['status'] !== 'PUBLISHED') { sale(400, ['error' => ['message' => 'Only published flows', 'code' => 100]]); }
+        $f['status'] = 'DEPRECATED';
+        flows_guardar($todos);
+        sale(200, ['success' => true]);
+    }
+    if ($metodo === 'DELETE') {
+        if ($f['status'] !== 'DRAFT') { sale(400, ['error' => ['message' => 'Only drafts', 'code' => 100, 'error_user_msg' => 'Solo se borran borradores']]); }
+        unset($todos[$id]);
+        flows_guardar($todos);
+        sale(200, ['success' => true]);
+    }
+    sale(200, ['id' => $id, 'preview' => ['preview_url' => 'https://business.facebook.com/wa/manage/flows/' . $id . '/preview/?token=SIM', 'expires_at' => '2030-01-01T00:00:00+0000']]);
+}
+if (preg_match('#^/flowjson/(888\d+)$#', $ruta, $m)) {
+    header('Content-Type: application/json');
+    echo flows_estado()[$m[1]]['json'] ?? '{}';
+    exit;
+}
 if (preg_match('#^/v[\d.]+/(\d+)/messages$#', $ruta, $m) && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $d = json_decode($cuerpo, true);
     if (($d['status'] ?? '') === 'read') {
         sale(200, ['success' => true]);
+    }
+    if (($d['interactive']['type'] ?? '') === 'flow') {   // mensaje que abre un formulario
+        $pa = $d['interactive']['action']['parameters'] ?? [];
+        $fl = flows_estado()[(string) ($pa['flow_id'] ?? '')] ?? null;
+        if (!$fl || empty($pa['flow_token']) || empty($pa['flow_cta']) || mb_strlen((string) $pa['flow_cta']) > 30 || empty($pa['flow_action_payload']['screen'])) {
+            sale(400, ['error' => ['message' => 'Parameter value is not valid', 'code' => 131009]]);
+        }
+        if ($fl['status'] === 'DRAFT' && ($pa['mode'] ?? '') !== 'draft') {
+            sale(400, ['error' => ['message' => 'Flow is in draft mode', 'code' => 131009]]);
+        }
     }
     if (str_ends_with((string) ($d['to'] ?? ''), '0000')) {
         sale(400, ['error' => ['message' => 'Recipient not on WhatsApp', 'code' => 131026]]);

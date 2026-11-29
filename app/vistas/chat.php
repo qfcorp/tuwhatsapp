@@ -59,6 +59,7 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
 <?php if ($gratis): ?>
 <p class="nota nota-ok">Llegó desde un anuncio: sus mensajes no se cobran hasta <?= e(hora_corta($c['gratis_hasta'])) ?>.</p>
 <?php endif; ?>
+<?php $tarjetasForm = \TuWhatsApp\FormulariosWa::tarjetasDeContacto(db(), (int) $linea['id'], (int) $c['id']); $formsPub = $ventana ? \TuWhatsApp\FormulariosWa::publicados(db(), (int) $linea['id']) : []; ?>
 <ol class="mensajes" id="mensajes"data-contacto="<?= (int) $c['id'] ?>" data-ultimo="<?= (int) (end($mensajes)['id'] ?? 0) ?>">
     <?php foreach ($mensajes as $m): ?>
     <li class="burbuja <?= $m['direccion'] === 'entra' ? 'entra' : 'sale origen-' . e($m['origen']) ?> <?= in_array($m['estado'], ['fallido', 'bloqueado'], true) ? 'fallo' : '' ?>">
@@ -79,6 +80,10 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
         <?php if ($pie !== ''): ?><p><?= '<!--notr-->' . nl2br(e($pie)) . '<!--/notr-->' ?></p><?php endif; ?>
         <?php else: ?>
         <p><?= '<!--notr-->' . nl2br(e($m['texto'])) . '<!--/notr-->' ?></p>
+        <?php endif; ?>
+        <?php $tf = $tarjetasForm[(int) $m['id']] ?? null; if ($tf): ?>
+        <div class="tarjeta-formulario"><b>📋 <?= u($tf['formulario'] !== '' ? $tf['formulario'] : 'Formulario') ?></b><?= $tf['verificado'] ? '' : ' <small class="suave">(no se mandó desde aquí)</small>' ?>
+            <ul><?php foreach ($tf['filas'] as [$q, $v]): ?><li><b><?= u($q) ?>:</b> <?= u($v) ?></li><?php endforeach; ?></ul></div>
         <?php endif; ?>
         <span class="pie">
             <?php if ($m['direccion'] === 'sale'): ?><?= e($origenes[$m['origen']] ?? '') ?> · <?php endif; ?>
@@ -104,6 +109,16 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
     </li>
     <?php endforeach; ?>
 </ol>
+
+<?php if ($formsPub): ?>
+<details class="tarjeta tk-tarjeta plegable"><summary>📋 Enviar formulario</summary>
+<form method="post" class="formulario"><?= csrf_campo() ?><input type="hidden" name="accion" value="enviar_formulario">
+    <label>Formulario<select name="formulario_id" required><?php foreach ($formsPub as $fp): ?><option value="<?= (int) $fp['id'] ?>"><?= e($fp['nombre']) ?></option><?php endforeach; ?></select></label>
+    <label>Mensaje<input name="texto_formulario" maxlength="1000" placeholder="Completa este formulario 👇"></label>
+    <label>Botón<input name="boton_formulario" maxlength="30" placeholder="Abrir formulario"></label>
+    <button class="boton boton-claro tk-boton secundario">Enviar formulario</button>
+</form></details>
+<?php endif; ?>
 
 <?php if (!empty($traduccion) && $conIa): ?>
 <form method="post" class="confirmar-traduccion tarjeta tk-tarjeta" id="confirmar-traduccion">

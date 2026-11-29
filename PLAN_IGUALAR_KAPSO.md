@@ -14,7 +14,7 @@ NOS FALTA (lo que Kapso tiene y nosotros no):
 |---|--------|--------|--------|
 | A | Diagnóstico de entregas | Panel de mensajes fallidos con el error explicado, búsqueda en el registro del webhook, ruta de un mensaje, reintentar, chequeo de salud del número | ⬜ |
 | B | API v2 + MCP | Claves de API por empresa, API REST completa y servidor MCP para que Claude (u otro agente) lea y escriba | ⬜ |
-| C | WhatsApp Flows | Formularios y reservas dentro del chat: crear/publicar, enviar, recibir respuestas y guardarlas | ⬜ |
+| C | WhatsApp Flows | Formularios y reservas dentro del chat: crear/publicar, enviar, recibir respuestas y guardarlas | ✅ |
 | D | Pasos nuevos en chatbots + transcripción | Paso "llamar a una URL" y paso "pregunta a la IA"; transcribir notas de voz | ⬜ |
 | E | Cierre | Revisión por un agente fuerte, manual, presentación, README/NOTAS, GitHub | ⬜ |
 

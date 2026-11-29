@@ -26,7 +26,8 @@ use RuntimeException;
 final class Flujos
 {
     public const TIPOS = ['mensaje' => 'Mensaje', 'botones' => 'Pregunta con botones', 'pregunta' => 'Pregunta abierta (guarda la respuesta)',
-                          'persona' => 'Pasar a una persona', 'fin' => 'Terminar'];
+                          'persona' => 'Pasar a una persona', 'fin' => 'Terminar',
+                          'formulario' => 'Enviar un formulario de WhatsApp'];
     public const MAX_PASOS = 40;
     /** Lo que se puede adjuntar a un paso (lo demás de Archivos::TIPOS, como audios o stickers, no). */
     public const TIPOS_ARCHIVO = ['documento', 'imagen', 'video'];
@@ -211,13 +212,19 @@ final class Flujos
             }
             $ids[$id] = true;
             $paso = ['id' => $id, 'tipo' => $tipo, 'texto' => mb_substr($texto, 0, 1000)];
-            if (in_array($tipo, ['mensaje', 'pregunta'], true)) {
+            if (in_array($tipo, ['mensaje', 'pregunta', 'formulario'], true)) {
                 $sig = (string) ($p['siguiente'] ?? '');
                 $paso['siguiente'] = $sig === 'fin' || preg_match('/^p\d{1,4}$/', $sig) ? $sig : '';
             }
             if ($tipo === 'pregunta') {
                 $g = (string) ($p['guardar'] ?? 'notas');
                 $paso['guardar'] = in_array($g, ['nombre', 'notas', 'correo'], true) || (str_starts_with($g, 'campo:') && in_array(substr($g, 6), $camposValidos, true)) ? $g : 'notas';
+            }
+            if ($tipo === 'formulario') {
+                $paso += FormulariosWa::datosPaso($p);
+                if ($estricto && $paso['formulario_id'] < 1) {
+                    throw new RuntimeException('Paso ' . (count($pasos) + 1) . ': elige el formulario (o apaga el chatbot mientras lo armas).');
+                }
             }
             if ($tipo === 'botones') {
                 $ops = [];
@@ -339,6 +346,13 @@ final class Flujos
                     return $r;
                 }
                 $ir = self::destino($pasos, $porId, $p['id'], (string) ($p['opciones'][$k]['ir_a'] ?? ''));
+            } elseif ($p['tipo'] === 'formulario') {
+                if (!str_starts_with($idBoton, 'form:')) {   // escribió otra cosa: se le vuelve a mandar el formulario
+                    $r['salidas'][] = ['tipo' => 'formulario', 'texto' => self::rellenar((string) $p['texto'], $negocio), 'paso' => $p];
+                    $r['esperando'] = $p['id'];
+                    return $r;
+                }
+                $ir = self::destino($pasos, $porId, $p['id'], (string) ($p['siguiente'] ?? ''));
             } elseif ($p['tipo'] === 'pregunta') {
                 $valor = trim($texto);
                 $error = $validar ? $validar((string) $p['guardar'], $valor) : null;
@@ -373,6 +387,10 @@ final class Flujos
                     return $r;
                 case 'pregunta':
                     $r['salidas'][] = ['tipo' => 'texto', 'texto' => $t];
+                    $r['esperando'] = $p['id'];
+                    return $r;
+                case 'formulario':
+                    $r['salidas'][] = ['tipo' => 'formulario', 'texto' => $t, 'paso' => $p];
                     $r['esperando'] = $p['id'];
                     return $r;
                 case 'persona':
@@ -524,6 +542,8 @@ final class Flujos
                 if (!$res['ok'] && empty($res['ventana']) && empty($res['bloqueado'])) {
                     continue;   // si el archivo ya no está o Meta no lo acepta, igual sigue con el texto (queda "falló" en el chat)
                 }
+            } elseif ($s['tipo'] === 'formulario') {
+                $res = FormulariosWa::enviarDeChatbot($db, $linea, $contacto, $s['paso'] + ['texto' => $s['texto']], $flujo, $ahora);
             } else {
                 $res = $s['tipo'] === 'botones'
                     ? $mens->botones($linea, $contacto, $s['texto'], $s['opciones'], 'flujo')

@@ -590,3 +590,14 @@ bot que atienda distinto lo que viene de la tienda preguntando qué tipo de tít
 - 5️⃣ Partidos de la semana: enlaces de vocalía + hoja para imprimir (consulta al Panel, accion=consultar, sin aprobación). También por texto: «partidos Abierta sábado», «partidos hoy/mañana/fin de semana», «links …».
 - 6️⃣ Preguntas frecuentes (Soporte::FAQ, sin IA): 9 temas con la frase exacta que se le escribe al bot. Estado nuevo `faq` (schema.sql actualiza el CHECK).
 - Pruebas: Soporte 98/0; suite completa sin fallas.
+
+## Formularios de WhatsApp (Flows) — módulo C del plan Kapso (29 nov 2026)
+- Código: `src/FormulariosWa.php` (todo el módulo), métodos `formularios/crearFormulario/actualizarFormulario/publicarFormulario/deprecarFormulario/borrarFormulario/vistaPreviaFormulario/contenidoFormulario/enviarFormulario` en `src/Meta.php`, `Mensajeria::formulario` (ventana de 24 h + tope), rutas `formularios` y `formulario` en `app/rutas_formularios.php` (cargado desde `public/index.php`), vistas `formularios.php` y `formulario.php`. No confundir con `src/Flujos.php` (chatbots).
+- Tablas nuevas: `formularios`, `formulario_envios` (cada envío con su `flow_token` propio `tuwf_<32 hex>`), `flow_respuestas` (empresa, contacto, flow, token, respuestas JSON, fecha, verificado).
+- Módulo `formularios`: no es un extra de cobro; entra en `Modulos::BASE` (siempre incluido).
+- Flow JSON: versión `FormulariosWa::VERSION_JSON` (7.2; se cambia en una sola línea si Meta sube la versión). Una pantalla terminal con `Form` + `Footer` (`complete`). Sin data endpoint (se rechaza `data_exchange`).
+- Webhook: `interactive/nfm_reply` -> `FormulariosWa::alResponder`. Solo cuenta (mapeo, chatbot) si el token existe, es del mismo número y del mismo contacto, no venció (30 días) y lleva menos de 5 respuestas; si no, se guarda con `verificado=false` y no cambia nada. `response_json` máx. 20 KB.
+- Paso de chatbot `formulario` (en `Flujos.php`, cambios mínimos): manda el flow y espera; sigue con la respuesta (`idBoton = form:<id>`) o por tiempo (`bin/campanias.php` -> `FormulariosWa::procesarVencidos`).
+- CSAT: promedio en Reportes (`FormulariosWa::csat`), solo de formularios de la plantilla "csat".
+- Pruebas: `tests/prueba_formularios.php` (Meta simulado: `/flows`, `/assets`, `/publish`, `/deprecate`, `/simular/nfm_reply` en `tests/meta_simulado.php`), enganchada en `tests/correr.sh`.
+- Pendiente a verificar con Meta real: versión vigente del Flow JSON y límites de etiquetas; categorías; si el panel/WABA tiene permiso `whatsapp_business_management`.

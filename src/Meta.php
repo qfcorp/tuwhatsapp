@@ -320,6 +320,206 @@ final class Meta
         return $this->pedir('POST', '/' . $this->phoneNumberId . '/settings', ['calling' => $calling]);
     }
 
+    // ---------------------------------------------------------------- Formularios de WhatsApp (Flows), sin servidor de datos
+
+    /** Todos los formularios (Flows) de la cuenta, con su estado y los errores de validación que Meta encontró. */
+    public function formularios(): array
+    {
+        if ($this->wabaId === '') {
+            return ['ok' => false, 'error' => 'Falta el "Identificador de la cuenta de WhatsApp Business" (WABA ID) en Números.'];
+        }
+        $r = $this->pedir('GET', '/' . rawurlencode($this->wabaId) . '/flows?fields=id,name,status,categories,validation_errors&limit=100');
+        if (!$r['ok']) {
+            return $r;
+        }
+        $lista = [];
+        foreach ((array) ($r['datos']['data'] ?? []) as $f) {
+            if (!is_array($f) || empty($f['id'])) {
+                continue;
+            }
+            $lista[] = ['id' => (string) $f['id'], 'nombre' => (string) ($f['name'] ?? ''), 'estado' => strtoupper((string) ($f['status'] ?? 'DRAFT')),
+                        'categorias' => array_values(array_map('strval', (array) ($f['categories'] ?? []))), 'errores' => self::erroresFlow($f['validation_errors'] ?? [])];
+        }
+        return ['ok' => true, 'formularios' => $lista];
+    }
+
+    /**
+     * Crea un formulario nuevo (queda como BORRADOR). $flowJson ya viene como texto JSON. Si trae errores, Meta igual lo crea y los devuelve en 'errores'.
+     * @param list<string> $categorias
+     */
+    public function crearFormulario(string $nombre, array $categorias, string $flowJson = ''): array
+    {
+        if ($this->wabaId === '') {
+            return ['ok' => false, 'error' => 'Falta el "Identificador de la cuenta de WhatsApp Business" (WABA ID) en Números.'];
+        }
+        $cuerpo = ['name' => $nombre, 'categories' => array_values($categorias)];
+        if ($flowJson !== '') {
+            $cuerpo['flow_json'] = $flowJson;
+        }
+        $r = $this->pedir('POST', '/' . rawurlencode($this->wabaId) . '/flows', $cuerpo);
+        if (!$r['ok']) {
+            return $r;
+        }
+        if (empty($r['datos']['id'])) {
+            return ['ok' => false, 'error' => 'Meta no devolvió el identificador del formulario.'];
+        }
+        return ['ok' => true, 'id' => (string) $r['datos']['id'], 'errores' => self::erroresFlow($r['datos']['validation_errors'] ?? [])];
+    }
+
+    /** Cambia el contenido (Flow JSON) de un BORRADOR. Un formulario ya publicado no se puede cambiar: hay que hacer una copia. */
+    public function actualizarFormulario(string $flowId, string $flowJson): array
+    {
+        if ($this->esMuestra()) {
+            return ['ok' => false, 'error' => self::AVISO_MUESTRA];
+        }
+        if ($this->token === '' || $this->phoneNumberId === '') {
+            return ['ok' => false, 'error' => 'Este número no tiene token o Phone number ID. Complétalo en Números.'];
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'flow');
+        if ($tmp === false || file_put_contents($tmp, $flowJson) === false) {
+            return ['ok' => false, 'error' => 'No se pudo preparar el archivo del formulario.'];
+        }
+        $ch = curl_init(self::base() . '/' . rawurlencode($flowId) . '/assets');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 30, CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $this->token, 'Accept: application/json'],
+            CURLOPT_POSTFIELDS => ['file' => new \CURLFile($tmp, 'application/json', 'flow.json'), 'name' => 'flow.json', 'asset_type' => 'FLOW_JSON'],
+        ]);
+        $resp = curl_exec($ch);
+        $codigo = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $falla = curl_error($ch);
+        curl_close($ch);
+        @unlink($tmp);
+        if ($resp === false) {
+            return ['ok' => false, 'error' => 'No se pudo conectar con Meta (' . $falla . '). Revisa el internet del servidor.'];
+        }
+        $d = json_decode((string) $resp, true);
+        if ($codigo >= 200 && $codigo < 300 && is_array($d)) {
+            return ['ok' => true, 'errores' => self::erroresFlow($d['validation_errors'] ?? [])];
+        }
+        return ['ok' => false, 'error' => self::explicar(is_array($d) ? $d : [], $codigo), 'errores' => self::erroresFlow(is_array($d) ? ($d['error']['error_data']['validation_errors'] ?? $d['validation_errors'] ?? []) : [])];
+    }
+
+    /** Publica el borrador (después ya no se puede editar). Si tiene errores, Meta no lo deja. */
+    public function publicarFormulario(string $flowId): array
+    {
+        return $this->accionFormulario('POST', $flowId, '/publish');
+    }
+
+    /** Deja de ofrecer un formulario publicado (queda "obsoleto"). Los que ya se mandaron siguen funcionando un tiempo. */
+    public function deprecarFormulario(string $flowId): array
+    {
+        return $this->accionFormulario('POST', $flowId, '/deprecate');
+    }
+
+    /** Borra un formulario que todavía es borrador. */
+    public function borrarFormulario(string $flowId): array
+    {
+        return $this->accionFormulario('DELETE', $flowId, '');
+    }
+
+    private function accionFormulario(string $metodo, string $flowId, string $final): array
+    {
+        if (!preg_match('/^\d{1,30}$/', $flowId)) {
+            return ['ok' => false, 'error' => 'El identificador del formulario no es válido.'];
+        }
+        $r = $this->pedir($metodo, '/' . $flowId . $final, $metodo === 'POST' ? [] : null);
+        if (!$r['ok']) {
+            return $r;
+        }
+        return ['ok' => true];
+    }
+
+    /** Dirección para ver cómo se ve el formulario en un celular (dura unas horas). */
+    public function vistaPreviaFormulario(string $flowId): array
+    {
+        if (!preg_match('/^\d{1,30}$/', $flowId)) {
+            return ['ok' => false, 'error' => 'El identificador del formulario no es válido.'];
+        }
+        $r = $this->pedir('GET', '/' . $flowId . '?fields=preview.invalidate(false)');
+        if (!$r['ok']) {
+            return $r;
+        }
+        $url = (string) ($r['datos']['preview']['preview_url'] ?? '');
+        if (!preg_match('#^https://#', $url) && !($url !== '' && str_starts_with($url, rtrim((string) getenv('META_GRAPH_URL'), '/') . '/'))) {
+            return ['ok' => false, 'error' => 'Meta no devolvió la vista previa.'];
+        }
+        return ['ok' => true, 'url' => $url, 'vence' => (string) ($r['datos']['preview']['expires_at'] ?? '')];
+    }
+
+    /** El contenido (Flow JSON) de un formulario que se hizo fuera de este programa, para poder verlo y cambiarlo aquí. */
+    public function contenidoFormulario(string $flowId): array
+    {
+        if (!preg_match('/^\d{1,30}$/', $flowId)) {
+            return ['ok' => false, 'error' => 'El identificador del formulario no es válido.'];
+        }
+        $r = $this->pedir('GET', '/' . $flowId . '/assets');
+        if (!$r['ok']) {
+            return $r;
+        }
+        $url = '';
+        foreach ((array) ($r['datos']['data'] ?? []) as $a) {
+            if (is_array($a) && ($a['asset_type'] ?? '') === 'FLOW_JSON') {
+                $url = (string) ($a['download_url'] ?? '');
+            }
+        }
+        $base = rtrim((string) getenv('META_GRAPH_URL'), '/');
+        if (!preg_match('#^https://#', $url) && !($base !== '' && str_starts_with($url, $base . '/'))) {
+            return ['ok' => false, 'error' => 'Meta no devolvió el contenido del formulario.'];
+        }
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_HTTPHEADER => ['User-Agent: TukanWhatsApp/1.0']]);
+        $json = curl_exec($ch);
+        $codigo = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        if (!is_string($json) || $codigo < 200 || $codigo >= 300 || strlen($json) > 500000) {
+            return ['ok' => false, 'error' => 'Meta no entregó el contenido del formulario.'];
+        }
+        return ['ok' => true, 'json' => $json];
+    }
+
+    /**
+     * Manda el botón que abre el formulario (mensaje interactivo tipo "flow"). Solo dentro de las 24 horas.
+     * @param array{flow_id:string,token:string,texto:string,boton:string,pantalla:string,borrador?:bool,encabezado?:string,pie?:string} $p
+     */
+    public function enviarFormulario(string $para, array $p): array
+    {
+        $parametros = ['flow_message_version' => '3', 'flow_token' => $p['token'], 'flow_id' => $p['flow_id'], 'flow_cta' => mb_substr($p['boton'], 0, 30),
+                       'flow_action' => 'navigate', 'flow_action_payload' => ['screen' => $p['pantalla']]];
+        if (!empty($p['borrador'])) {
+            $parametros['mode'] = 'draft';
+        }
+        $i = ['type' => 'flow', 'body' => ['text' => mb_substr($p['texto'], 0, 1024)], 'action' => ['name' => 'flow', 'parameters' => $parametros]];
+        if (!empty($p['encabezado'])) {
+            $i['header'] = ['type' => 'text', 'text' => mb_substr($p['encabezado'], 0, 60)];
+        }
+        if (!empty($p['pie'])) {
+            $i['footer'] = ['text' => mb_substr($p['pie'], 0, 60)];
+        }
+        return $this->enviar(['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $para, 'type' => 'interactive', 'interactive' => $i]);
+    }
+
+    /**
+     * Errores de validación de Meta (validation_errors) en una lista simple: [mensaje, tipo, línea].
+     * @return list<array{error:string, mensaje:string, linea:int}>
+     */
+    public static function erroresFlow(mixed $errs): array
+    {
+        $r = [];
+        foreach (is_array($errs) ? $errs : [] as $e) {
+            if (!is_array($e)) {
+                continue;
+            }
+            $r[] = ['error' => mb_substr((string) ($e['error'] ?? $e['error_type'] ?? ''), 0, 80), 'mensaje' => mb_substr((string) ($e['message'] ?? ''), 0, 400),
+                    'linea' => (int) ($e['line_start'] ?? 0)];
+            if (count($r) >= 30) {
+                break;
+            }
+        }
+        return $r;
+    }
+
     private function enviar(array $cuerpo): array
     {
         $r = $this->pedir('POST', '/' . $this->phoneNumberId . '/messages', $cuerpo);

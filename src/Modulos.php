@@ -52,7 +52,7 @@ final class Modulos
         'Campañas masivas', 'Embudo de ventas', 'Seguimientos automáticos', 'Reportes y origen de cada cliente por anuncio',
         'Catálogo, carrito y pedidos en el chat', 'Enlaces de pago (Payphone, DeUna, transferencia)', 'Cotizaciones en PDF',
         'Tienda en línea: Shopify y WooCommerce', 'Enlaces, QR y botón para la web', 'Integraciones (Excel, Make, Zapier, n8n)',
-        'App en el celular con avisos',
+        'App en el celular con avisos', 'Formularios de WhatsApp (Flows): crear, enviar y recibir respuestas',
     ];
 
     /**

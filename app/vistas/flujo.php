@@ -43,7 +43,7 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
             <label>Qué hace<select name="<?= $base ?>[tipo]">
                 <?php foreach (Flujos::TIPOS as $k => $n): ?><option value="<?= e($k) ?>" <?= $p['tipo'] === $k ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?>
             </select></label>
-            <?php if (in_array($p['tipo'], ['mensaje', 'pregunta'], true)): ?>
+            <?php if (in_array($p['tipo'], ['mensaje', 'pregunta', 'formulario'], true)): ?>
             <label>Después va a<select name="<?= $base ?>[siguiente]"><?= $destinos($p['id'], (string) ($p['siguiente'] ?? '')) ?></select></label>
             <?php endif; ?>
         </div>
@@ -53,6 +53,14 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
             <?php foreach (['nombre' => 'Nombre del contacto', 'correo' => 'Correo (en notas)', 'notas' => 'Notas del contacto'] as $k => $n): ?><option value="<?= $k ?>" <?= ($p['guardar'] ?? '') === $k ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?>
             <?php foreach ($campos as $c): ?><option value="campo:<?= e($c['clave']) ?>" <?= ($p['guardar'] ?? '') === 'campo:' . $c['clave'] ? 'selected' : '' ?>>Campo: <?= e($c['nombre']) ?></option><?php endforeach; ?>
         </select></label>
+        <?php endif; ?>
+        <?php if ($p['tipo'] === 'formulario'): $fpub = \TuWhatsApp\FormulariosWa::publicados(db(), (int) $linea['id']); ?>
+        <div class="fila-doble">
+            <label>Formulario<select name="<?= $base ?>[formulario_id]"><option value="">Elegir…</option><?php foreach ($fpub as $fp): ?><option value="<?= (int) $fp['id'] ?>" <?= (int) ($p['formulario_id'] ?? 0) === (int) $fp['id'] ? 'selected' : '' ?>><?= e($fp['nombre']) ?></option><?php endforeach; ?></select></label>
+            <label>Texto del botón<input name="<?= $base ?>[boton]" maxlength="30" value="<?= e($p['boton'] ?? 'Abrir formulario') ?>"></label>
+        </div>
+        <label>Si no lo contesta, seguir después de (minutos)<input type="number" min="5" max="720" name="<?= $base ?>[espera]" value="<?= (int) ($p['espera'] ?? 60) ?>"></label>
+        <p class="suave pequeno">Solo salen los formularios publicados. El chatbot sigue cuando el cliente lo contesta o pasa ese tiempo.</p>
         <?php endif; ?>
         <?php if ($p['tipo'] === 'botones'): $ops = $p['opciones'] ?? []; $ops = array_pad($ops, min(10, count($ops) + 2), ['titulo' => '', 'ir_a' => '']); ?>
         <p class="suave pequeno">Opciones (hasta 3 salen como botones; de 4 a 10, como lista). Máximo 24 letras cada una.</p>
