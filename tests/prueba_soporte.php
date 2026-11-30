@@ -225,6 +225,12 @@ igual([str_contains($mm, 'Consultas rápidas'), str_contains($mm, '*agenda*, *ca
 igual(str_contains(Soporte::menu('Ana', ['consultar_partidos']), 'Consultas rápidas'), false, 'TuVocalía no repite lo que ya está en el menú');
 igual(str_contains(Soporte::menu('Ana'), 'Consultas rápidas'), false, 'sin consultas no se agrega nada');
 
+echo "== Soporte: buscar cliente con palabras sueltas\n";
+$cl = [['cliente_nombre' => 'Torneo SDQ', 'programa_nombre' => 'TuVocalía'], ['cliente_nombre' => 'Hotel Sol', 'programa_nombre' => 'TuHospedaje'], ['cliente_nombre' => 'Torneo Juvenil', 'programa_nombre' => 'TuVocalía']];
+igual(array_column(Soporte::buscarClientes($cl, 'torneo abierto sdq'), 'cliente_nombre'), ['Torneo SDQ'], '«torneo abierto sdq» encuentra Torneo SDQ');
+igual(count(Soporte::buscarClientes($cl, 'torneo')), 2, '«torneo» deja dos para elegir');
+igual(Soporte::buscarClientes($cl, 'zzz'), [], 'sin coincidencia no inventa');
+
 echo "== Soporte: Meta repite el mensaje\n";
 $limpiar();
 $cuerpoRepetido = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [

@@ -210,14 +210,39 @@ final class Soporte
     }
 
     /** @param array[] $lista */
+    /** Clientes que coinciden con lo escrito: primero el texto completo; si no, el que más palabras tenga en su nombre o programa («torneo abierto sdq» → «Torneo SDQ»). */
+    public static function buscarClientes(array $todos, string $limpio): array
+    {
+        $nombre = fn (array $c) => mb_strtolower((string) ($c['cliente_nombre'] ?? '') . ' ' . (string) ($c['programa_nombre'] ?? ''));
+        $exactos = array_values(array_filter($todos, fn ($c) => str_contains(mb_strtolower((string) ($c['cliente_nombre'] ?? '')), $limpio)));
+        if ($exactos) {
+            return $exactos;
+        }
+        $palabras = array_values(array_filter(preg_split('/\s+/u', $limpio) ?: [], fn ($w) => mb_strlen($w) >= 3 && !in_array($w, ['del', 'los', 'las', 'con', 'para'], true)));
+        if (!$palabras) {
+            return [];
+        }
+        $mejor = 0;
+        $punt = [];
+        foreach ($todos as $i => $c) {
+            $n = $nombre($c);
+            $punt[$i] = count(array_filter($palabras, fn ($w) => str_contains($n, $w)));
+            $mejor = max($mejor, $punt[$i]);
+        }
+        if ($mejor === 0) {
+            return [];
+        }
+        return array_values(array_filter($todos, fn ($c, $i) => $punt[$i] === $mejor, ARRAY_FILTER_USE_BOTH));
+    }
+
     public static function listaClientes(array $lista, bool $todos): string
     {
         $t = $todos ? "¿Con qué cliente quieres trabajar?\n\n" : "Encontré varios, ¿cuál?\n\n";
-        foreach (array_slice($lista, 0, 20) as $i => $c) {
+        foreach (array_slice($lista, 0, 45) as $i => $c) {
             $t .= ($i + 1) . '. ' . $c['cliente_nombre'] . (isset($c['programa_nombre']) ? ' (' . $c['programa_nombre'] . ')' : '') . "\n";
         }
-        if (count($lista) > 20) {
-            $t .= "…y " . (count($lista) - 20) . " más.\n";
+        if (count($lista) > 45) {
+            $t .= "…y " . (count($lista) - 45) . " más.\n";
         }
         return $t . "\nResponde con el número o escribe parte del nombre.";
     }
@@ -272,7 +297,7 @@ final class Soporte
                     if (preg_match('/^\d{1,3}$/', $limpio) === 1) {
                         $coinc = isset($todos[(int) $limpio - 1]) ? [$todos[(int) $limpio - 1]] : [];
                     } else {
-                        $coinc = array_values(array_filter($todos, fn ($c) => str_contains(mb_strtolower((string) ($c['cliente_nombre'] ?? '')), $limpio)));
+                        $coinc = self::buscarClientes($todos, $limpio);
                     }
                 }
                 if (count($coinc) === 1) {
