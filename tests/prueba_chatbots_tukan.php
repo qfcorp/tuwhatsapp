@@ -42,7 +42,7 @@ $db->exec("UPDATE flujos SET activo = false, palabras = 'cambiada' WHERE linea_i
 $r = ChatbotsTukan::instalar($db, $l);
 ok($r['creados'] === [] && $r['actualizados'] === ChatbotsTukan::NOMBRES, 'la segunda vez los actualiza (no duplica)');
 ok($db->query("SELECT pasos FROM flujos WHERE linea_id = $l AND nombre = 'Precios y planes'")->fetchColumn() === $rutas1, 'reinstalar reutiliza los mismos PDF (no copia otra vez)');
-ok((int) $db->query("SELECT count(*) FROM flujos WHERE linea_id = $l")->fetchColumn() === 7, 'quedan 6 + el chatbot propio del negocio');
+ok((int) $db->query("SELECT count(*) FROM flujos WHERE linea_id = $l")->fetchColumn() === count(ChatbotsTukan::NOMBRES) + 1, 'quedan los de Tukán (6 + 20 «Info») + el chatbot propio del negocio');
 ok((bool) $db->query("SELECT activo AND palabras LIKE 'soporte%' FROM flujos WHERE linea_id = $l AND nombre = 'Soporte'")->fetchColumn(), 'vuelve a poner textos de fábrica y lo enciende');
 ok($db->query("SELECT palabras FROM flujos WHERE id = $otro")->fetchColumn() === 'hola', 'no toca otros chatbots');
 try {
@@ -119,7 +119,7 @@ foreach ([
     ['Posso falar com alguém?', 'pt', 'Hablar con un asesor'],
     // (29 nov 2026) el cliente escribe solo el nombre del programa: antes no arrancaba ningún chatbot
     ['TuVocalía', 'es', 'Precios y planes'],
-    ['Hola, información de TuGym', 'es', 'Precios y planes'],
+    ['Hola, información de TuGym', 'es', 'Info TuGym'],    // (30 nov 2026) «información de <programa>» va directo a su ficha
     ['quiero saber de tuconsultorio', 'es', 'Precios y planes'],
     ['demo de TuVocalía', 'es', 'Pedir demo'],           // «demo de <programa>» le gana al nombre solo
     ['Tengo un problema con TuGym', 'es', 'Soporte'],    // soporte le gana al nombre solo
@@ -223,6 +223,41 @@ foreach ($caminos as [$nombre, $idioma, $toques, $debe]) {
     $ultimo = (string) (end($r['salidas'])['texto'] ?? '');
     ok($r['fin'] && str_contains($ultimo, $debe), "$nombre ($idioma) " . implode(' > ', $toques) . " → «{$debe}»" . ($r['fin'] ? '' : ' (no terminó)'));
 }
+
+echo "== Enlaces y QR por programa (30 nov 2026)\n";
+// El mensaje que escribe cada enlace corto (whatsapp.tukanec.com/w.php?c=…) arranca su chatbot «Info <programa>», que manda
+// directo la ficha de ese programa (la misma de «Precios y planes»), con su etiqueta y la etapa Cotizado.
+$pp = [];
+foreach (Flujos::pasos($flujos['Precios y planes']) as $p) {
+    $pp[$p['id']] = $p;
+}
+ok(count(ChatbotsTukan::ENLACES) === 20 && count(array_unique(array_column(ChatbotsTukan::ENLACES, 1))) === 20, 'hay 20 enlaces, cada uno con su código');
+foreach (ChatbotsTukan::ENLACES as $nombre => [$pid, $cod]) {
+    ok(preg_match('/^[a-z2-9]{6}$/', $cod) === 1, "$nombre: código de enlace válido ($cod)");
+    ok(cual($flujos, "Hola Tukán 👋 Quiero información de $nombre", 'es') === "Info $nombre", "$nombre: el mensaje del enlace arranca «Info $nombre»");
+    ok(cual($flujos, 'hola quiero informacion de ' . mb_strtolower($nombre), 'es') === "Info $nombre", "$nombre: también escrito a mano, sin tildes");
+    $f = $flujos["Info $nombre"] ?? null;
+    if (!$f) {
+        ok(false, "$nombre: existe el chatbot");
+        continue;
+    }
+    $r = Flujos::avanzar((int) $f['id'], Traducir::pasos($f, 'es'), null, "Quiero información de $nombre", '', null, 'Tukán Software', 'es');
+    $ficha = (string) ($pp[$pid]['archivo']['nombre'] ?? '');
+    ok(count($r['salidas']) === 2 && $r['salidas'][0]['tipo'] === 'archivo' && $r['salidas'][0]['archivo']['nombre'] === $ficha && $ficha !== '',
+       "$nombre: manda primero su ficha ($ficha)");
+    ok(($r['salidas'][1]['texto'] ?? '') === $pp[$pid]['texto'], "$nombre: con el mismo texto de precios de «Precios y planes»");
+    ok($r['esperando'] === null && $r['etapa'] === 'cotizado' && $r['etiquetas'] === [$pp[$pid]['etiqueta']], "$nombre: termina, etiqueta {$pp[$pid]['etiqueta']} y pasa a Cotizado");
+    $en = Flujos::avanzar((int) $f['id'], Traducir::pasos($f, 'en'), null, "information about $nombre", '', null, 'Tukán Software', 'en');
+    ok(($en['salidas'][1]['texto'] ?? '') !== '' && $en['salidas'][1]['texto'] !== $pp[$pid]['texto'], "$nombre: en inglés contesta en inglés");
+    ok(cual($flujos, 'information about ' . $nombre, 'en') === "Info $nombre", "$nombre: lo detecta en inglés");
+    // el QR y el enlace de la ficha llevan este mismo código (docs/publicidad/qr_en_fichas.py lo marca en el PDF)
+    $pdf = (string) file_get_contents(ChatbotsTukan::carpetaPdf() . '/' . $ficha);
+    ok(str_contains($pdf, "/TukanQR ($cod)"), "$nombre: la ficha $ficha tiene el QR y el enlace w.php?c=$cod");
+}
+ok(cual($flujos, 'precios de tuvocalia', 'es') === 'Precios y planes', 'el nombre solo (sin «información de») sigue con el menú de precios');
+ok(cual($flujos, 'demo de tugym', 'es') === 'Pedir demo', '«demo de <programa>» sigue pidiendo demo');
+ok(cual($flujos, 'quiero informacion de tuvocalia escuelas', 'es') === 'Info TuVocalía Escuelas' && cual($flujos, 'informacion de tuvocalia ligas', 'es') === 'Info TuVocalía Ligas',
+   'TuVocalía: ligas y escuelas no se confunden');
 
 echo "== El PDF de cada programa\n";
 $usados = [];
