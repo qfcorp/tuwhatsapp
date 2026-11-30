@@ -42,7 +42,7 @@ $db->exec("UPDATE flujos SET activo = false, palabras = 'cambiada' WHERE linea_i
 $r = ChatbotsTukan::instalar($db, $l);
 ok($r['creados'] === [] && $r['actualizados'] === ChatbotsTukan::NOMBRES, 'la segunda vez los actualiza (no duplica)');
 ok($db->query("SELECT pasos FROM flujos WHERE linea_id = $l AND nombre = 'Precios y planes'")->fetchColumn() === $rutas1, 'reinstalar reutiliza los mismos PDF (no copia otra vez)');
-ok((int) $db->query("SELECT count(*) FROM flujos WHERE linea_id = $l")->fetchColumn() === count(ChatbotsTukan::NOMBRES) + 1, 'quedan los de Tukán (6 + 20 «Info») + el chatbot propio del negocio');
+ok((int) $db->query("SELECT count(*) FROM flujos WHERE linea_id = $l")->fetchColumn() === count(ChatbotsTukan::NOMBRES) + 1, 'quedan los de Tukán (6 + 24 «Info») + el chatbot propio del negocio');
 ok((bool) $db->query("SELECT activo AND palabras LIKE 'soporte%' FROM flujos WHERE linea_id = $l AND nombre = 'Soporte'")->fetchColumn(), 'vuelve a poner textos de fábrica y lo enciende');
 ok($db->query("SELECT palabras FROM flujos WHERE id = $otro")->fetchColumn() === 'hola', 'no toca otros chatbots');
 try {
@@ -254,6 +254,12 @@ foreach (ChatbotsTukan::ENLACES as $nombre => [$pid, $cod]) {
     $pdf = (string) file_get_contents(ChatbotsTukan::carpetaPdf() . '/' . $ficha);
     ok(str_contains($pdf, "/TukanQR ($cod)"), "$nombre: la ficha $ficha tiene el QR y el enlace w.php?c=$cod");
 }
+foreach (ChatbotsTukan::COTIZAN as $nombre => [$pid, $archivo]) {   // se cotizan: su presentación y pasa a una persona
+    ok(cual($flujos, "Hola Tukán 👋 Quiero información de $nombre", 'es') === "Info $nombre", "$nombre: el mensaje de su QR arranca «Info $nombre»");
+    $f = $flujos["Info $nombre"] ?? null;
+    $r = $f ? Flujos::avanzar((int) $f['id'], Traducir::pasos($f, 'es'), null, "Quiero información de $nombre", '', null, 'Tukán Software', 'es') : ['salidas' => [], 'persona' => false];
+    ok(($r['salidas'][0]['archivo']['nombre'] ?? '') === "Ficha_$archivo.pdf" && $r['persona'], "$nombre: manda su presentación (Ficha_$archivo.pdf) y pasa a una persona");
+}
 ok(cual($flujos, 'precios de tuvocalia', 'es') === 'Precios y planes', 'el nombre solo (sin «información de») sigue con el menú de precios');
 ok(cual($flujos, 'demo de tugym', 'es') === 'Pedir demo', '«demo de <programa>» sigue pidiendo demo');
 ok(cual($flujos, 'quiero informacion de tuvocalia escuelas', 'es') === 'Info TuVocalía Escuelas' && cual($flujos, 'informacion de tuvocalia ligas', 'es') === 'Info TuVocalía Ligas',
@@ -276,7 +282,10 @@ $enCarpeta = array_map('basename', glob(ChatbotsTukan::carpetaPdf() . '/*.pdf') 
 sort($enCarpeta);
 $u = array_keys($usados);
 sort($u);
-ok(count($enCarpeta) === 31 && $u === $enCarpeta, 'los 31 PDF de la carpeta (11 de planes de las demos y 20 fichas de venta) se usan en los chatbots (' . count($u) . ')');
+ok(count($enCarpeta) === 35 && $u === $enCarpeta, 'los 35 PDF de la carpeta (11 de planes de las demos, 20 fichas de venta y 4 presentaciones de los que se cotizan) se usan en los chatbots (' . count($u) . ')');
+foreach (glob(ChatbotsTukan::carpetaPdf() . '/Ficha_*.pdf') ?: [] as $fp) {   // (30 nov 2026) un solo PDF por programa, con su QR
+    ok(preg_match('#/TukanQR \\(([a-z2-9]{6}|wa\\\\056me)\\)#', (string) file_get_contents($fp)) === 1, basename($fp) . ': lleva el QR y el enlace de su programa');
+}
 ok(!array_filter($enCarpeta, fn ($x) => stripos($x, 'factura') !== false), 'no hay PDF de TuFactura (todavía no se vende)');
 foreach ([['es', ['1', '1'], 'Ficha_TuSalon.pdf'], ['en', ['Pets', 'TuGroomer'], 'Ficha_TuGroomer.pdf'],
           ['es', ['WhatsApp Tukán'], 'Ficha_WhatsApp_Tukan.pdf'], ['it', ['Auto e flotte', 'Flota Tukán'], 'Ficha_Flota_Tukan.pdf'],

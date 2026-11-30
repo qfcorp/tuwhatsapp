@@ -19,7 +19,7 @@ import io, os, sys, html
 from pypdf import PdfReader, PdfWriter
 from weasyprint import HTML
 
-CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "deploy", "pdf_planes")
+CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "deploy", "pdf_planes", "fuentes", "fichas")
 MARCA = "/TukanAhorro"
 VERSION = "1"
 HORA = 4.10            # $656 al mes (sueldo básico $482 + décimos, IESS y fondo de reserva) / 160 horas

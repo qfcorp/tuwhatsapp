@@ -19,7 +19,7 @@ from reportlab.lib.colors import HexColor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hacer_pdf_qr import PROGRAMAS, BASE, qr_img  # noqa: E402  (los mismos códigos del PDF de publicidad)
 
-CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "deploy", "pdf_planes")
+CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "deploy", "pdf_planes", "fuentes", "fichas")
 MARCA = "/TukanQR"   # dato escondido en el PDF: código del enlace que ya se le puso
 
 # Archivo de la ficha -> nombre del programa en PROGRAMAS
