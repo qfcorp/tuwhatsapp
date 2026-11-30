@@ -249,8 +249,10 @@ final class Soporte
     public static function listaClientes(array $lista, bool $todos): string
     {
         $t = $todos ? "¿Con qué cliente quieres trabajar?\n\n" : "Encontré varios, ¿cuál?\n\n";
+        $veces = array_count_values(array_map(fn ($c) => mb_strtolower((string) ($c['cliente_nombre'] ?? '')), $lista));
         foreach (array_slice($lista, 0, 45) as $i => $c) {
-            $t .= ($i + 1) . '. ' . $c['cliente_nombre'] . (isset($c['programa_nombre']) ? ' (' . $c['programa_nombre'] . ')' : '') . "\n";
+            $rep = ($veces[mb_strtolower((string) ($c['cliente_nombre'] ?? ''))] ?? 0) > 1 && ($c['cliente_ref'] ?? '') !== '' ? ' · código ' . $c['cliente_ref'] : '';   // dos clientes con el mismo nombre se distinguen por su código
+            $t .= ($i + 1) . '. ' . $c['cliente_nombre'] . (isset($c['programa_nombre']) ? ' (' . $c['programa_nombre'] . $rep . ')' : ($rep !== '' ? ' (' . trim($rep, ' ·') . ')' : '')) . "\n";
         }
         if (count($lista) > 45) {
             $t .= "…y " . (count($lista) - 45) . " más.\n";

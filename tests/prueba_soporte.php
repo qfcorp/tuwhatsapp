@@ -238,6 +238,10 @@ igual(array_column(Soporte::buscarClientes($cl, 'torneo abierto sdq'), 'cliente_
 igual(count(Soporte::buscarClientes($cl, 'torneo')), 2, '«torneo» deja dos para elegir');
 igual(Soporte::buscarClientes($cl, 'zzz'), [], 'sin coincidencia no inventa');
 
+echo "== Soporte: dos clientes con el mismo nombre\n";
+$dup = Soporte::listaClientes([['cliente_nombre' => 'Torneo SDQ', 'programa_nombre' => 'TuVocalía', 'cliente_ref' => '150'], ['cliente_nombre' => 'Torneo SDQ', 'programa_nombre' => 'TuVocalía', 'cliente_ref' => '7'], ['cliente_nombre' => 'Hotel Sol', 'programa_nombre' => 'TuHospedaje', 'cliente_ref' => '3']], true);
+ok(str_contains($dup, '1. Torneo SDQ (TuVocalía · código 150)') && str_contains($dup, '2. Torneo SDQ (TuVocalía · código 7)') && str_contains($dup, '3. Hotel Sol (TuHospedaje)'), 'los nombres repetidos se distinguen por código');
+
 echo "== Soporte: Meta repite el mensaje\n";
 $limpiar();
 $cuerpoRepetido = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '200', 'changes' => [['field' => 'messages', 'value' => [
