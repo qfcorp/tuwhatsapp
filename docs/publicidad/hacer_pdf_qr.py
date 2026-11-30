@@ -87,4 +87,5 @@ def main(salida):
         c.linkURL(url, (x + 54 * mm, top - 45 * mm, x + cw - 2 * mm, top - 36 * mm))
     pie(c, n, W); c.save()
 
-main(sys.argv[1] if len(sys.argv) > 1 else "Enlaces_y_QR_Tukan.pdf")
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "Enlaces_y_QR_Tukan.pdf")

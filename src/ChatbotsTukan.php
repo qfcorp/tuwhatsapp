@@ -26,7 +26,67 @@ use RuntimeException;
 final class ChatbotsTukan
 {
     /** Nombre de cada chatbot (con esto se reconocen al volver a instalarlos). */
-    public const NOMBRES = ['Pedir demo', 'Precios y planes', 'Soporte', 'Hablar con un asesor', 'Tienda gráficos vMix', 'Títulos vMix a medida'];
+    public const NOMBRES = ['Pedir demo', 'Precios y planes', 'Soporte', 'Hablar con un asesor', 'Tienda gráficos vMix', 'Títulos vMix a medida',
+        'Info TuSalón', 'Info TuSpa', 'Info TuGroomer', 'Info TuGuardería Canina', 'Info TuEvento', 'Info TuPlanner', 'Info TuLavadora', 'Info TuMecánica',
+        'Info Flota Tukán', 'Info TuHospedaje', 'Info TuAcademia', 'Info TuVocalía Ligas', 'Info TuVocalía Escuelas', 'Info TuVocalía Federaciones',
+        'Info TuGym', 'Info TuConsultorio', 'Info TuCondominio', 'Info TuDron', 'Info TuBroadcast', 'Info WhatsApp Tukán'];
+
+    /**
+     * (30 nov 2026) Programa del enlace/QR → paso de «Precios y planes» con su ficha. El nombre es el que va en el mensaje del enlace
+     * («Quiero información de <nombre>») y el código es el del enlace corto (whatsapp.tukanec.com/w.php?c=<código>), el mismo que
+     * docs/publicidad/hacer_pdf_qr.py y que el QR impreso en la ficha (docs/publicidad/qr_en_fichas.py).
+     */
+    public const ENLACES = [
+        'TuSalón' => ['p7', 'jw3qcz'], 'TuSpa' => ['p8', 'a3vseq'], 'TuGroomer' => ['p9', 'rxh9wr'], 'TuGuardería Canina' => ['p10', 'z83xgs'],
+        'TuEvento' => ['p14', 'rtjs8r'], 'TuPlanner' => ['p15', 'uezxat'], 'TuLavadora' => ['p11', 'dtx5hs'], 'TuMecánica' => ['p12', 'ghpw76'],
+        'Flota Tukán' => ['p13', 'c2yrhy'], 'TuHospedaje' => ['p16', 'zen8uu'], 'TuAcademia' => ['p18', 'cmy3px'], 'TuVocalía Ligas' => ['p34', 'p6zaua'],
+        'TuVocalía Escuelas' => ['p35', 'acv2dj'], 'TuVocalía Federaciones' => ['p36', 'b3sk9v'], 'TuGym' => ['p26', 'u95z74'],
+        'TuConsultorio' => ['p27', 'gzk825'], 'TuCondominio' => ['p28', 'uy6495'], 'TuDron' => ['p21', '3zvbse'], 'TuBroadcast' => ['p22', 'k3g9ts'],
+        'WhatsApp Tukán' => ['p20', 'ya5jqt'],
+    ];
+
+    /**
+     * Un chatbot «Info <programa>» por cada enlace: un solo paso con la ficha y los precios, copiado del paso de «Precios y planes».
+     * Palabras: «información de <programa>» y variantes (sin tildes da igual), en los 5 idiomas, para que también lo detecte si el
+     * cliente escribe el pedido a mano o en otro idioma.
+     * @param list<array> $D las definiciones de los otros chatbots (para sacar los pasos de «Precios y planes»)
+     * @return list<array>
+     */
+    private static function infoPorPrograma(array $D): array
+    {
+        $precios = null;
+        foreach ($D as $d) {
+            if ($d['nombre'] === 'Precios y planes') {
+                $precios = $d;
+            }
+        }
+        $pasos = [];
+        foreach ($precios['pasos'] ?? [] as $p) {
+            $pasos[$p['id']] = $p;
+        }
+        $frases = ['es' => ['informacion de %s', 'quiero informacion de %s', 'info de %s', 'mas informacion de %s', 'informacion sobre %s'],
+                   'en' => ['information about %s', 'info about %s', 'more information about %s', 'information on %s'],
+                   'pt' => ['informacoes sobre %s', 'informacao sobre %s', 'quero informacoes sobre %s', 'info sobre %s'],
+                   'fr' => ['informations sur %s', 'information sur %s', 'je veux des informations sur %s', 'infos sur %s'],
+                   'it' => ['informazioni su %s', 'informazioni di %s', 'voglio informazioni su %s', 'info su %s']];
+        $r = [];
+        foreach (self::ENLACES as $nombre => [$pid]) {
+            if (!isset($pasos[$pid])) {
+                throw new RuntimeException("Falta el paso $pid de $nombre en Precios y planes.");
+            }
+            $paso = $pasos[$pid];
+            $paso['id'] = 'p1';
+            $simple = Reglas::simple($nombre);   // «TuVocalía Ligas» → «tuvocalia ligas»
+            // cada palabra puede tener hasta 40 letras (Reglas::listaPalabras): las frases más largas se dejan fuera
+            $pal = fn (string $l) => implode(', ', array_filter(array_map(fn ($f) => sprintf($f, $simple), $frases[$l]), fn ($x) => strlen($x) <= 40));
+            $tr = [];
+            foreach (['en', 'pt', 'fr', 'it'] as $l) {
+                $tr[$l] = ['palabras' => $pal($l), 'pasos' => ['p1' => ['texto' => (string) ($precios['tr'][$l]['pasos'][$pid]['texto'] ?? '')]]];
+            }
+            $r[] = ['nombre' => 'Info ' . $nombre, 'palabras' => $pal('es'), 'pasos' => [$paso], 'tr' => $tr];
+        }
+        return $r;
+    }
 
     /**
      * Crea los chatbots en el número o, si ya existen con ese nombre, les vuelve a poner los textos de fábrica. Quedan encendidos.
@@ -656,6 +716,16 @@ final class ChatbotsTukan
         ];
         $D[] = ['nombre' => 'Títulos vMix a medida', 'palabras' => 'titulos vmix a medida, titulos a medida, titulo a medida, graficos a medida, graficos vmix a medida, titulos exclusivos, titulo exclusivo, graficos exclusivos, titulos personalizados, graficos personalizados, diseno a medida, quiero titulos a medida', 'pasos' => $pasos, 'tr' => $tr];
 
+
+        // ============================================================ 7. INFO POR PROGRAMA (30 nov 2026, pedido de Dimitry) — enlaces y QR
+        // Cada programa tiene su enlace y su QR (docs/publicidad/Enlaces_y_QR_Tukan.pdf, y desde hoy también en su ficha de venta).
+        // El enlace abre WhatsApp con «Hola Tukán 👋 Quiero información de <programa>». Ese mensaje antes arrancaba «Precios y planes»
+        // desde el menú de tipos de negocio; ahora lo detecta el chatbot «Info <programa>» (su palabra es más larga, así que gana)
+        // y manda directo la ficha y los precios de ESE programa, con su etiqueta y la etapa Cotizado. Los textos son los mismos de
+        // «Precios y planes» (se copian del paso de cada programa), así que no hay que mantenerlos dos veces.
+        foreach (self::infoPorPrograma($D) as $x) {
+            $D[] = $x;
+        }
         return $D;
     }
 }
