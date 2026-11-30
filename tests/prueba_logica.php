@@ -825,6 +825,73 @@ igual(Campanias::procesar($db, $martes20)['enviados'], 0, 'cancelada no envía')
 $r = Contactos::importar($db, $lc, "0981000010, Gaby\n0981000011, Hugo", 'cliente', true, true);
 igual(Campanias::contar($db, $lc, 'cliente', '', true), 5, 'importados con permiso de promociones');
 
+echo "== Campaña con lista de Excel/CSV y PDF\n";
+use TuWhatsApp\ListaCampania;
+$csv = "\xEF\xBB\xBFTeléfono;Nombre;dato2;{{3}};4\r\n0991111111;Ana;TuSalón;peluquerías;Gracias por su tiempo\r\n987222222;Liga Norte;TuVocalía;ligas;Descuento 20%\r\n123;Malo;x;y;z\r\n0991111111;Repetida;x;y;z\r\n0981000004;Mamá;TuSalón;peluquerías;Hola\r\n0981000005;Carla;TuSalón;peluquerías;Hola\r\n";
+$lis = ListaCampania::leer($csv, 'lista.csv');
+igual(array_column($lis['filas'], 'tel'), ['593991111111', '593987222222', '593981000004', '593981000005'], 'CSV: números normalizados, sin malos ni repetidos');
+igual($lis['filas'][1]['datos'], [2 => 'TuVocalía', 3 => 'ligas', 4 => 'Descuento 20%'], 'CSV: datos de cada persona (dato2, {{3}} y 4 como encabezados)');
+igual([count($lis['malos']), $lis['columnas']], [1, [2, 3, 4]], 'CSV: una fila mala y columnas usadas');
+$sinEnc = ListaCampania::leer("0991111111,Ana,TuSalón,peluquerías\n", 'a.csv');
+igual($sinEnc['filas'][0]['datos'], [2 => 'TuSalón', 3 => 'peluquerías'], 'sin encabezados: columna 3 = {{2}}');
+// Excel real (.xlsx armado a mano: texto compartido, texto en la celda y un teléfono guardado como número)
+$xl = tempnam(sys_get_temp_dir(), 'xlt');
+$z = new ZipArchive();
+$z->open($xl, ZipArchive::OVERWRITE);
+$z->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+$z->addFromString('xl/sharedStrings.xml', '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>telefono</t></si><si><t>nombre</t></si><si><t>dato2</t></si><si><t>Beatriz</t></si><si><t>TuSalón</t></si></sst>');
+$z->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+    . '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>'
+    . '<row r="2"><c r="A2"><v>5.93995555555E11</v></c><c r="B2" t="s"><v>3</v></c><c r="C2" t="s"><v>4</v></c></row>'
+    . '<row r="3"><c r="A3" t="inlineStr"><is><t>0994444444</t></is></c><c r="C3" t="inlineStr"><is><t>TuVocalía</t></is></c></row>'
+    . '</sheetData></worksheet>');
+$z->close();
+$xx = ListaCampania::leer((string) file_get_contents($xl), 'lista.xlsx');
+@unlink($xl);
+igual([$xx['filas'][0]['tel'], $xx['filas'][0]['nombre'], $xx['filas'][0]['datos'], $xx['filas'][1]['tel'], $xx['filas'][1]['datos']],
+      ['593995555555', 'Beatriz', [2 => 'TuSalón'], '593994444444', [2 => 'TuVocalía']], 'Excel .xlsx leído (teléfono como número, texto compartido y texto en la celda)');
+try { ListaCampania::leer('', 'x.csv'); ok(false, 'archivo vacío'); } catch (RuntimeException $e) { ok(true, 'archivo vacío explicado'); }
+
+// Plantilla genérica con PDF arriba y 4 datos
+$lineaE = Lineas::buscar($db, $lc);
+$metaE = \TuWhatsApp\Meta::deLinea($lineaE);
+putenv('META_APP_ID=1234567890');
+$tmpPdf2 = tempnam(sys_get_temp_dir(), 'pdf');
+file_put_contents($tmpPdf2, "%PDF-1.4\n%ficha\n");
+$h2 = $metaE->subirEjemplo($tmpPdf2, 'application/pdf', 'Ejemplo.pdf');
+$plE = Plantillas::armar(['nombre' => 'auto_excel_pdf', 'categoria' => 'MARKETING', 'idioma' => 'es',
+    'cuerpo' => 'Hola {{1}}, en Tukán Software tenemos {{2}} para {{3}}. {{4}} Le adjunto la ficha con los precios. ¿Le activamos una demo?',
+    'ejemplo' => [1 => 'Ana', 2 => 'TuSalón', 3 => 'peluquerías', 4 => 'Gracias'], 'adjunto_formato' => 'DOCUMENT', 'adjunto_handle' => $h2['handle']]);
+ok($metaE->crearPlantilla($plE)['ok'], 'plantilla genérica con PDF creada');
+$aprobE = $metaE->plantillas()['plantillas'];
+$datosE = ['plantilla' => 'auto_excel_pdf|es', 'nombre' => 'Excel prueba', 'dato_tipo' => [1 => 'nombre', 2 => 'fijo', 3 => 'fijo', 4 => 'fijo'],
+           'dato_valor' => [1 => 'amigo', 2 => '', 3 => '', 4 => ''], 'por_minuto' => '30'];
+$archivoE = ['ruta' => \TuWhatsApp\Archivos::guardarBytes("%PDF-1.4\n%ficha tusalon\n", 'application/pdf', (int) $lineaE['empresa_id']), 'mime' => 'application/pdf', 'nombre' => 'Ficha_TuSalon.pdf'];
+try { Campanias::preparar($db, $lineaE, $datosE, $aprobE, $lis, null); ok(false, 'sin PDF no se prepara'); } catch (RuntimeException $e) { ok(str_contains($e->getMessage(), 'PDF'), 'sin PDF no se prepara: ' . $e->getMessage()); }
+$listaE = $lis;
+$listaE['filas'][0]['datos'] = [2 => 'TuSalón', 3 => 'peluquerías', 4 => 'Gracias por su tiempo'];
+$listaFalta = ['filas' => [['tel' => '593991111111', 'nombre' => 'Ana', 'datos' => [2 => 'TuSalón']]], 'malos' => [], 'columnas' => [2]];
+try { Campanias::preparar($db, $lineaE, $datosE, $aprobE, $listaFalta, $archivoE); ok(false, 'falta dato3'); } catch (RuntimeException $e) { ok(str_contains($e->getMessage(), '{{3}}'), 'avisa si al Excel le falta una columna: ' . $e->getMessage()); }
+$prepE = Campanias::preparar($db, $lineaE, $datosE, $aprobE, $listaE, $archivoE);
+igual($prepE['total'], 2, 'la lista cuenta solo a quien se puede escribir (sin la Personal ni la Baja)');
+ok(str_contains($prepE['ejemplo'], 'TuSalón para peluquerías. Gracias por su tiempo'), 'vista previa con los datos de la primera persona: ' . $prepE['ejemplo']);
+$idE = Campanias::crear($db, $lineaE, $prepE, null);
+igual((int) $db->query("SELECT count(*) FROM campania_envios WHERE campania_id = $idE")->fetchColumn(), 2, 'campaña con las 2 personas de la lista');
+igual(Contactos::porTelefono($db, $lc, '593987222222')['tipo'], 'cliente', 'la persona nueva de la lista se guardó como cliente');
+limpiarSim();
+$rE = Campanias::procesar($db, $martes20);
+igual($rE['enviados'], 2, 'se enviaron los 2');
+$enE = array_values(array_filter(sim(), fn ($x) => isset($x['cuerpo']['template']) && ($x['cuerpo']['template']['name'] ?? '') === 'auto_excel_pdf'));
+igual(count($enE), 2, 'Meta recibió 2 plantillas con PDF');
+$c0 = $enE[0]['cuerpo']['template']['components'];
+$c1 = $enE[1]['cuerpo']['template']['components'];
+igual([$c0[0]['type'], $c0[0]['parameters'][0]['document']['filename']], ['header', 'Ficha_TuSalon.pdf'], 'el PDF de la campaña va arriba');
+igual(array_column($c0[1]['parameters'], 'text'), ['Ana', 'TuSalón', 'peluquerías', 'Gracias por su tiempo'], 'datos de la primera persona');
+igual(array_column($c1[1]['parameters'], 'text'), ['Liga', 'TuVocalía', 'ligas', 'Descuento 20%'], 'datos propios de la segunda persona');
+igual(count(array_filter(sim(), fn ($x) => ($x['metodo'] ?? '') === 'SUBIDO')), 1, 'el PDF se subió una sola vez para toda la campaña');
+$metaE->borrarPlantilla('auto_excel_pdf');
+@unlink($tmpPdf2);
+
 
 echo "== Varios agentes y respuestas rápidas\n";
 use TuWhatsApp\Respuestas;

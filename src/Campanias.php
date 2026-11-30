@@ -58,11 +58,23 @@ final class Campanias
         return (int) $st->fetchColumn();
     }
 
+    /** Personas de la lista a las que sí se puede escribir (sin Personales ni quien pidió la baja). */
+    public static function contarLista(PDO $db, int $lineaId, array $filas): int
+    {
+        $n = 0;
+        $st = $db->prepare("SELECT 1 FROM contactos WHERE linea_id = ? AND telefono = ? AND (tipo = 'personal' OR marketing = 'baja')");
+        foreach ($filas as $f) {
+            $st->execute([$lineaId, $f['tel']]);
+            $n += $st->fetchColumn() ? 0 : 1;
+        }
+        return $n;
+    }
+
     /**
      * Valida el formulario y arma la campaña (sin guardarla): para la pantalla de "revisar antes de enviar".
      * @param list<array> $plantillas aprobadas (Meta::plantillas)
      */
-    public static function preparar(PDO $db, array $linea, array $f, array $plantillas): array
+    public static function preparar(PDO $db, array $linea, array $f, array $plantillas, ?array $lista = null, ?array $archivo = null): array
     {
         $p = null;
         foreach ($plantillas as $x) {
@@ -84,27 +96,45 @@ final class Campanias
             if ($tipo === 'nombre') {
                 $datos[] = ['tipo' => 'nombre', 'valor' => $valor !== '' ? mb_substr($valor, 0, 60) : 'amigo'];
             } else {
-                if ($valor === '') {
+                if ($valor === '' && $lista !== null && $n >= 2) {   // con Excel, el texto de la columna de cada persona manda; este solo cubre a quien no lo trae
+                    $sin = count(array_filter($lista['filas'], fn ($x) => ($x['datos'][$n] ?? '') === ''));
+                    if ($sin > 0) {
+                        throw new RuntimeException("Al Excel le falta el dato de {{{$n}}} en {$sin} filas (columna \"dato{$n}\"). Complétalo o escribe aquí un texto para esas personas.");
+                    }
+                } elseif ($valor === '') {
                     throw new RuntimeException("Escribe qué va en {{{$n}}} o elige \"Nombre del contacto\".");
                 }
                 $datos[] = ['tipo' => 'fijo', 'valor' => mb_substr($valor, 0, 500)];
             }
         }
+        $adjunto = (string) ($p['adjunto'] ?? '');
+        if ($adjunto !== '') {   // la plantilla lleva PDF/video/imagen arriba: el que se subió o, si no, el guardado al crearla
+            $archivo = $archivo ?? PlantillaAdjuntos::buscar($db, (int) $linea['id'], (string) $p['nombre'], (string) $p['idioma']);
+            if ($archivo === null) {
+                throw new RuntimeException('Esta plantilla lleva un ' . (Plantillas::ADJUNTOS[$adjunto][0] ?? 'archivo') . ' arriba: elige el archivo de la campaña.');
+            }
+            PlantillaAdjuntos::revisar($adjunto, $archivo);
+        } else {
+            $archivo = null;
+        }
         $tipo = isset(self::FILTROS[(string) ($f['filtro_tipo'] ?? '')]) ? (string) $f['filtro_tipo'] : 'cliente';
         $etiqueta = mb_substr(trim((string) ($f['filtro_etiqueta'] ?? '')), 0, 40);
         $soloAcepta = !empty($f['solo_acepta']);
         $porMinuto = max(1, min(600, (int) ($f['por_minuto'] ?? 30)));
-        $total = self::contar($db, (int) $linea['id'], $tipo, $etiqueta, $soloAcepta);
+        $total = $lista !== null ? self::contarLista($db, (int) $linea['id'], $lista['filas']) : self::contar($db, (int) $linea['id'], $tipo, $etiqueta, $soloAcepta);
         $precio = Gasto::precios($db)[$p['categoria']] ?? 0.0;
         $gastado = Gasto::delMes($db, (int) $linea['id']);
         $queda = max(0.0, (float) $linea['tope_mensual'] - $gastado);
         return [
+            'lista' => $lista, 'archivo' => $archivo,
             'nombre' => mb_substr($nombre, 0, 100), 'plantilla' => $p, 'datos' => $datos, 'filtro_tipo' => $tipo,
             'filtro_etiqueta' => $etiqueta, 'solo_acepta' => $soloAcepta, 'por_minuto' => $porMinuto,
             'total' => $total, 'precio' => $precio, 'costo' => round($total * $precio, 4), 'queda' => $queda,
             'alcanza' => $precio > 0 ? (int) floor($queda / $precio + 1e-9) : $total,
             'minutos' => (int) ceil($total / $porMinuto),
-            'ejemplo' => self::cuerpo($p['cuerpo'], $datos, ['nombre' => 'Ana López', 'nombre_whatsapp' => '', 'telefono' => '593991234567']),
+            'ejemplo' => self::cuerpo($p['cuerpo'], $datos, $lista !== null && $lista['filas']
+                ? ['nombre' => $lista['filas'][0]['nombre'], 'nombre_whatsapp' => '', 'telefono' => $lista['filas'][0]['tel']]
+                : ['nombre' => 'Ana López', 'nombre_whatsapp' => '', 'telefono' => '593991234567'], $lista !== null && $lista['filas'] ? $lista['filas'][0]['datos'] : []),
         ];
     }
 
@@ -115,17 +145,30 @@ final class Campanias
             throw new RuntimeException('No hay contactos que cumplan esas condiciones.');
         }
         $p = $prep['plantilla'];
+        $ar = $prep['archivo'] ?? null;
+        if (!empty($prep['lista'])) {   // lista de Excel/CSV: las personas nuevas se guardan como clientes (las que ya estaban no se tocan)
+            Contactos::importar($db, (int) $linea['id'], array_map(fn ($x) => [$x['tel'], $x['nombre']], $prep['lista']['filas']), 'cliente', true);
+        }
         $db->beginTransaction();
         try {
             $st = $db->prepare('INSERT INTO campanias (linea_id, nombre, plantilla, idioma, categoria, cuerpo, datos, filtro_tipo, filtro_etiqueta,
-                                solo_acepta, por_minuto, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
+                                solo_acepta, por_minuto, usuario_id, adjunto_formato, adjunto_ruta, adjunto_mime, adjunto_nombre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
             $st->execute([$linea['id'], $prep['nombre'], $p['nombre'], $p['idioma'], $p['categoria'], $p['cuerpo'],
                 json_encode($prep['datos'], JSON_UNESCAPED_UNICODE), $prep['filtro_tipo'], $prep['filtro_etiqueta'],
-                $prep['solo_acepta'] ? 't' : 'f', $prep['por_minuto'], $usuarioId]);
+                $prep['solo_acepta'] ? 't' : 'f', $prep['por_minuto'], $usuarioId,
+                $ar ? (string) ($p['adjunto'] ?? '') : '', $ar['ruta'] ?? '', $ar['mime'] ?? '', $ar['nombre'] ?? '']);
             $id = (int) $st->fetchColumn();
-            $f = self::filtro((int) $linea['id'], $prep['filtro_tipo'], $prep['filtro_etiqueta'], $prep['solo_acepta']);
-            $st = $db->prepare('INSERT INTO campania_envios (campania_id, contacto_id) SELECT :campania, c.id FROM contactos c WHERE ' . $f['sql'] . ' ORDER BY c.id');
-            $st->execute($f['params'] + ['campania' => $id]);
+            if (!empty($prep['lista'])) {   // cada persona de la lista lleva sus propios datos
+                $ins = $db->prepare('INSERT INTO campania_envios (campania_id, contacto_id, datos) SELECT ?, c.id, ? FROM contactos c
+                                     WHERE c.linea_id = ? AND c.telefono = ? AND c.tipo <> \'personal\' AND c.marketing <> \'baja\' ON CONFLICT DO NOTHING');
+                foreach ($prep['lista']['filas'] as $x) {
+                    $ins->execute([$id, $x['datos'] ? json_encode($x['datos'], JSON_UNESCAPED_UNICODE) : null, $linea['id'], $x['tel']]);
+                }
+            } else {
+                $f = self::filtro((int) $linea['id'], $prep['filtro_tipo'], $prep['filtro_etiqueta'], $prep['solo_acepta']);
+                $st = $db->prepare('INSERT INTO campania_envios (campania_id, contacto_id) SELECT :campania, c.id FROM contactos c WHERE ' . $f['sql'] . ' ORDER BY c.id');
+                $st->execute($f['params'] + ['campania' => $id]);
+            }
             $db->commit();
         } catch (\Throwable $e) {
             $db->rollBack();
@@ -134,20 +177,22 @@ final class Campanias
         return $id;
     }
 
-    public static function cuerpo(string $cuerpo, array $datos, array $contacto): string
+    public static function cuerpo(string $cuerpo, array $datos, array $contacto, array $propios = []): string
     {
-        foreach (self::valores($datos, $contacto) as $i => $v) {
+        foreach (self::valores($datos, $contacto, $propios) as $i => $v) {
             $cuerpo = str_replace('{{' . ($i + 1) . '}}', $v, $cuerpo);
         }
         return $cuerpo;
     }
 
     /** Lo que va en {{1}}, {{2}}... para un contacto: el primer nombre o el texto fijo. */
-    public static function valores(array $datos, array $contacto): array
+    public static function valores(array $datos, array $contacto, array $propios = []): array
     {
         $r = [];
-        foreach ($datos as $d) {
-            if (($d['tipo'] ?? '') === 'nombre') {
+        foreach ($datos as $i => $d) {
+            if (($propios[$i + 1] ?? '') !== '') {   // dato propio de esa persona (columna del Excel)
+                $r[] = (string) $propios[$i + 1];
+            } elseif (($d['tipo'] ?? '') === 'nombre') {
                 $n = trim((string) ($contacto['nombre'] ?? ''));
                 if ($n === '') {
                     $n = trim((string) ($contacto['nombre_whatsapp'] ?? ''));
@@ -225,9 +270,10 @@ final class Campanias
                 if (!$linea) {
                     continue;
                 }
-                $p = ['nombre' => $k['plantilla'], 'idioma' => $k['idioma'], 'categoria' => $k['categoria'], 'cuerpo' => $k['cuerpo']];
+                $p = ['nombre' => $k['plantilla'], 'idioma' => $k['idioma'], 'categoria' => $k['categoria'], 'cuerpo' => $k['cuerpo'], 'adjunto' => (string) $k['adjunto_formato']];
+                $archivo = $k['adjunto_ruta'] !== '' ? ['ruta' => $k['adjunto_ruta'], 'mime' => $k['adjunto_mime'], 'nombre' => $k['adjunto_nombre'], 'formato' => $k['adjunto_formato']] : null;
                 $datos = json_decode((string) $k['datos'], true) ?: [];
-                $st = $db->prepare("SELECT e.id AS envio_id, c.* FROM campania_envios e JOIN contactos c ON c.id = e.contacto_id
+                $st = $db->prepare("SELECT e.id AS envio_id, e.datos AS envio_datos, c.* FROM campania_envios e JOIN contactos c ON c.id = e.contacto_id
                                     WHERE e.campania_id = ? AND e.estado = 'pendiente' ORDER BY e.id LIMIT " . (int) $k['por_minuto']);
                 $st->execute([$k['id']]);
                 $grupo = $st->fetchAll();
@@ -237,7 +283,8 @@ final class Campanias
                         $db->prepare("UPDATE campania_envios SET estado = 'omitido', error = 'Pidió no recibir más mensajes o es personal' WHERE id = ?")->execute([$c['envio_id']]);
                         continue;
                     }
-                    $x = $mensajeria->plantilla($linea, $c, $p, self::valores($datos, $c), 'campania', $k['usuario_id'] !== null ? (int) $k['usuario_id'] : null);
+                    $propios = $c['envio_datos'] !== null ? (json_decode((string) $c['envio_datos'], true) ?: []) : [];
+                    $x = $mensajeria->plantilla($linea, $c, $p, self::valores($datos, $c, $propios), 'campania', $k['usuario_id'] !== null ? (int) $k['usuario_id'] : null, $archivo);
                     if ($x['ok']) {
                         $db->prepare("UPDATE campania_envios SET estado = 'enviado', mensaje_id = ?, enviado_en = now(), error = NULL WHERE id = ?")
                            ->execute([$x['id'], $c['envio_id']]);

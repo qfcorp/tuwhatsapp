@@ -15,14 +15,14 @@ $maxEsp = $plantillas ? max(array_column($plantillas, 'espacios')) : 0;
     <?php elseif (!$plantillas): ?>
     <p>Primero necesitas una plantilla aprobada. <a href="<?= e(url('plantillas')) ?>">Crear plantilla</a></p>
     <?php else: ?>
-    <form method="post" class="formulario" id="form-campania">
+    <form method="post" class="formulario" id="form-campania" enctype="multipart/form-data">
         <?= csrf_campo() ?><input type="hidden" name="accion" value="revisar">
         <label>Nombre (solo para ti)<input name="nombre" maxlength="100" value="<?= e($f('nombre')) ?>" placeholder="Promo de noviembre"></label>
         <fieldset class="lista-plantillas">
             <legend>Plantilla</legend>
             <?php foreach ($plantillas as $i => $p): $v = $p['nombre'] . '|' . $p['idioma']; ?>
             <label class="opcion-plantilla">
-                <input type="radio" name="plantilla" value="<?= e($v) ?>" data-espacios="<?= (int) $p['espacios'] ?>" <?= $f('plantilla') === $v || ($f('plantilla') === '' && $i === 0) ? 'checked' : '' ?>>
+                <input type="radio" name="plantilla" value="<?= e($v) ?>" data-espacios="<?= (int) $p['espacios'] ?>" data-adjunto="<?= e($p['adjunto']) ?>" <?= $f('plantilla') === $v || ($f('plantilla') === '' && $i === 0) ? 'checked' : '' ?>>
                 <span><b><?= u($p['nombre']) ?></b> <small class="chip"><?= e(Gasto::CATEGORIAS[$p['categoria']] ?? $p['categoria']) ?></small>
                     <span class="cuerpo-plantilla"><?= '<!--notr-->' . nl2br(e($p['cuerpo'])) . '<!--/notr-->' ?></span></span>
             </label>
@@ -40,6 +40,24 @@ $maxEsp = $plantillas ? max(array_column($plantillas, 'espacios')) : 0;
             </fieldset>
             <?php endfor; ?>
         </div>
+        <label id="campania-archivo" hidden><span id="campania-archivo-texto">Archivo</span> que va arriba del mensaje (esta plantilla lleva uno; si no subes otro se manda el que se guardó al crearla)
+            <input type="file" name="campania_archivo" accept=".pdf,.mp4,.jpg,.jpeg,.png">
+        </label>
+        <fieldset class="opcion-menu">
+            <legend>A quién se envía</legend>
+            <label class="check"><input type="radio" name="origen" value="contactos" <?= $f('origen', 'contactos') !== 'excel' ? 'checked' : '' ?>> A mis contactos (con filtro)</label>
+            <label class="check"><input type="radio" name="origen" value="excel" <?= $f('origen') === 'excel' ? 'checked' : '' ?>> A una lista que subo (Excel o CSV)</label>
+        </fieldset>
+        <div id="campania-excel" hidden>
+            <label>Archivo Excel (.xlsx) o CSV
+                <input type="file" name="lista_excel" accept=".xlsx,.csv,.txt">
+            </label>
+            <?php if (!empty($listaCargada['filas'])): ?><p class="nota">Ya hay una lista cargada: <b><?= count($listaCargada['filas']) ?></b> personas. Si subes otro archivo, se cambia.</p><?php endif; ?>
+            <p class="suave pequeno">Una fila por persona. Columnas: <b>telefono</b>, <b>nombre</b> y, si tu plantilla tiene {{2}}, {{3}}…, las columnas <b>dato2</b>, <b>dato3</b>… con lo que va a recibir cada persona (por ejemplo el programa y para quién es). Si no pones esas columnas, se usa el texto de arriba para todos.
+                <a download="modelo_campania.csv" href="data:text/csv;charset=utf-8,%EF%BB%BFtelefono%2Cnombre%2Cdato2%2Cdato3%2Cdato4%0A0991234567%2CAna%2CTuSal%C3%B3n%2Cpeluquer%C3%ADas%2CGracias%20por%20su%20tiempo%0A0987654321%2CLiga%20Norte%2CTuVocal%C3%ADa%2Cligas%20deportivas%2CGracias%20por%20su%20tiempo%0A">Descargar archivo modelo</a></p>
+            <label class="check"><input type="checkbox" name="confirma_permiso" value="1" <?= !empty($form['confirma_permiso']) ? 'checked' : '' ?>> Confirmo que estas personas me dieron su número o pidieron información. Entiendo que si me reportan, Meta puede limitar mi número.</label>
+        </div>
+        <div id="campania-filtro">
         <label>A quién
             <select name="filtro_tipo"><?php foreach (Campanias::FILTROS as $k => $n): ?><option value="<?= $k ?>" <?= $f('filtro_tipo', 'cliente') === $k ? 'selected' : '' ?>><?= e($n) ?></option><?php endforeach; ?></select>
         </label>
@@ -48,6 +66,7 @@ $maxEsp = $plantillas ? max(array_column($plantillas, 'espacios')) : 0;
             <datalist id="lista-etiquetas"><?php foreach ($etiquetas as $et => $n): ?><option value="<?= e($et) ?>"><?= e($et) ?> (<?= (int) $n ?>)</option><?php endforeach; ?></datalist>
         </label>
         <label class="check"><input type="checkbox" name="solo_acepta" value="1" <?= !$form || !empty($form['solo_acepta']) ? 'checked' : '' ?>> Solo a quien aceptó recibir promociones (recomendado)</label>
+        </div>
         <label>Mensajes por minuto<input type="number" name="por_minuto" min="1" max="600" value="<?= e($f('por_minuto', '30')) ?>"></label>
         <p class="suave pequeno">Con un número nuevo o con poco uso, empieza despacio (30 por minuto). Meta deja escribir a pocas personas nuevas por día al principio y sube el límite si la calidad es buena.</p>
         <button class="boton boton-grande tk-boton grande">Revisar antes de enviar</button>

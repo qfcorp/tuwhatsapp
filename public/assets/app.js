@@ -365,8 +365,21 @@
                 $$('input, select', fs).forEach(function (x) { x.disabled = !usa; });
             });
         };
-        $$('input[name=plantilla]', formC).forEach(function (r) { r.addEventListener('change', verDatos); });
+        var verExtras = function () {
+            var sel = $('input[name=plantilla]:checked', formC);
+            var tipo = sel ? sel.dataset.adjunto : '';
+            var ar = $('#campania-archivo', formC);
+            ar.hidden = !tipo;
+            $('#campania-archivo-texto', formC).textContent = tipo === 'VIDEO' ? 'Video' : (tipo === 'IMAGE' ? 'Imagen' : 'PDF');
+            var excel = $('input[name=origen]:checked', formC);
+            var esExcel = !!excel && excel.value === 'excel';
+            $('#campania-excel', formC).hidden = !esExcel;
+            $('#campania-filtro', formC).hidden = esExcel;
+        };
+        $$('input[name=plantilla]', formC).forEach(function (r) { r.addEventListener('change', verDatos); r.addEventListener('change', verExtras); });
+        $$('input[name=origen]', formC).forEach(function (r) { r.addEventListener('change', verExtras); });
         verDatos();
+        verExtras();
     }
 
 

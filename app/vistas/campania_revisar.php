@@ -10,16 +10,21 @@ $noAlcanza = $prep['precio'] > 0 && $prep['alcanza'] < $prep['total'];
 </div>
 <section class="tarjeta tk-tarjeta">
     <p class="cifra-grande"><b><?= (int) $prep['total'] ?></b> contactos</p>
+    <?php if (!empty($prep['lista'])): ?>
+    <p class="suave">De la lista que subiste (<?= count($prep['lista']['filas']) ?> filas con número válido). Sin personales ni quien pidió la baja.<?= $prep['lista']['malos'] ? ' Se saltaron ' . count($prep['lista']['malos']) . ' filas con número malo' . (count($prep['lista']['malos']) <= 8 ? ': ' . e(implode(' · ', $prep['lista']['malos'])) : '') . '.' : '' ?></p>
+    <?php else: ?>
     <p class="suave"><?= e(\TuWhatsApp\Campanias::FILTROS[$prep['filtro_tipo']]) ?><?= $prep['filtro_etiqueta'] !== '' ? ' con la etiqueta "' . e($prep['filtro_etiqueta']) . '"' : '' ?><?= $prep['solo_acepta'] ? ', solo los que aceptaron promociones' : ' (incluye a quien no ha aceptado promociones)' ?>. Sin personales ni quien pidió la baja.</p>
+    <?php endif; ?>
+    <?php if (!empty($prep['archivo'])): ?><p>📎 Va adjunto: <b><?= u($prep['archivo']['nombre']) ?></b></p><?php endif; ?>
     <p>Costo aproximado: <b><?= e(dinero($prep['costo'])) ?></b> (<?= e(Gasto::CATEGORIAS[$p['categoria']] ?? $p['categoria']) ?>, <?= e(dinero($prep['precio'], true)) ?> cada uno) · tardará unos <?= (int) $prep['minutos'] ?> minutos.</p>
     <p>Te quedan <b><?= e(dinero($prep['queda'])) ?></b> del tope del mes.</p>
     <?php if ($noAlcanza): ?>
     <p class="nota">Con el tope actual alcanza para unos <b><?= (int) $prep['alcanza'] ?></b> mensajes. Cuando llegue al tope la campaña se pausa sola; puedes subir el tope en Gasto y reanudarla.</p>
     <?php endif; ?>
-    <?php if (!$prep['solo_acepta']): ?>
+    <?php if (empty($prep['lista']) && !$prep['solo_acepta']): ?>
     <p class="nota">Ojo: vas a escribir también a quien no aceptó promociones. Si te reportan, Meta puede limitar tu número.</p>
     <?php endif; ?>
-    <p class="suave pequeno">Así le llega a "Ana López":</p>
+    <p class="suave pequeno">Así le llega a <?= !empty($prep['lista']['filas'][0]['nombre']) ? '"' . u($prep['lista']['filas'][0]['nombre']) . '"' : '"Ana López"' ?>:</p>
     <div class="burbuja-vista"><span class="vp-cuerpo"><?= '<!--notr-->' . nl2br(e($prep['ejemplo'])) . '<!--/notr-->' ?></span></div>
     <?php if ($prep['total'] > 0): ?>
     <form method="post">
