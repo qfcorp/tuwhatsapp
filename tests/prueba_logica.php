@@ -316,6 +316,54 @@ ok($meta->borrarPlantilla('recordatorio_pago_nuevo')['ok'], 'borrar');
 igual(count($meta->todasLasPlantillas()['plantillas']), 4, 'ya no aparece');
 ok(!$meta->borrarPlantilla('no_existe')['ok'], 'borrar una que no existe');
 
+echo "== Plantillas con PDF/video arriba\n";
+$ad = Plantillas::armar(['nombre' => 'ficha pdf', 'categoria' => 'MARKETING', 'idioma' => 'es', 'cuerpo' => 'Hola {{1}}, mire la ficha de {{2}} y dígame qué le parece.',
+                         'ejemplo' => [1 => 'Ana', 2 => 'TuSalón'], 'adjunto_formato' => 'DOCUMENT', 'adjunto_handle' => '4::H']);
+igual($ad['components'][0], ['type' => 'HEADER', 'format' => 'DOCUMENT', 'example' => ['header_handle' => ['4::H']]], 'encabezado con archivo');
+$sinArchivo = fn (array $c) => Plantillas::armar(array_merge(['nombre' => 'x', 'categoria' => 'MARKETING', 'idioma' => 'es', 'cuerpo' => 'Hola {{1}}, gracias por su tiempo.', 'ejemplo' => [1 => 'Ana']], $c));
+try { $sinArchivo(['adjunto_formato' => 'DOCUMENT']); ok(false, 'sin archivo de ejemplo'); } catch (RuntimeException $e) { ok(str_contains($e->getMessage(), 'ejemplo'), 'sin archivo de ejemplo: ' . $e->getMessage()); }
+try { $sinArchivo(['adjunto_formato' => 'DOCUMENT', 'adjunto_handle' => 'h', 'encabezado' => 'Hola']); ok(false, 'texto y archivo a la vez'); } catch (RuntimeException $e) { ok(str_contains($e->getMessage(), 'no los dos'), 'texto y archivo a la vez'); }
+try { $sinArchivo(['adjunto_formato' => 'AUDIO', 'adjunto_handle' => 'h']); ok(false, 'tipo malo'); } catch (RuntimeException $e) { ok(true, 'tipo de archivo no válido'); }
+try { \TuWhatsApp\PlantillaAdjuntos::revisar('DOCUMENT', ['mime' => 'video/mp4']); ok(false, 'mp4 como PDF'); } catch (RuntimeException $e) { ok(str_contains($e->getMessage(), 'PDF'), 'Meta pide PDF: ' . $e->getMessage()); }
+\TuWhatsApp\PlantillaAdjuntos::revisar('VIDEO', ['mime' => 'video/mp4']);
+$tmpPdf = tempnam(sys_get_temp_dir(), 'pdf');
+file_put_contents($tmpPdf, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+$meta = \TuWhatsApp\Meta::deLinea($linea);
+$sinApp = $meta->subirEjemplo($tmpPdf, 'application/pdf', 'Ficha.pdf');
+ok(!$sinApp['ok'] && str_contains($sinApp['error'], 'META_APP_ID'), 'sin App ID explica qué hacer');
+putenv('META_APP_ID=1234567890');
+$ej = $meta->subirEjemplo($tmpPdf, 'application/pdf', 'Ficha.pdf');
+ok($ej['ok'] && str_starts_with($ej['handle'], '4::EJEMPLO'), 'archivo de ejemplo subido a Meta');
+$ad['name'] = 'auto_ficha_pdf';
+$ad['components'][0]['example']['header_handle'] = [$ej['handle']];
+ok($meta->crearPlantilla($ad)['ok'], 'plantilla con PDF creada');
+$fp = array_values(array_filter($meta->plantillas()['plantillas'], fn ($x) => $x['nombre'] === 'auto_ficha_pdf'))[0] ?? null;
+igual($fp['adjunto'] ?? null, 'DOCUMENT', 'la lista sabe que lleva PDF');
+igual($fp['encabezado'] ?? null, '', 'el PDF no se confunde con texto de encabezado');
+limpiarSim();
+$r = $m->plantilla($linea, $viejo, $fp, ['Pedro', 'TuSalón'], 'panel');
+ok(!$r['ok'] && str_contains($r['error'], 'PDF'), 'sin archivo no se envía: ' . ($r['error'] ?? ''));
+ok(sim() === [], 'y no se llama a Meta');
+$sub = \TuWhatsApp\Archivos::guardarBytes((string) file_get_contents($tmpPdf), 'application/pdf', (int) $linea['empresa_id']);
+\TuWhatsApp\PlantillaAdjuntos::guardar($db, $lid, 'auto_ficha_pdf', 'es', 'DOCUMENT', ['ruta' => $sub, 'mime' => 'application/pdf', 'nombre' => 'Ficha_TuSalon.pdf']);
+$r = $m->plantilla($linea, $viejo, $fp, ['Pedro', 'TuSalón'], 'panel');
+ok($r['ok'], 'con el PDF guardado sí se envía');
+$msgs = array_values(array_filter(sim(), fn ($x) => isset($x['cuerpo']['template'])));
+$hd = $msgs[0]['cuerpo']['template']['components'][0] ?? [];
+igual([$hd['type'] ?? null, $hd['parameters'][0]['type'] ?? null, $hd['parameters'][0]['document']['filename'] ?? null], ['header', 'document', 'Ficha_TuSalon.pdf'], 'el PDF va en el encabezado');
+igual($msgs[0]['cuerpo']['template']['components'][1]['parameters'][1]['text'] ?? null, 'TuSalón', 'y los datos en el cuerpo');
+igual(count(array_filter(sim(), fn ($x) => ($x['metodo'] ?? '') === 'SUBIDO')), 1, 'el archivo se subió una vez');
+$r = $m->plantilla($linea, $viejo, $fp, ['Pedro', 'TuVocalía'], 'panel');
+igual(count(array_filter(sim(), fn ($x) => ($x['metodo'] ?? '') === 'SUBIDO')), 1, 'el segundo envío reutiliza el archivo ya subido');
+$otro = \TuWhatsApp\Archivos::guardarBytes("%PDF-1.4\n%otro\n", 'application/pdf', (int) $linea['empresa_id']);
+$r = $m->plantilla($linea, $viejo, $fp, ['Pedro', 'TuVocalía'], 'panel', null, ['ruta' => $otro, 'mime' => 'application/pdf', 'nombre' => 'Ficha_TuVocalia.pdf']);
+$msgs = array_values(array_filter(sim(), fn ($x) => isset($x['cuerpo']['template'])));
+igual($msgs[count($msgs) - 1]['cuerpo']['template']['components'][0]['parameters'][0]['document']['filename'] ?? null, 'Ficha_TuVocalia.pdf', 'se puede mandar otro PDF con la misma plantilla');
+$r = $m->plantilla($linea, $viejo, $fp, ['Pedro', 'X'], 'panel', null, ['ruta' => $otro, 'mime' => 'video/mp4', 'nombre' => 'v.mp4']);
+ok(!$r['ok'] && str_contains($r['error'], 'PDF'), 'un video no sirve en una plantilla de PDF');
+$meta->borrarPlantilla('auto_ficha_pdf');
+@unlink($tmpPdf);
+
 echo "== Errores de Meta\n";
 $sin = Contactos::guardar($db, $lid, '0990000000', 'Sin WhatsApp', 'cliente');
 $db->prepare('UPDATE contactos SET ultimo_entrante = ? WHERE id = ?')->execute([$martes20->format('c'), $sin['id']]);

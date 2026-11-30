@@ -728,7 +728,16 @@ try {
                 while (count($datos) < $elegida['espacios']) {
                     $datos[] = '';
                 }
-                $res = (new Mensajeria(db()))->plantilla($linea, $c, $elegida, $datos, 'panel', (int) usuario()['id']);
+                $subido = null;
+                $envio = $_FILES['archivo'] ?? null;
+                try {
+                    if (is_array($envio) && ($envio['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                        $subido = \TuWhatsApp\Archivos::deSubida($envio, (int) $linea['empresa_id']);
+                    }
+                    $res = (new Mensajeria(db()))->plantilla($linea, $c, $elegida, $datos, 'panel', (int) usuario()['id'], $subido);
+                } catch (\RuntimeException $ex) {
+                    $res = ['ok' => false, 'error' => $ex->getMessage()];
+                }
                 if ($res['ok']) {
                     Contactos::callar(db(), $linea, (int) $c['id']);
                     aviso('Plantilla enviada' . ($res['costo'] > 0 ? ' (' . dinero($res['costo'], true) . ')' : ' (gratis)') . '.');
@@ -749,9 +758,26 @@ try {
             $accion = (string) ($_POST['accion'] ?? '');
             if ($accion === 'crear') {
                 $_SESSION['form_plantilla'] = $_POST;
-                $datos = \TuWhatsApp\Plantillas::armar($_POST);
+                $formatoAdj = strtoupper((string) ($_POST['adjunto_formato'] ?? ''));
+                $archivoAdj = null;
+                $f = $_POST;
+                if (isset(\TuWhatsApp\Plantillas::ADJUNTOS[$formatoAdj])) {
+                    $subida = $_FILES['adjunto_archivo'] ?? [];
+                    $archivoAdj = \TuWhatsApp\Archivos::deSubida(is_array($subida) ? $subida : [], (int) $linea['empresa_id']);
+                    \TuWhatsApp\PlantillaAdjuntos::revisar($formatoAdj, $archivoAdj);
+                    $up = $meta->subirEjemplo((string) \TuWhatsApp\Archivos::ruta($archivoAdj['ruta']), $archivoAdj['mime'], $archivoAdj['nombre']);
+                    if (!$up['ok']) {
+                        aviso('No se pudo subir el archivo a Meta: ' . $up['error'], 'error');
+                        redirigir('plantillas', array_filter(['c' => $_GET['c'] ?? null]));
+                    }
+                    $f['adjunto_handle'] = $up['handle'];
+                }
+                $datos = \TuWhatsApp\Plantillas::armar($f);
                 $r = $meta->crearPlantilla($datos);
                 if ($r['ok']) {
+                    if ($archivoAdj !== null) {
+                        \TuWhatsApp\PlantillaAdjuntos::guardar(db(), (int) $linea['id'], $datos['name'], $datos['language'], $formatoAdj, $archivoAdj);
+                    }
                     unset($_SESSION['form_plantilla']);
                     aviso('Plantilla "' . $datos['name'] . '" enviada a Meta. ' . ($r['estado'] === 'APPROVED'
                         ? 'Ya está aprobada y lista para usar.'

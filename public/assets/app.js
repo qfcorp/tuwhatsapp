@@ -168,8 +168,31 @@
                 $('input', l).required = usa;
             });
         };
-        $$('input[name=plantilla]', formP).forEach(function (r) { r.addEventListener('change', mostrar); });
+        var verArchivo = function () {
+            var sel = $('input[name=plantilla]:checked', formP);
+            var tipo = sel ? sel.dataset.adjunto : '';
+            var cuadro = $('#archivo-plantilla', formP);
+            if (cuadro) {
+                cuadro.hidden = !tipo;
+                $('#archivo-plantilla-texto', formP).textContent = tipo === 'VIDEO' ? 'Video' : (tipo === 'IMAGE' ? 'Imagen' : 'PDF');
+            }
+        };
+        $$('input[name=plantilla]', formP).forEach(function (r) { r.addEventListener('change', mostrar); r.addEventListener('change', verArchivo); });
         mostrar();
+        verArchivo();
+    }
+
+    // Crear plantilla: mostrar el cuadro del archivo solo si se eligió PDF, video o imagen
+    var selAdj = $('#adjunto-formato');
+    if (selAdj) {
+        var verAdj = function () {
+            var hay = selAdj.value !== 'NINGUNO';
+            $('#adjunto-archivo').hidden = !hay;
+            $('#adjunto-ayuda').hidden = !hay;
+            $('#adjunto-archivo input').required = hay;
+        };
+        selAdj.addEventListener('change', verAdj);
+        verAdj();
     }
 
 

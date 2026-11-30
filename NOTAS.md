@@ -668,3 +668,10 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Servidor: `sudo -iu qf actualizar tuwhatsapp` y luego `php deploy/chatbots_tukan.php` (sube las fichas nuevas con QR y crea los 20 chatbots).
 - Pruebas: prueba_chatbots_tukan.php (1877).
 - (30 nov 2026, más tarde) Hoja 3 «Lo que ganas con <programa>» en las 20 fichas: horas al mes por tarea (antes / con el programa), valor del tiempo a $4,10 la hora (SBU 2026 $482 → $656 de costo al mes / 160 h), citas recuperadas con recordatorios (−29 %, revisión de 29 estudios, Hasvold y Wootton 2011) en TuSalón, TuSpa, TuGroomer y TuConsultorio, total al año y «veces lo que pagas». Script y supuestos: `docs/publicidad/ahorro_en_fichas.py` (`--hoja salida.pdf` arma las 20 juntas para revisar).
+
+## Plantillas con PDF, video o imagen arriba (30 nov 2026)
+- En **Plantillas → Crear plantilla nueva** hay "Archivo arriba del mensaje": PDF, video MP4 o imagen JPG/PNG. Meta pide un archivo de ejemplo para aprobarla (se sube con la subida por partes: `Meta::subirEjemplo`, necesita `META_APP_ID` en config/.env; se pone con `deploy/clave_meta.sh`).
+- Una plantilla lleva archivo **o** texto de encabezado, no los dos.
+- Al enviar (pantalla Enviar plantilla), si la plantilla lleva archivo aparece el cuadro para subir otro (por ejemplo la Ficha de cada programa). Si no se sube ninguno se manda el guardado al crearla (tabla `plantilla_adjuntos`). Así UNA plantilla genérica sirve para todos los programas.
+- El archivo se sube a Meta una vez por ejecución y se reutiliza (campañas).
+- Código: `src/PlantillaAdjuntos.php`, `Meta::enviarPlantilla(..., $adjunto)`, `Mensajeria::plantilla(..., $archivo)`. Pruebas: sección "Plantillas con PDF/video arriba" en tests/prueba_logica.php.
