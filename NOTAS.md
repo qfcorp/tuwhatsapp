@@ -675,3 +675,11 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Al enviar (pantalla Enviar plantilla), si la plantilla lleva archivo aparece el cuadro para subir otro (por ejemplo la Ficha de cada programa). Si no se sube ninguno se manda el guardado al crearla (tabla `plantilla_adjuntos`). Así UNA plantilla genérica sirve para todos los programas.
 - El archivo se sube a Meta una vez por ejecución y se reutiliza (campañas).
 - Código: `src/PlantillaAdjuntos.php`, `Meta::enviarPlantilla(..., $adjunto)`, `Mensajeria::plantilla(..., $archivo)`. Pruebas: sección "Plantillas con PDF/video arriba" en tests/prueba_logica.php.
+
+## Campañas con Excel/CSV y PDF por campaña (30 nov 2026)
+- En **Campañas → Nueva campaña**: "A quién se envía" = *mis contactos (filtro)* o *una lista que subo (Excel .xlsx o CSV)*. Máximo 5.000 filas.
+- Columnas: `telefono`, `nombre`, `dato2`, `dato3`, `dato4`… (también `{{3}}` o solo `3`). Sin encabezados: col. 1 teléfono, col. 2 nombre, col. 3 = {{2}}, col. 4 = {{3}}. Hay "Descargar archivo modelo" en la pantalla.
+- Cada persona recibe sus datos (tabla `campania_envios.datos`); si a una fila le falta, se usa el texto fijo del formulario; si tampoco hay, la revisión avisa cuántas filas fallan.
+- Las personas nuevas del Excel se guardan como Clientes (las que ya estaban no se tocan). Nunca se escribe a Personales ni a quien pidió la baja. El formulario exige marcar que esas personas pueden recibir el mensaje (Meta).
+- Si la plantilla lleva PDF/video/imagen arriba, la campaña pide el archivo (o usa el guardado al crear la plantilla); se guarda en `campanias.adjunto_*` y se sube a Meta una vez para toda la campaña.
+- Código: `src/ListaCampania.php`, `Campanias::preparar/crear/valores/procesar`. Pruebas: sección "Campaña con lista de Excel/CSV y PDF" en tests/prueba_logica.php.

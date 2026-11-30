@@ -1142,3 +1142,10 @@ CREATE TABLE IF NOT EXISTS plantilla_adjuntos (
     nombre_archivo text NOT NULL DEFAULT '',
     PRIMARY KEY (linea_id, nombre, idioma)
 );
+
+-- Campañas con lista de Excel/CSV (datos propios de cada persona) y con archivo (PDF/video/imagen) arriba de la plantilla. Idempotente.
+ALTER TABLE campania_envios ADD COLUMN IF NOT EXISTS datos text;
+ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_formato text NOT NULL DEFAULT '';
+ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_ruta    text NOT NULL DEFAULT '';
+ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_mime    text NOT NULL DEFAULT '';
+ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_nombre  text NOT NULL DEFAULT '';

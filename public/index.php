@@ -1120,13 +1120,38 @@ try {
             }
             $form = $accion === 'lanzar' ? ($_SESSION['campania_form'] ?? []) : $_POST;
             $_SESSION['campania_form'] = $form;
-            $prep = \TuWhatsApp\Campanias::preparar(db(), $linea, $form, $aprobadas['plantillas']);
+            if ($accion !== 'lanzar') {   // lista de Excel/CSV y archivo (PDF/video/imagen) de esta campaña
+                $sube = $_FILES['lista_excel'] ?? null;
+                if (($form['origen'] ?? '') === 'excel') {
+                    if (is_array($sube) && ($sube['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file((string) $sube['tmp_name'])) {
+                        if ($sube['size'] > 10 * 1024 * 1024) {
+                            throw new RuntimeException('El archivo es muy grande (máximo 10 MB).');
+                        }
+                        $_SESSION['campania_lista'] = \TuWhatsApp\ListaCampania::leer((string) file_get_contents($sube['tmp_name']), (string) $sube['name']);
+                    }
+                    if (empty($_SESSION['campania_lista']['filas'])) {
+                        unset($_SESSION['campania_lista']);
+                        throw new RuntimeException('Sube el archivo Excel o CSV con las personas (o elige "Mis contactos").');
+                    }
+                    if (empty($form['confirma_permiso'])) {
+                        throw new RuntimeException('Marca la casilla que confirma que estas personas pueden recibir tu mensaje.');
+                    }
+                } else {
+                    unset($_SESSION['campania_lista']);
+                }
+                $ar = $_FILES['campania_archivo'] ?? null;
+                if (is_array($ar) && ($ar['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                    $_SESSION['campania_archivo'] = \TuWhatsApp\Archivos::deSubida($ar, (int) $linea['empresa_id']);
+                }
+            }
+            $listaC = ($form['origen'] ?? '') === 'excel' ? ($_SESSION['campania_lista'] ?? null) : null;
+            $prep = \TuWhatsApp\Campanias::preparar(db(), $linea, $form, $aprobadas['plantillas'], $listaC, $_SESSION['campania_archivo'] ?? null);
             if ($accion === 'lanzar') {
                 if ((int) ($_POST['total'] ?? -1) !== $prep['total']) {
                     aviso('La lista de contactos cambió mientras revisabas: revisa otra vez antes de enviar.', 'info');
                 } else {
                     $id = \TuWhatsApp\Campanias::crear(db(), $linea, $prep, (int) usuario()['id']);
-                    unset($_SESSION['campania_form']);
+                    unset($_SESSION['campania_form'], $_SESSION['campania_lista'], $_SESSION['campania_archivo']);
                     aviso('Campaña creada para ' . $prep['total'] . ' contactos. Empieza a enviarse en el próximo minuto (' . $prep['por_minuto'] . ' por minuto).');
                     redirigir('campanias');
                 }
@@ -1137,7 +1162,7 @@ try {
         vista('campanias', 'Campañas', [
             'linea' => $linea, 'campanias' => \TuWhatsApp\Campanias::lista(db(), $lid),
             'plantillas' => $aprobadas['ok'] ? $aprobadas['plantillas'] : [], 'errorMeta' => $aprobadas['ok'] ? null : $aprobadas['error'],
-            'etiquetas' => Contactos::etiquetasUsadas(db(), $lid), 'form' => $_SESSION['campania_form'] ?? [],
+            'etiquetas' => Contactos::etiquetasUsadas(db(), $lid), 'form' => $_SESSION['campania_form'] ?? [], 'listaCargada' => $_SESSION['campania_lista'] ?? null,
             'cuentas' => [
                 'acepta' => \TuWhatsApp\Campanias::contar(db(), $lid, 'cliente_desconocido', '', true),
                 'clientes' => \TuWhatsApp\Campanias::contar(db(), $lid, 'cliente', '', false),
