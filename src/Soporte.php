@@ -218,6 +218,9 @@ final class Soporte
         if ($exactos) {
             return $exactos;
         }
+        if (mb_strlen($limpio) > 40) {   // un texto largo es un pedido, no el nombre de un cliente
+            return [];
+        }
         $palabras = array_values(array_filter(preg_split('/\s+/u', $limpio) ?: [], fn ($w) => mb_strlen($w) >= 3 && !in_array($w, ['del', 'los', 'las', 'con', 'para'], true)));
         if (!$palabras) {
             return [];
@@ -233,6 +236,14 @@ final class Soporte
             return [];
         }
         return array_values(array_filter($todos, fn ($c, $i) => $punt[$i] === $mejor, ARRAY_FILTER_USE_BOTH));
+    }
+
+    /** ¿Ya se le mandó la lista de clientes a este contacto hace pocos segundos? (evita contestar dos veces a mensajes seguidos) */
+    private static function listaReciente(PDO $db, int $contactoId): bool
+    {
+        $st = $db->prepare("SELECT 1 FROM mensajes WHERE contacto_id = ? AND direccion = 'sale' AND creado > now() - interval '10 seconds' AND texto LIKE '¿Con qué cliente quieres trabajar?%' LIMIT 1");
+        $st->execute([$contactoId]);
+        return (bool) $st->fetchColumn();
     }
 
     public static function listaClientes(array $lista, bool $todos): string
@@ -307,12 +318,18 @@ final class Soporte
                     return 'Soporte: eligió cliente ' . $coinc[0]['cliente_nombre'];
                 }
                 $fija('cliente');
+                if (!$pideCambio && !$coinc && self::listaReciente($db, (int) $contacto['id'])) {   // dos mensajes seguidos: una sola lista
+                    return 'Soporte: ya se mandó la lista de clientes';
+                }
                 $decir(self::listaClientes($coinc ?: $todos, !$coinc));
                 return 'Soporte: se mostró la lista de clientes';
             }
             if ($elegido === null) {
                 $fija('cliente');
-                $decir(self::listaClientes($todos, true));
+                if (self::listaReciente($db, (int) $contacto['id'])) {   // varios mensajes seguidos: una sola lista
+                    return 'Soporte: ya se mandó la lista de clientes';
+                }
+                $decir(self::listaClientes($todos, true) . "\n\nCuando elijas, vuelve a mandarme tu pedido (foto, lista o texto).");
                 return 'Soporte: se pidió elegir cliente';
             }
             $reg['numero_id'] = (int) $elegido['numero_id'];

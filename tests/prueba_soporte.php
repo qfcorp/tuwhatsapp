@@ -198,6 +198,13 @@ $llega($QF, '5');
 igual(($llamadas()[0]['numero_id'] ?? null), 21, 'elegir por número: ahora los pedidos van a Liga Alfa (21)');
 $llega($QF, 'menu');
 $limpiar();
+$llega($QF, 'cliente');
+$llega($QF, 'Por favor tu ayuda para subir la programación');
+$llega($QF, 'Torneo Abierto xyz Miércoles 2 de Dic en el estadio de Napo');
+igual(count($textos()), 1, 'dos mensajes seguidos sin elegir cliente: una sola lista, no una por mensaje');
+$llega($QF, 'torneo abierto sdq');
+igual($estadoDe($QF), 'menu', '«torneo abierto sdq» ya elige Torneo SDQ aunque sobre una palabra');
+$limpiar();
 
 echo "== Soporte: tabla y goleadores\n";
 $limpiar();
