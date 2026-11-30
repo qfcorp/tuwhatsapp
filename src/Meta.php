@@ -126,14 +126,26 @@ final class Meta
     }
 
     /** @param list<string> $datos lo que va en {{1}}, {{2}}... del cuerpo de la plantilla */
-    public function enviarPlantilla(string $para, string $nombre, string $idioma, array $datos): array
+    public function enviarPlantilla(string $para, string $nombre, string $idioma, array $datos, ?array $adjunto = null): array
     {
         $plantilla = ['name' => $nombre, 'language' => ['code' => $idioma]];
+        $comp = [];
+        if ($adjunto !== null) {   // ['formato' => DOCUMENT|VIDEO|IMAGE, 'id' => media id, 'nombre' => nombre del archivo]
+            $t = strtolower((string) $adjunto['formato']);
+            $obj = ['id' => (string) $adjunto['id']];
+            if ($t === 'document' && ($adjunto['nombre'] ?? '') !== '') {
+                $obj['filename'] = (string) $adjunto['nombre'];
+            }
+            $comp[] = ['type' => 'header', 'parameters' => [['type' => $t, $t => $obj]]];
+        }
         if ($datos) {
-            $plantilla['components'] = [[
+            $comp[] = [
                 'type' => 'body',
                 'parameters' => array_map(fn ($t) => ['type' => 'text', 'text' => (string) $t], array_values($datos)),
-            ]];
+            ];
+        }
+        if ($comp) {
+            $plantilla['components'] = $comp;
         }
         return $this->enviar(['messaging_product' => 'whatsapp', 'to' => $para, 'type' => 'template', 'template' => $plantilla]);
     }
@@ -265,7 +277,7 @@ final class Meta
         }
         $lista = [];
         foreach ((array) ($r['datos']['data'] ?? []) as $p) {
-            $cuerpo = $encabezado = $pie = '';
+            $cuerpo = $encabezado = $pie = $adjunto = '';
             $botones = [];
             foreach ((array) ($p['components'] ?? []) as $c) {
                 $tipo = strtoupper((string) ($c['type'] ?? ''));
@@ -273,6 +285,8 @@ final class Meta
                     $cuerpo = (string) ($c['text'] ?? '');
                 } elseif ($tipo === 'HEADER' && strtoupper((string) ($c['format'] ?? 'TEXT')) === 'TEXT') {
                     $encabezado = (string) ($c['text'] ?? '');
+                } elseif ($tipo === 'HEADER' && in_array(strtoupper((string) ($c['format'] ?? '')), ['DOCUMENT', 'VIDEO', 'IMAGE'], true)) {
+                    $adjunto = strtoupper((string) $c['format']);
                 } elseif ($tipo === 'FOOTER') {
                     $pie = (string) ($c['text'] ?? '');
                 } elseif ($tipo === 'BUTTONS') {
@@ -292,6 +306,7 @@ final class Meta
                 'estado' => strtoupper((string) ($p['status'] ?? '')),
                 'motivo' => in_array($motivo, ['', 'NONE'], true) ? '' : $motivo,
                 'encabezado' => $encabezado,
+                'adjunto' => $adjunto,
                 'cuerpo' => $cuerpo,
                 'pie' => $pie,
                 'botones' => $botones,
@@ -299,6 +314,56 @@ final class Meta
             ];
         }
         return ['ok' => true, 'plantillas' => $lista];
+    }
+
+    /**
+     * Sube el archivo de EJEMPLO de una plantilla (PDF, video o imagen de arriba) con la subida por partes de Meta
+     * y devuelve el "handle" que pide al crear la plantilla. Necesita META_APP_ID en config/.env.
+     */
+    public function subirEjemplo(string $rutaCompleta, string $mime, string $nombre): array
+    {
+        if ($this->esMuestra()) {
+            return ['ok' => false, 'error' => self::AVISO_MUESTRA];
+        }
+        $app = trim((string) getenv('META_APP_ID'));
+        if ($app === '') {
+            return ['ok' => false, 'error' => 'Falta el App ID de Meta en el servidor (META_APP_ID). Se pone con: sudo bash /var/www/tuwhatsapp/deploy/clave_meta.sh'];
+        }
+        if ($this->token === '') {
+            return ['ok' => false, 'error' => 'Este número no tiene token. Complétalo en Números.'];
+        }
+        $bytes = (string) file_get_contents($rutaCompleta);
+        $paso = function (string $url, ?string $cuerpo, array $cab) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 120, CURLOPT_POST => true,
+                CURLOPT_HTTPHEADER => array_merge(['Authorization: OAuth ' . $this->token, 'Accept: application/json'], $cab)]);
+            if ($cuerpo !== null) {
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $cuerpo);
+            }
+            $resp = curl_exec($ch);
+            $codigo = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $falla = curl_error($ch);
+            curl_close($ch);
+            return [$resp, $codigo, $falla];
+        };
+        $q = http_build_query(['file_length' => strlen($bytes), 'file_type' => $mime, 'file_name' => $nombre]);
+        [$resp, $codigo, $falla] = $paso(self::base() . '/' . rawurlencode($app) . '/uploads?' . $q, null, []);
+        if ($resp === false) {
+            return ['ok' => false, 'error' => 'No se pudo conectar con Meta (' . $falla . ').'];
+        }
+        $d = json_decode((string) $resp, true);
+        if ($codigo < 200 || $codigo >= 300 || empty($d['id'])) {
+            return ['ok' => false, 'error' => self::explicar(is_array($d) ? $d : [], $codigo)];
+        }
+        [$resp, $codigo, $falla] = $paso(self::base() . '/' . $d['id'], $bytes, ['file_offset: 0', 'Content-Type: application/octet-stream']);
+        if ($resp === false) {
+            return ['ok' => false, 'error' => 'No se pudo subir el archivo de ejemplo a Meta (' . $falla . ').'];
+        }
+        $d = json_decode((string) $resp, true);
+        if ($codigo >= 200 && $codigo < 300 && !empty($d['h'])) {
+            return ['ok' => true, 'handle' => (string) $d['h']];
+        }
+        return ['ok' => false, 'error' => self::explicar(is_array($d) ? $d : [], $codigo)];
     }
 
     /** Manda una plantilla nueva a Meta para que la revise. $datos viene de Plantillas::armar(). */

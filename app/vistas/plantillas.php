@@ -20,7 +20,7 @@ $claseEstado = ['APPROVED' => 'ok', 'PENDING' => 'espera', 'IN_APPEAL' => 'esper
 
 <details class="tarjeta tk-tarjeta plegable" id="nueva" <?= $form || !$plantillas ? 'open' : '' ?>>
     <summary>Crear plantilla nueva</summary>
-    <form method="post" class="formulario" id="form-nueva-plantilla">
+    <form method="post" class="formulario" id="form-nueva-plantilla" enctype="multipart/form-data">
         <?= csrf_campo() ?><input type="hidden" name="accion" value="crear">
         <label>Nombre (solo para ti; minúsculas y _)
             <input name="nombre" required maxlength="100" value="<?= e($f('nombre')) ?>" placeholder="recordatorio_pago">
@@ -39,6 +39,16 @@ $claseEstado = ['APPROVED' => 'ok', 'PENDING' => 'espera', 'IN_APPEAL' => 'esper
         <label>Encabezado (opcional, máximo 60 letras)
             <input name="encabezado" maxlength="60" value="<?= e($f('encabezado')) ?>" placeholder="Recordatorio de pago" data-vista="encabezado">
         </label>
+        <label>Archivo arriba del mensaje (opcional)
+            <select name="adjunto_formato" id="adjunto-formato">
+                <option value="NINGUNO">Sin archivo</option>
+                <?php foreach (Plantillas::ADJUNTOS as $k => [$nom]): ?><option value="<?= $k ?>" <?= $f('adjunto_formato') === $k ? 'selected' : '' ?>><?= e($nom) ?></option><?php endforeach; ?>
+            </select>
+        </label>
+        <label id="adjunto-archivo" hidden>Archivo de ejemplo (PDF, MP4 o JPG/PNG; Meta lo revisa)
+            <input type="file" name="adjunto_archivo" accept=".pdf,.mp4,.jpg,.jpeg,.png">
+        </label>
+        <p class="suave pequeno" id="adjunto-ayuda" hidden>Si pones un archivo no uses encabezado de texto. Al enviar la plantilla puedes subir otro archivo distinto (por ejemplo la ficha de cada programa); si no subes ninguno se manda este.</p>
         <label>Texto del mensaje
             <textarea name="cuerpo" rows="5" maxlength="1024" required data-vista="cuerpo" placeholder="Hola {{1}}, te recordamos que tu plan vence el {{2}}. ¿Te ayudamos con la renovación?"><?= e($f('cuerpo')) ?></textarea>
         </label>
@@ -93,6 +103,7 @@ $claseEstado = ['APPROVED' => 'ok', 'PENDING' => 'espera', 'IN_APPEAL' => 'esper
         <?php endif; ?>
         <div class="burbuja-vista">
             <?php if ($p['encabezado'] !== ''): ?><b class="vp-encabezado"><?= e($p['encabezado']) ?></b><?php endif; ?>
+            <?php if ($p['adjunto'] !== ''): ?><b class="vp-encabezado">📎 Lleva <?= e(Plantillas::ADJUNTOS[$p['adjunto']][0] ?? 'archivo') ?> arriba</b><?php endif; ?>
             <span class="vp-cuerpo"><?= '<!--notr-->' . nl2br(e($p['cuerpo'])) . '<!--/notr-->' ?></span>
             <?php if ($p['pie'] !== ''): ?><small class="vp-pie"><?= e($p['pie']) ?></small><?php endif; ?>
             <?php if ($p['botones']): ?><span class="vp-botones"><?php foreach ($p['botones'] as $b): ?><span><?= u($b['texto']) ?></span><?php endforeach; ?></span><?php endif; ?>

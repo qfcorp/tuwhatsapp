@@ -20,6 +20,12 @@ final class Plantillas
     ];
     public const IDIOMAS = ['es' => 'Español', 'es_MX' => 'Español (México)', 'es_ES' => 'Español (España)', 'es_AR' => 'Español (Argentina)', 'en_US' => 'Inglés (EE. UU.)', 'pt_BR' => 'Portugués (Brasil)'];
     public const MAX_VARIABLES = 10;
+    /** Archivo que puede ir arriba: formato de Meta => [nombre simple, tipo de archivo nuestro, tipos MIME que acepta Meta en plantillas] */
+    public const ADJUNTOS = [
+        'DOCUMENT' => ['PDF', 'documento', ['application/pdf']],
+        'VIDEO' => ['Video', 'video', ['video/mp4']],
+        'IMAGE' => ['Imagen', 'imagen', ['image/jpeg', 'image/png']],
+    ];
 
     /** "Recordatorio de Pago" -> "recordatorio_de_pago" */
     public static function nombre(string $n): string
@@ -76,7 +82,20 @@ final class Plantillas
         }
         $componentes = [];
         $encabezado = trim((string) ($f['encabezado'] ?? ''));
-        if ($encabezado !== '') {
+        $formato = strtoupper((string) ($f['adjunto_formato'] ?? ''));
+        if ($formato !== '' && $formato !== 'NINGUNO') {
+            if (!isset(self::ADJUNTOS[$formato])) {
+                throw new RuntimeException('Tipo de archivo no válido: elige PDF, video o imagen.');
+            }
+            if ($encabezado !== '') {
+                throw new RuntimeException('Una plantilla lleva o un texto de encabezado o un archivo arriba, no los dos: borra el encabezado o quita el archivo.');
+            }
+            $handle = trim((string) ($f['adjunto_handle'] ?? ''));
+            if ($handle === '') {
+                throw new RuntimeException('Sube el archivo de ejemplo (Meta lo pide para revisar la plantilla).');
+            }
+            $componentes[] = ['type' => 'HEADER', 'format' => $formato, 'example' => ['header_handle' => [$handle]]];
+        } elseif ($encabezado !== '') {
             if (mb_strlen($encabezado) > 60) {
                 throw new RuntimeException('El encabezado puede tener máximo 60 letras.');
             }

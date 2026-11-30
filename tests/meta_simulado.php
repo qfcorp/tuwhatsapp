@@ -213,6 +213,13 @@ if (preg_match('#^/v[\d.]+/(\d+)/smb_app_data$#', $ruta, $m) && $_SERVER['REQUES
     }
     sale(200, ['messaging_product' => 'whatsapp', 'request_id' => 'REQ' . bin2hex(random_bytes(4))]);
 }
+// Archivo de ejemplo de una plantilla (subida por partes de Meta): 1) pedir sesión, 2) mandar los bytes y recibir el "handle"
+if (preg_match('#^/v[\d.]+/(\d+)/uploads$#', $ruta) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    ($_GET['file_length'] ?? '') !== '' && ($_GET['file_type'] ?? '') !== '' ? sale(200, ['id' => 'upload:SES' . random_int(1000, 9999)]) : sale(400, ['error' => ['message' => 'Falta file_length', 'code' => 100]]);
+}
+if (preg_match('#^/v[\d.]+/upload:SES\d+$#', $ruta) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    ($_SERVER['HTTP_FILE_OFFSET'] ?? '') === '0' && strlen($cuerpo) > 0 ? sale(200, ['h' => '4::EJEMPLO' . strlen($cuerpo)]) : sale(400, ['error' => ['message' => 'Sin bytes', 'code' => 100]]);
+}
 // Archivos: subir (multipart), pedir dirección y bajar bytes. Los ids de archivo de prueba empiezan con 777.
 if (preg_match('#^/v[\d.]+/(\d+)/media$#', $ruta) && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $f = $_FILES['file'] ?? null;

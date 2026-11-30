@@ -100,9 +100,25 @@ final class Mensajeria
             fn (Meta $m) => $m->enviarFormulario((string) $contacto['telefono'], $p));
     }
 
+    /** @var array<string,string> archivos ya subidos a Meta en esta ejecución: número|ruta => media id */
+    private static array $mediaSubidos = [];
+
     /** @param array{nombre:string,idioma:string,categoria:string,cuerpo:string} $p */
-    public function plantilla(array $linea, array $contacto, array $p, array $datos, string $origen, ?int $usuarioId = null): array
+    public function plantilla(array $linea, array $contacto, array $p, array $datos, string $origen, ?int $usuarioId = null, ?array $archivo = null): array
     {
+        $adjunto = (string) ($p['adjunto'] ?? '');
+        if ($adjunto !== '') {   // la plantilla lleva PDF/video/imagen arriba: el que se subió ahora o, si no, el guardado al crearla
+            $archivo = $archivo ?? PlantillaAdjuntos::buscar($this->db, (int) $linea['id'], (string) $p['nombre'], (string) $p['idioma']);
+            $simple = Plantillas::ADJUNTOS[$adjunto][0] ?? 'archivo';
+            if ($archivo === null || Archivos::ruta((string) $archivo['ruta']) === null) {
+                return ['ok' => false, 'error' => 'Esta plantilla lleva un ' . $simple . ' arriba: elige el archivo para enviarla.'];
+            }
+            try {
+                PlantillaAdjuntos::revisar($adjunto, $archivo);
+            } catch (\RuntimeException $e) {
+                return ['ok' => false, 'error' => $e->getMessage()];
+            }
+        }
         $cuerpo = (string) $p['cuerpo'];
         foreach (array_values($datos) as $i => $v) {
             if (trim((string) $v) === '') {
@@ -112,7 +128,21 @@ final class Mensajeria
         }
         $categoria = isset(Gasto::CATEGORIAS[$p['categoria']]) ? $p['categoria'] : 'marketing';
         return $this->enviar($linea, $contacto, $categoria, ['tipo' => 'plantilla', 'texto' => $cuerpo, 'plantilla' => $p['nombre'] . ' (' . $p['idioma'] . ')', 'datos' => array_values(array_map('strval', $datos))],
-            $origen, $usuarioId, fn (Meta $m) => $m->enviarPlantilla((string) $contacto['telefono'], (string) $p['nombre'], (string) $p['idioma'], $datos));
+            $origen, $usuarioId, function (Meta $m) use ($contacto, $p, $datos, $adjunto, $archivo, $linea) {
+                $ad = null;
+                if ($adjunto !== '') {
+                    $clave = $linea['phone_number_id'] . '|' . $archivo['ruta'];
+                    if (!isset(self::$mediaSubidos[$clave])) {   // se sube una vez y se reutiliza (campañas)
+                        $s = $m->subirMedio((string) Archivos::ruta((string) $archivo['ruta']), (string) $archivo['mime'], (string) $archivo['nombre']);
+                        if (!$s['ok']) {
+                            return $s;
+                        }
+                        self::$mediaSubidos[$clave] = $s['id'];
+                    }
+                    $ad = ['formato' => $adjunto, 'id' => self::$mediaSubidos[$clave], 'nombre' => (string) $archivo['nombre']];
+                }
+                return $m->enviarPlantilla((string) $contacto['telefono'], (string) $p['nombre'], (string) $p['idioma'], $datos, $ad);
+            });
     }
 
     /**

@@ -1130,3 +1130,15 @@ ALTER TABLE empresas ADD COLUMN IF NOT EXISTS stt_tope_min integer;
 UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'pasos_avanzados,transcripcion')
     WHERE modulos NOT LIKE '%pasos_avanzados%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_d', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');
+
+-- Archivo (PDF, video o imagen) que va arriba de una plantilla: se guarda al crearla y se usa si al enviar no se sube otro. Idempotente.
+CREATE TABLE IF NOT EXISTS plantilla_adjuntos (
+    linea_id       integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    nombre         text NOT NULL,
+    idioma         text NOT NULL,
+    formato        text NOT NULL,
+    ruta           text NOT NULL,
+    mime           text NOT NULL,
+    nombre_archivo text NOT NULL DEFAULT '',
+    PRIMARY KEY (linea_id, nombre, idioma)
+);
