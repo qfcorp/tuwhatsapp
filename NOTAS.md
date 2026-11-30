@@ -676,3 +676,11 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - El archivo se sube a Meta una vez por ejecución y se reutiliza (campañas).
 - Código: `src/PlantillaAdjuntos.php`, `Meta::enviarPlantilla(..., $adjunto)`, `Mensajeria::plantilla(..., $archivo)`. Pruebas: sección "Plantillas con PDF/video arriba" en tests/prueba_logica.php.
 - (30 nov 2026, noche) **Un PDF por programa**: `deploy/pdf_planes/Ficha_<Programa>.pdf` ahora se arma con `docs/publicidad/armar_pdf_completo.py` = presentación «Planes y precios» (fuentes/presentaciones, con QR abajo y su «toque aquí» apuntando al enlace del programa) + ficha de 3 hojas (fuentes/fichas). TuPass, ERP Productoras, TuRemolque y TuRenta: solo presentación con QR a wa.me («Quiero información de …»); su paso de «Precios y planes» ahora manda ese PDF y hay chatbots «Info TuPass/ERP Productoras/TuRemolque/TuRenta» (`ChatbotsTukan::COTIZAN`). TuFactura no se publica. Ver deploy/pdf_planes/LEEME.md.
+
+## Campañas con Excel/CSV y PDF por campaña (30 nov 2026)
+- En **Campañas → Nueva campaña**: "A quién se envía" = *mis contactos (filtro)* o *una lista que subo (Excel .xlsx o CSV)*. Máximo 5.000 filas.
+- Columnas: `telefono`, `nombre`, `dato2`, `dato3`, `dato4`… (también `{{3}}` o solo `3`). Sin encabezados: col. 1 teléfono, col. 2 nombre, col. 3 = {{2}}, col. 4 = {{3}}. Hay "Descargar archivo modelo" en la pantalla.
+- Cada persona recibe sus datos (tabla `campania_envios.datos`); si a una fila le falta, se usa el texto fijo del formulario; si tampoco hay, la revisión avisa cuántas filas fallan.
+- Las personas nuevas del Excel se guardan como Clientes (las que ya estaban no se tocan). Nunca se escribe a Personales ni a quien pidió la baja. El formulario exige marcar que esas personas pueden recibir el mensaje (Meta).
+- Si la plantilla lleva PDF/video/imagen arriba, la campaña pide el archivo (o usa el guardado al crear la plantilla); se guarda en `campanias.adjunto_*` y se sube a Meta una vez para toda la campaña.
+- Código: `src/ListaCampania.php`, `Campanias::preparar/crear/valores/procesar`. Pruebas: sección "Campaña con lista de Excel/CSV y PDF" en tests/prueba_logica.php.
