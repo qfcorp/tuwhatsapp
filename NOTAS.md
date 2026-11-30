@@ -675,6 +675,7 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Al enviar (pantalla Enviar plantilla), si la plantilla lleva archivo aparece el cuadro para subir otro (por ejemplo la Ficha de cada programa). Si no se sube ninguno se manda el guardado al crearla (tabla `plantilla_adjuntos`). Así UNA plantilla genérica sirve para todos los programas.
 - El archivo se sube a Meta una vez por ejecución y se reutiliza (campañas).
 - Código: `src/PlantillaAdjuntos.php`, `Meta::enviarPlantilla(..., $adjunto)`, `Mensajeria::plantilla(..., $archivo)`. Pruebas: sección "Plantillas con PDF/video arriba" en tests/prueba_logica.php.
+- (30 nov 2026, noche) **Un PDF por programa**: `deploy/pdf_planes/Ficha_<Programa>.pdf` ahora se arma con `docs/publicidad/armar_pdf_completo.py` = presentación «Planes y precios» (fuentes/presentaciones, con QR abajo y su «toque aquí» apuntando al enlace del programa) + ficha de 3 hojas (fuentes/fichas). TuPass, ERP Productoras, TuRemolque y TuRenta: solo presentación con QR a wa.me («Quiero información de …»); su paso de «Precios y planes» ahora manda ese PDF y hay chatbots «Info TuPass/ERP Productoras/TuRemolque/TuRenta» (`ChatbotsTukan::COTIZAN`). TuFactura no se publica. Ver deploy/pdf_planes/LEEME.md.
 
 ## Campañas con Excel/CSV y PDF por campaña (30 nov 2026)
 - En **Campañas → Nueva campaña**: "A quién se envía" = *mis contactos (filtro)* o *una lista que subo (Excel .xlsx o CSV)*. Máximo 5.000 filas.

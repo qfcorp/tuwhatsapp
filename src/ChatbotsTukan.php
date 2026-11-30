@@ -29,7 +29,14 @@ final class ChatbotsTukan
     public const NOMBRES = ['Pedir demo', 'Precios y planes', 'Soporte', 'Hablar con un asesor', 'Tienda gráficos vMix', 'Títulos vMix a medida',
         'Info TuSalón', 'Info TuSpa', 'Info TuGroomer', 'Info TuGuardería Canina', 'Info TuEvento', 'Info TuPlanner', 'Info TuLavadora', 'Info TuMecánica',
         'Info Flota Tukán', 'Info TuHospedaje', 'Info TuAcademia', 'Info TuVocalía Ligas', 'Info TuVocalía Escuelas', 'Info TuVocalía Federaciones',
-        'Info TuGym', 'Info TuConsultorio', 'Info TuCondominio', 'Info TuDron', 'Info TuBroadcast', 'Info WhatsApp Tukán'];
+        'Info TuGym', 'Info TuConsultorio', 'Info TuCondominio', 'Info TuDron', 'Info TuBroadcast', 'Info WhatsApp Tukán',
+        'Info TuPass', 'Info ERP Productoras', 'Info TuRemolque', 'Info TuRenta'];
+
+    /**
+     * (30 nov 2026) Programas que se cotizan a medida: no tienen enlace corto (su QR abre wa.me con «Quiero información de <nombre>»)
+     * y su paso manda la presentación (Ficha_<archivo>.pdf, solo la hoja de planes con el QR) y pasa a una persona.
+     */
+    public const COTIZAN = ['TuPass' => ['p29', 'TuPass'], 'ERP Productoras' => ['p30', 'ERP_Productoras'], 'TuRemolque' => ['p31', 'TuRemolque'], 'TuRenta' => ['p32', 'TuRenta']];
 
     /**
      * (30 nov 2026) Programa del enlace/QR → paso de «Precios y planes» con su ficha. El nombre es el que va en el mensaje del enlace
@@ -70,7 +77,7 @@ final class ChatbotsTukan
                    'fr' => ['informations sur %s', 'information sur %s', 'je veux des informations sur %s', 'infos sur %s'],
                    'it' => ['informazioni su %s', 'informazioni di %s', 'voglio informazioni su %s', 'info su %s']];
         $r = [];
-        foreach (self::ENLACES as $nombre => [$pid]) {
+        foreach (array_merge(self::ENLACES, self::COTIZAN) as $nombre => [$pid]) {
             if (!isset($pasos[$pid])) {
                 throw new RuntimeException("Falta el paso $pid de $nombre en Precios y planes.");
             }
@@ -462,8 +469,8 @@ final class ChatbotsTukan
         $pasos[] = ['id' => 'p26', 'tipo' => 'fin', 'pdf' => 'Ficha_TuGym.pdf', 'texto' => $modular('TuGym', 'gimnasios, crossfit y estudios de yoga, pilates o artes marciales'), 'etiqueta' => 'precios tugym', 'etapa' => 'cotizado'];
         $pasos[] = ['id' => 'p27', 'tipo' => 'fin', 'pdf' => 'Ficha_TuConsultorio.pdf', 'texto' => $modular('TuConsultorio', 'consultorios y clínicas'), 'etiqueta' => 'precios tuconsultorio', 'etapa' => 'cotizado'];
         $pasos[] = ['id' => 'p28', 'tipo' => 'fin', 'pdf' => 'Ficha_TuCondominio.pdf', 'texto' => "📄 Arriba tienes la ficha con todos los detalles de *TuCondominio* (conjuntos, condominios, urbanizaciones y edificios).\n\nTodos los módulos incluidos; el precio depende de cuántos condóminos tengas, + IVA al mes:\n• Hasta 30: \$15\n• De 31 a 80: \$35\n• De 81 a 200: \$75\n• Más de 200: \$150\n\nSu demo la prepara una persona del equipo: escribe *asesor* y te atendemos.", 'etiqueta' => 'precios tucondominio', 'etapa' => 'cotizado'];
-        foreach ([['p29', 'TuPass'], ['p30', 'ERP Productoras'], ['p31', 'TuRemolque'], ['p32', 'TuRenta']] as [$pid, $nombre]) {
-            $pasos[] = ['id' => $pid, 'tipo' => 'persona', 'texto' => "*$nombre* se cotiza según cada negocio. 🙌 En un momento te atiende una persona del equipo con la propuesta.", 'etiqueta' => 'precios ' . mb_strtolower($nombre), 'etapa' => 'interesado'];
+        foreach (self::COTIZAN as $nombre => [$pid, $archivo]) {   // (30 nov 2026) con su presentación en PDF
+            $pasos[] = ['id' => $pid, 'tipo' => 'persona', 'pdf' => 'Ficha_' . $archivo . '.pdf', 'texto' => "*$nombre* se cotiza según cada negocio. 🙌 En un momento te atiende una persona del equipo con la propuesta.", 'etiqueta' => 'precios ' . mb_strtolower($nombre), 'etapa' => 'interesado'];
         }
 
         // Traducciones de los pasos nuevos (en, pt, fr, it)
