@@ -554,7 +554,14 @@ final class Flujos
             Contactos::guardarEtiquetas($db, $lid, $cid, trim((string) $c['etiquetas'] . ', ' . implode(', ', $r['etiquetas']), ', '));
         }
         if ($r['etapa'] !== null && ($contacto['tipo'] ?? '') !== 'personal') {
-            Embudo::mover($db, $lid, $cid, $r['etapa']);
+            // (30 nov 2026) El chatbot solo hace avanzar el embudo (nuevo → interesado → cotizado): nunca baja a un
+            // contacto que ya compró o que alguien marcó como perdido. Ganado y Perdido sí se pueden poner.
+            $orden = ['nuevo' => 1, 'interesado' => 2, 'cotizado' => 3];
+            $actual = (string) ($contacto['etapa'] ?? '');
+            $nueva = (string) $r['etapa'];
+            if (!isset($orden[$nueva]) || $actual === '' || (isset($orden[$actual]) && $orden[$nueva] > $orden[$actual])) {
+                Embudo::mover($db, $lid, $cid, $r['etapa']);
+            }
         }
         $db->prepare('UPDATE contactos SET flujo_id = ?, flujo_paso = ?, flujo_hasta = ? WHERE id = ?')
            ->execute([$r['esperando'] !== null ? $flujo['id'] : null, $r['esperando'], $r['esperando'] !== null ? $ahora->modify('+24 hours')->format('c') : null, $cid]);

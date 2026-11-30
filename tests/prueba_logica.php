@@ -1544,6 +1544,19 @@ ok(str_contains($salidasN()[0]['cuerpo']['text']['body'] ?? '', 'S, M, L'), 'tal
 $whN->procesar($entN('593981000050', $txtN('s'), 'wamid.FL4'));
 $cf = $cN('593981000050');
 igual([Campos::de($cf)['talla'] ?? null, $cf['etapa'], $cf['flujo_id']], ['S', 'interesado', null], 'guardó la talla, movió el embudo y terminó');
+// (30 nov 2026) el chatbot solo hace avanzar el embudo: a quien ya compró no lo baja a Interesado
+Embudo::mover($db, $lN, (int) $cf['id'], 'ganado');
+limpiarSim();
+$whN->procesar($entN('593981000050', $txtN('Hola!'), 'wamid.FL1b'));
+$whN->procesar($entN('593981000050', ['type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => 'f' . $fid . ':p2:0', 'title' => 'Precios']]], 'wamid.FL2b'));
+$whN->procesar($entN('593981000050', $txtN('m'), 'wamid.FL4b'));
+igual($cN('593981000050')['etapa'], 'ganado', 'el chatbot no baja de Ganado a Interesado');
+Embudo::mover($db, $lN, (int) $cf['id'], 'nuevo');
+limpiarSim();
+$whN->procesar($entN('593981000050', $txtN('Hola!'), 'wamid.FL1c'));
+$whN->procesar($entN('593981000050', ['type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => 'f' . $fid . ':p2:0', 'title' => 'Precios']]], 'wamid.FL2c'));
+$whN->procesar($entN('593981000050', $txtN('l'), 'wamid.FL4c'));
+igual($cN('593981000050')['etapa'], 'interesado', 'desde Nuevo sí avanza a Interesado');
 limpiarSim();
 $whN->procesar($entN('593981000051', $txtN('info'), 'wamid.FL5'));
 $whN->procesar($entN('593981000051', $txtN('2'), 'wamid.FL6'));

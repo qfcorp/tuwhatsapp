@@ -316,6 +316,18 @@ ok($r['persona'] && str_contains($r['salidas'][0]['texto'], 'Someone from our te
 $r = Flujos::avanzar((int) $flujos['Pedir demo']['id'], Traducir::pasos($flujos['Pedir demo'], 'es'), null, 'demo', '', null, 'Tukán Software', 'es');
 ok($r['etiquetas'] === [] && count($r['salidas'][0]['opciones']) === 8, 'el primer paso muestra los 8 tipos de negocio en una lista');
 
+echo "== Embudo y etiqueta por programa (30 nov 2026)\n";
+$f = $flujos['Precios y planes'];
+$pasos = Traducir::pasos($f, 'es');
+foreach ([[['1', '1'], 'precios tusalon'], [['Mascotas', 'TuGroomer'], 'precios tugroomer'], [['3', '3'], 'precios flota tukan'], [['Deportes y academias', 'TuVocalía', 'Ligas'], 'precios tuvocalia ligas'],
+          [['Más programas', 'TuGym'], 'precios tugym'], [['Más programas', 'TuCondominio'], 'precios tucondominio'], [['Más programas', 'TuPass'], 'precios tupass']] as [$camino, $etq]) {
+    $r = Flujos::avanzar((int) $f['id'], $pasos, null, 'precios', '', null, 'Tukán Software', 'es');
+    foreach ($camino as $op) {
+        $r = Flujos::avanzar((int) $f['id'], $pasos, $r['esperando'], $op, '', null, 'Tukán Software', 'es');
+    }
+    ok(in_array($etq, $r['etiquetas'], true), "precios: la etiqueta «{$etq}» queda puesta");
+    ok($r['etapa'] === ($etq === 'precios tupass' ? 'interesado' : 'cotizado'), "precios $etq: etapa " . ($etq === 'precios tupass' ? 'Interesado (se cotiza con una persona)' : 'Cotizado (recibió la ficha)'));
+}
 echo "== Títulos vMix a medida (29 nov 2026)\n";
 $f = $flujos['Títulos vMix a medida'];
 $pasos = Traducir::pasos($f, 'es');

@@ -393,15 +393,15 @@ final class ChatbotsTukan
             $pasos[] = ['id' => $id, 'tipo' => 'botones', 'texto' => $txt[0] . "\n\n" . $de[0], 'opciones' => $ops];
         }
         foreach ($P as $id => [$archivo, $t]) {
-            $pasos[] = ['id' => $id, 'tipo' => 'fin', 'pdf' => 'Ficha_' . $archivo . '.pdf', 'texto' => $t[0], 'etiqueta' => 'precios', 'etapa' => 'interesado'];
+            $pasos[] = ['id' => $id, 'tipo' => 'fin', 'pdf' => 'Ficha_' . $archivo . '.pdf', 'texto' => $t[0], 'etiqueta' => 'precios ' . str_replace('_', ' ', mb_strtolower($archivo)), 'etapa' => 'cotizado'];   // (30 nov 2026) etiqueta por programa; recibió la ficha = cotizado
         }
         $pasos[] = ['id' => 'p23', 'tipo' => 'persona', 'texto' => '¡Claro! 🙌 En un momento te atiende una persona del equipo.'];
         // (29 nov 2026) Programas que faltaban en el menú. Sin PDF todavía: TuGym y TuConsultorio con el plan de siempre,
         // TuCondominio por escalas, y los que se cotizan a medida pasan a una persona (no se inventan precios).
         $modular = fn (string $p, string $que) => "📄 Arriba tienes la ficha con todos los detalles de *$p* ($que).\n\n• *Básico:* \$12,99 + IVA al mes, con 3 módulos a elegir (cada módulo más, \$5).\n• *Completo:* \$25 + IVA al mes, con todos los módulos.\n• Cada sede extra: \$5 al mes.\n\n🎁 Pagando 6 meses pagas 5, y pagando el año pagas 10.\n\nSu demo la prepara una persona del equipo: escribe *asesor* y te atendemos.";
-        $pasos[] = ['id' => 'p26', 'tipo' => 'fin', 'pdf' => 'Ficha_TuGym.pdf', 'texto' => $modular('TuGym', 'gimnasios, crossfit y estudios de yoga, pilates o artes marciales'), 'etiqueta' => 'precios', 'etapa' => 'interesado'];
-        $pasos[] = ['id' => 'p27', 'tipo' => 'fin', 'pdf' => 'Ficha_TuConsultorio.pdf', 'texto' => $modular('TuConsultorio', 'consultorios y clínicas'), 'etiqueta' => 'precios', 'etapa' => 'interesado'];
-        $pasos[] = ['id' => 'p28', 'tipo' => 'fin', 'pdf' => 'Ficha_TuCondominio.pdf', 'texto' => "📄 Arriba tienes la ficha con todos los detalles de *TuCondominio* (conjuntos, condominios, urbanizaciones y edificios).\n\nTodos los módulos incluidos; el precio depende de cuántos condóminos tengas, + IVA al mes:\n• Hasta 30: \$15\n• De 31 a 80: \$35\n• De 81 a 200: \$75\n• Más de 200: \$150\n\nSu demo la prepara una persona del equipo: escribe *asesor* y te atendemos.", 'etiqueta' => 'precios', 'etapa' => 'interesado'];
+        $pasos[] = ['id' => 'p26', 'tipo' => 'fin', 'pdf' => 'Ficha_TuGym.pdf', 'texto' => $modular('TuGym', 'gimnasios, crossfit y estudios de yoga, pilates o artes marciales'), 'etiqueta' => 'precios tugym', 'etapa' => 'cotizado'];
+        $pasos[] = ['id' => 'p27', 'tipo' => 'fin', 'pdf' => 'Ficha_TuConsultorio.pdf', 'texto' => $modular('TuConsultorio', 'consultorios y clínicas'), 'etiqueta' => 'precios tuconsultorio', 'etapa' => 'cotizado'];
+        $pasos[] = ['id' => 'p28', 'tipo' => 'fin', 'pdf' => 'Ficha_TuCondominio.pdf', 'texto' => "📄 Arriba tienes la ficha con todos los detalles de *TuCondominio* (conjuntos, condominios, urbanizaciones y edificios).\n\nTodos los módulos incluidos; el precio depende de cuántos condóminos tengas, + IVA al mes:\n• Hasta 30: \$15\n• De 31 a 80: \$35\n• De 81 a 200: \$75\n• Más de 200: \$150\n\nSu demo la prepara una persona del equipo: escribe *asesor* y te atendemos.", 'etiqueta' => 'precios tucondominio', 'etapa' => 'cotizado'];
         foreach ([['p29', 'TuPass'], ['p30', 'ERP Productoras'], ['p31', 'TuRemolque'], ['p32', 'TuRenta']] as [$pid, $nombre]) {
             $pasos[] = ['id' => $pid, 'tipo' => 'persona', 'texto' => "*$nombre* se cotiza según cada negocio. 🙌 En un momento te atiende una persona del equipo con la propuesta.", 'etiqueta' => 'precios ' . mb_strtolower($nombre), 'etapa' => 'interesado'];
         }
