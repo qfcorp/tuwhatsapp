@@ -654,3 +654,8 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Palabras: el nombre del programa solo (tusalon, tugym…) arranca «Precios y planes»; «demo de <programa>», «demo <programa>» y «probar <programa>» arrancan «Pedir demo» (gana la palabra más larga; Soporte y Tienda vMix siguen ganando donde corresponde).
 - Pendiente: «Pedir demo» no ofrece TuGym, TuConsultorio ni TuCondominio (su enlace de demo no está confirmado) ni los programas sin ficha. Para aplicarlo en el servidor: `sudo -iu qf actualizar tuwhatsapp` y luego `php deploy/chatbots_tukan.php` (vuelve a poner los textos de fábrica: borra lo que se haya editado a mano en esos 6 chatbots).
 - Pruebas: tests/prueba_chatbots_tukan.php (1399).
+## 30 nov 2026 — Embudo y etiquetas automáticas
+- Precios y planes ahora etiqueta por programa (`precios tusalon`, `precios tugym`, `precios tuvocalia ligas`…) y pasa al contacto a **Cotizado** (recibió la ficha). TuPass, ERP Productoras, TuRemolque y TuRenta quedan en Interesado (los atiende una persona).
+- Los chatbots solo **hacen avanzar** el embudo (Nuevo → Interesado → Cotizado): ya no bajan a un contacto que está en Ganado o Perdido (cambio en src/Flujos.php). Poner Ganado/Perdido desde un chatbot sigue funcionando.
+- Pruebas: prueba_chatbots_tukan.php (1413) y prueba_logica.php (2 casos nuevos). Al correr `tests/correr.sh` en la nube: `EV_PUERTO=8089 NO_PROXY=127.0.0.1` (el puerto 8091 lo usa otra prueba y el proxy rompe el receptor falso).
+- Servidor: `git pull` y `php deploy/chatbots_tukan.php` para que los chatbots tomen las etiquetas nuevas.
