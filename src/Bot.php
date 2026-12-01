@@ -71,7 +71,8 @@ final class Bot
         $carrito = Pedidos::carrito($db, $linea, $cid, false);
         $itemsCarrito = $carrito ? Pedidos::items($db, (int) $carrito['id']) : [];
         $idioma = Traducir::idiomaPara($linea, $contacto);
-        $sistema = self::sistema($linea, $catalogo, $carrito, $itemsCarrito, $idioma);
+        $docs = self::documentos($db, $lid, $cid);
+        $sistema = self::sistema($linea, $catalogo, $carrito, $itemsCarrito, $idioma, $docs);
         $chat = self::conversacion($db, $cid);
         $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
         $r = tukan_ia_llamar([
@@ -134,6 +135,16 @@ final class Bot
                 return ['ok' => false, 'motivo' => !empty($res['bloqueado']) ? 'No se contestó: llegaste al tope del mes' : 'No se pudo contestar: ' . $res['error'], 'persona' => false];
             }
         }
+        // (1 dic 2026) Si el agente eligió un documento de la lista (la ficha PDF del programa), se manda después de su respuesta.
+        $doc = self::elegirDocumento($j, $docs);
+        $docEnviado = false;
+        if ($doc !== null) {
+            $rd = $mens->medio($linea, Contactos::buscar($db, $lid, $cid), $doc, '', 'bot');
+            $docEnviado = !empty($rd['ok']);
+            if (!$docEnviado) {
+                error_log('tuwhatsapp bot documento: ' . (string) ($rd['error'] ?? ''));
+            }
+        }
         if ($persona) {
             $db->prepare('UPDATE contactos SET silencio_hasta = ?, traspaso_nota = ?, traspaso_en = ? WHERE id = ?')->execute([
                 $ahora->modify('+' . (int) $linea['horas_silencio'] . ' hours')->format('c'),
@@ -141,11 +152,51 @@ final class Bot
             Reparto::alLlegar($db, $linea, Contactos::buscar($db, $lid, $cid), $texto, $ahora);
         }
         return ['ok' => true, 'persona' => $persona,
-                'motivo' => 'Contestó el agente con IA' . ($resumen !== null ? ' (pedido listo para pagar)' : '') . ($persona ? ' y pasó a una persona' : '')];
+                'motivo' => 'Contestó el agente con IA' . ($resumen !== null ? ' (pedido listo para pagar)' : '') . ($docEnviado ? ' y mandó ' . $doc['nombre'] : '') . ($persona ? ' y pasó a una persona' : '')];
+    }
+
+    /**
+     * (1 dic 2026) Documentos PDF que el agente puede mandar: los de los chatbots ACTIVOS de esta línea (en la de Tukán, la ficha de
+     * cada programa). Así solo los negocios que ya tienen fichas en sus chatbots las ofrecen. Se quitan los que ya se le mandaron
+     * a esta persona en los últimos 7 días, para no repetir.
+     * @return array<string, array> nombre del archivo => archivo (como lo guarda el chatbot)
+     */
+    public static function documentos(PDO $db, int $lineaId, int $contactoId): array
+    {
+        $r = [];
+        foreach (Flujos::lista($db, $lineaId) as $f) {
+            if (empty($f['activo'])) {
+                continue;
+            }
+            foreach (Flujos::pasos($f) as $p) {
+                $a = Flujos::archivoValido($p['archivo'] ?? null);
+                if ($a !== null && $a['tipo'] === 'documento' && $a['mime'] === 'application/pdf' && Archivos::ruta($a['ruta']) !== null) {
+                    $r[$a['nombre']] = $a;
+                }
+            }
+        }
+        if (!$r) {
+            return [];
+        }
+        $st = $db->prepare("SELECT DISTINCT media_nombre FROM mensajes WHERE contacto_id = ? AND direccion = 'sale' AND media_nombre IS NOT NULL
+                              AND estado NOT IN ('fallido', 'bloqueado') AND creado > now() - interval '7 days'");
+        $st->execute([$contactoId]);
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $ya) {
+            unset($r[(string) $ya]);
+        }
+        ksort($r);
+        return array_slice($r, 0, 40, true);
+    }
+
+    /** El documento que el agente pidió mandar, solo si está en la lista permitida (nunca un nombre inventado). */
+    public static function elegirDocumento(array $j, array $docs): ?array
+    {
+        $n = trim((string) ($j['documento'] ?? ''));
+        return $n !== '' && isset($docs[$n]) ? $docs[$n] : null;
     }
 
     /** @param string $idioma idioma del cliente ('' = no se sabe: contesta en el mismo idioma en que escribe) */
-    private static function sistema(array $linea, string $catalogo, ?array $carrito, array $items, string $idioma = ''): string
+    private static function sistema(array $linea, string $catalogo, ?array $carrito, array $items, string $idioma = '', array $docs = []): string
     {
         $info = trim((string) ($linea['ia_conocimiento'] ?? ''));
         $nombre = trim((string) ($linea['bot_nombre'] ?? ''));
@@ -182,8 +233,15 @@ final class Bot
             $s .= "- Si el cliente quiere comprar productos del catálogo, ponlos en \"agregar\" con su id y cantidad (solo ids del catálogo).\n"
                 . "- Cuando el cliente confirme que quiere cerrar la compra de lo que hay en su carrito, marca confirmar=true: el sistema le manda el resumen con el total y cómo pagar (tú no escribas el total ni el enlace).\n";
         }
+        if ($docs) {
+            $s .= "\nDocumentos que puedes mandar (nombre exacto de cada archivo):\n- " . implode("\n- ", array_keys($docs)) . "\n"
+                . "- Si el cliente pregunta por uno de esos programas, o quiere información, precios o planes, y hay un documento que corresponde, "
+                . "escribe en \"documento\" su nombre exacto y di en tu respuesta que se lo mandas (el sistema lo envía justo después de tu mensaje). "
+                . "Manda UN solo documento por respuesta, nunca inventes nombres y, si no hay uno que corresponda, deja \"documento\" vacío.\n";
+        }
         $s .= "\nResponde un objeto JSON con: \"respuesta\" (texto para el cliente), \"persona\" (true o false), \"nota\" (resumen para el equipo si persona=true; si no, texto vacío)"
-            . ($catalogo !== '' ? ', "agregar" (lista de {"id": número, "cantidad": número}, o lista vacía) y "confirmar" (true o false)' : '') . '.';
+            . ($catalogo !== '' ? ', "agregar" (lista de {"id": número, "cantidad": número}, o lista vacía) y "confirmar" (true o false)' : '')
+            . ($docs ? ($catalogo !== '' ? ' y' : ',') . ' "documento" (nombre exacto del archivo a mandar, o texto vacío)' : '') . '.';
         return $s;
     }
 

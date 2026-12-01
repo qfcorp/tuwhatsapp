@@ -690,3 +690,8 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Ahora, si al contacto le llegó una campaña en las últimas 72 horas y responde, **no se manda el menú ni el chatbot ni la IA**: se anota "Respondió a una campaña: contestas tú", el robot queda en silencio las horas de silencio del número y el aviso al equipo (reparto, celular, Telegram) sale igual. Código: `Campanias::recibioCampania()` y `Webhook.php`.
 - "BAJA"/"STOP" sigue funcionando antes de esto. Probado en `tests/prueba_logica.php` (1257 bien, 0 mal).
 - Pendiente: el saludo toma la primera palabra del nombre ("Hola La" para "La Barbería - Studio"); usar nombres cortos en la lista.
+
+## El agente con IA manda la ficha PDF (1 dic 2026)
+- Pasó con un cliente de TuGuardería: el agente con IA contestó con texto y ofreció la demo, pero no mandó la ficha, porque solo escribía texto (las fichas las mandaban solo los chatbots por palabra clave/enlace/QR).
+- Ahora, a la IA se le da la lista de PDF que tienen los chatbots ACTIVOS de la línea (en la de Tukán: `Ficha_<Programa>.pdf`). Si el cliente pregunta por un programa o pide información/precios, la IA responde "campo documento" con el nombre exacto y el sistema manda el PDF justo después de su mensaje. Solo uno por respuesta, nunca un nombre inventado, y no se repite uno que ya se le mandó en los últimos 7 días. Código: `Bot::documentos()` y `Bot::elegirDocumento()`.
+- Solo lo ofrecen las líneas que ya tienen fichas en sus chatbots. Probado (1265 bien, 0 mal).
