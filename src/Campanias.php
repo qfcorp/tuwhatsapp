@@ -26,6 +26,18 @@ final class Campanias
         'arret', 'arreter', 'desabonner', 'desinscrire', 'plus de messages',
         'basta', 'disiscrivimi', 'cancellami', 'non voglio piu messaggi', 'annulla iscrizione'];
 
+    /**
+     * (30 nov 2026) ¿Le llegó una campaña en las últimas horas? Si responde a una campaña, el menú automático ("¿qué programa
+     * te interesa?") no le sirve: ya sabe de qué programa se le habló. Lo atiende una persona del equipo.
+     */
+    public static function recibioCampania(PDO $db, int $contactoId, DateTimeImmutable $ahora, int $horas = 72): bool
+    {
+        $st = $db->prepare("SELECT 1 FROM mensajes WHERE contacto_id = ? AND direccion = 'sale' AND origen = 'campania'
+                              AND estado NOT IN ('fallido', 'bloqueado') AND creado > ? LIMIT 1");
+        $st->execute([$contactoId, $ahora->modify('-' . $horas . ' hours')->format('c')]);
+        return (bool) $st->fetchColumn();
+    }
+
     /** ¿El mensaje pide la baja? Solo si es corto y es justo eso (no "dame de baja el pedido de ayer"). */
     public static function pideBaja(string $texto): bool
     {

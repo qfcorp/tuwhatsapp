@@ -684,3 +684,9 @@ Igualar los webhooks de Kapso. Clave de módulo `webhooks_salientes` (incluido e
 - Las personas nuevas del Excel se guardan como Clientes (las que ya estaban no se tocan). Nunca se escribe a Personales ni a quien pidió la baja. El formulario exige marcar que esas personas pueden recibir el mensaje (Meta).
 - Si la plantilla lleva PDF/video/imagen arriba, la campaña pide el archivo (o usa el guardado al crear la plantilla); se guarda en `campanias.adjunto_*` y se sube a Meta una vez para toda la campaña.
 - Código: `src/ListaCampania.php`, `Campanias::preparar/crear/valores/procesar`. Pruebas: sección "Campaña con lista de Excel/CSV y PDF" en tests/prueba_logica.php.
+
+## Respuesta a una campaña: el robot no manda el menú (30 nov 2026)
+- Pasó con la campaña de TuSalón: al responder a la plantilla, nuestro robot mandaba el menú genérico ("¿Qué programa te interesa?").
+- Ahora, si al contacto le llegó una campaña en las últimas 72 horas y responde, **no se manda el menú ni el chatbot ni la IA**: se anota "Respondió a una campaña: contestas tú", el robot queda en silencio las horas de silencio del número y el aviso al equipo (reparto, celular, Telegram) sale igual. Código: `Campanias::recibioCampania()` y `Webhook.php`.
+- "BAJA"/"STOP" sigue funcionando antes de esto. Probado en `tests/prueba_logica.php` (1257 bien, 0 mal).
+- Pendiente: el saludo toma la primera palabra del nombre ("Hola La" para "La Barbería - Studio"); usar nombres cortos en la lista.

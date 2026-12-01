@@ -3560,6 +3560,24 @@ $trA = Traducir::datos(Flujos::buscar($db, $lI, $fA));
 igual([$trA['en']['pasos']['p1']['opciones'], isset($trA['en']['pasos']['p2'])], [['Clothes', 'Shoes'], false], 'opción vacía y paso borrado: cada traducción sigue con su opción');
 igual(array_column(Traducir::pasos(Flujos::buscar($db, $lI, $fA), 'en')[0]['opciones'], 'titulo'), ['Clothes', 'Shoes'], '…y así le llega al cliente');
 
+echo "== Responde a una campaña: el robot no manda el menú\n";
+$telRC = '593981000500';
+$whI->procesar($entI($telRC, 'hola', 'wamid.RC0'));   // ya es contacto
+$cRC = Contactos::porTelefono($db, $lI, $telRC);
+$db->exec("DELETE FROM mensajes WHERE contacto_id = " . (int) $cRC['id'] . " AND direccion = 'sale'");
+$db->prepare("UPDATE contactos SET silencio_hasta = NULL WHERE id = ?")->execute([$cRC['id']]);
+igual(Campanias::recibioCampania($db, (int) $cRC['id'], $hoyM), false, 'sin campaña reciente: no cuenta');
+$db->prepare("INSERT INTO mensajes (linea_id, contacto_id, direccion, origen, texto, estado, leido, creado) VALUES (?, ?, 'sale', 'campania', 'Hola, TuSalón...', 'enviado', true, ?)")
+   ->execute([$lI, $cRC['id'], $hoyM->modify('-5 minutes')->format('c')]);
+igual(Campanias::recibioCampania($db, (int) $cRC['id'], $hoyM), true, 'con campaña de hace 5 minutos: cuenta');
+igual(Campanias::recibioCampania($db, (int) $cRC['id'], $hoyM->modify('+5 days')), false, 'pasados 3 días ya no cuenta');
+$whI->procesar($entI($telRC, 'hola me interesa', 'wamid.RC1'));
+$autos = (int) $db->query("SELECT count(*) FROM mensajes WHERE contacto_id = " . (int) $cRC['id'] . " AND direccion = 'sale' AND origen IN ('auto', 'bot', 'flujo')")->fetchColumn();
+igual($autos, 0, 'al responder a una campaña el robot no manda el menú');
+$motRC = (string) $db->query("SELECT motivo FROM mensajes WHERE contacto_id = " . (int) $cRC['id'] . " AND direccion = 'entra' ORDER BY id DESC LIMIT 1")->fetchColumn();
+ok(str_contains($motRC, 'Respondió a una campaña'), 'queda anotado el motivo: ' . $motRC);
+ok(!empty(Contactos::buscar($db, $lI, (int) $cRC['id'])['silencio_hasta']), 'el robot queda en silencio para que atienda una persona');
+
 echo "\nResultado: $bien bien, $mal mal\n";
 echo $mal === 0 ? "TODO BIEN\n" : "HAY FALLAS\n";
 exit($mal === 0 ? 0 : 1);

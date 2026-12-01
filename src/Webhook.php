@@ -300,6 +300,14 @@ final class Webhook
                 $this->motivo((int) $id, 'La cuenta no está al día: no se contesta solo');
                 return;
             }
+            // Respondió a una campaña: no se le manda el menú genérico. Se avisa al equipo (reparto, celular y Telegram ya salen
+            // abajo) y se silencia el robot el mismo tiempo que cuando contesta una persona, para que atienda alguien.
+            if (($contacto['tipo'] ?? '') !== 'personal' && Campanias::recibioCampania($this->db, (int) $contacto['id'], $ahora)) {
+                $this->db->prepare('UPDATE contactos SET silencio_hasta = ? WHERE id = ?')
+                   ->execute([$ahora->modify('+' . (int) $linea['horas_silencio'] . ' hours')->format('c'), $contacto['id']]);
+                $this->motivo((int) $id, 'Respondió a una campaña: contestas tú (el robot no manda el menú)');
+                return;
+            }
             $idBoton = (string) ($m['interactive']['button_reply']['id'] ?? $m['interactive']['list_reply']['id'] ?? '');
             $libre = ($contacto['tipo'] ?? '') !== 'personal'
                   && !(!empty($contacto['silencio_hasta']) && new DateTimeImmutable((string) $contacto['silencio_hasta']) > $ahora);
