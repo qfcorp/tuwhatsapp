@@ -3578,6 +3578,28 @@ $motRC = (string) $db->query("SELECT motivo FROM mensajes WHERE contacto_id = " 
 ok(str_contains($motRC, 'Respondió a una campaña'), 'queda anotado el motivo: ' . $motRC);
 ok(!empty(Contactos::buscar($db, $lI, (int) $cRC['id'])['silencio_hasta']), 'el robot queda en silencio para que atienda una persona');
 
+echo "== El agente con IA puede mandar la ficha PDF de un programa\n";
+$bytesPdf = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
+$rutaPdf = Archivos::guardarBytes($bytesPdf, 'application/pdf', (int) $lineaI['empresa_id']);
+$fD = Flujos::crear($db, $lI, 'Info TuGuardería', 'palabras', 'xyzinfoguarderia');
+$db->prepare('UPDATE flujos SET activo = true, pasos = ? WHERE id = ?')->execute([json_encode([
+    ['id' => 'p1', 'tipo' => 'fin', 'texto' => 'Arriba la ficha', 'archivo' => ['tipo' => 'documento', 'mime' => 'application/pdf', 'nombre' => 'Ficha_TuGuarderia_Canina.pdf', 'bytes' => strlen($bytesPdf), 'ruta' => $rutaPdf]],
+]), $fD]);
+$cDoc = Contactos::porTelefono($db, $lI, '593981000500');
+$docs = Bot::documentos($db, $lI, (int) $cDoc['id']);
+igual(array_keys($docs), ['Ficha_TuGuarderia_Canina.pdf'], 'la lista trae las fichas PDF de los chatbots activos');
+igual(Bot::elegirDocumento(['documento' => 'Ficha_TuGuarderia_Canina.pdf'], $docs)['nombre'] ?? null, 'Ficha_TuGuarderia_Canina.pdf', 'si el agente pide una ficha de la lista, se manda');
+igual(Bot::elegirDocumento(['documento' => 'Inventada.pdf'], $docs), null, 'un nombre inventado no se manda');
+igual(Bot::elegirDocumento(['documento' => ''], $docs), null, 'sin documento no se manda nada');
+$sisD = (new ReflectionMethod(Bot::class, 'sistema'))->invoke(null, ['nombre' => 'Shop', 'horario' => '{}'], '', null, [], 'es', $docs);
+ok(str_contains($sisD, 'Ficha_TuGuarderia_Canina.pdf') && str_contains($sisD, '"documento"'), 'al agente se le dice qué fichas puede mandar');
+$sisN = (new ReflectionMethod(Bot::class, 'sistema'))->invoke(null, ['nombre' => 'Shop', 'horario' => '{}'], '', null, [], 'es', []);
+ok(!str_contains($sisN, '"documento"'), 'sin fichas no se le pide nada de documentos');
+$db->prepare("INSERT INTO mensajes (linea_id, contacto_id, direccion, origen, tipo, texto, media_nombre, estado, leido, creado) VALUES (?, ?, 'sale', 'bot', 'documento', '[Documento]', 'Ficha_TuGuarderia_Canina.pdf', 'enviado', true, now())")->execute([$lI, $cDoc['id']]);
+igual(array_keys(Bot::documentos($db, $lI, (int) $cDoc['id'])), [], 'si ya se le mandó esa ficha, no se vuelve a ofrecer');
+$db->exec("UPDATE flujos SET activo = false WHERE id = $fD");
+igual(Bot::documentos($db, $lI, (int) $cDoc['id'] + 0), [], 'chatbot apagado: no se ofrece');
+
 echo "\nResultado: $bien bien, $mal mal\n";
 echo $mal === 0 ? "TODO BIEN\n" : "HAY FALLAS\n";
 exit($mal === 0 ? 0 : 1);
