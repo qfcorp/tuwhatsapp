@@ -293,6 +293,10 @@ function tukan_idioma_iniciar(): void
         return;
     }
     $GLOBALS['__tukan_traduciendo'] = true;
+    // Precaución (4 dic 2026): la traducción usa muchas expresiones regulares; en TuHospedaje, con el JIT de PCRE encendido,
+    // `php -S` se cayó tras ~570 páginas traducidas. Sin JIT no pasó. Solo se apaga en esta página (no en español) y cuesta
+    // ~30 % más de tiempo de traducción (unos 9 ms en una página grande). En php-fpm vuelve a su valor en la página siguiente.
+    ini_set('pcre.jit', '0');
     ob_start(function (string $buf) use ($idioma) {
         foreach (headers_list() as $h) {
             if (stripos($h, 'Content-Type:') === 0 && stripos($h, 'text/html') === false) {
