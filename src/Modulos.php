@@ -33,6 +33,10 @@ final class Modulos
         'transcripcion' => ['Transcripción de notas de voz',
                  'Convierte en texto las notas de voz y audios que te mandan los clientes, con un botón «Ver transcripción» en el chat. Opcional: que el chatbot y la IA lo lean como si el cliente lo hubiera escrito. Con tope de minutos al mes.',
                  ['transcripcion']],
+        // (5 dic 2026) Las novedades, promociones y recordatorios que escribe Tukán Software llegan al administrador. Incluido en todos los planes; se puede apagar.
+        'avisos' => ['Avisos de Tukán',
+                 'Las novedades, promociones y recordatorios de Tukán Software llegan al administrador en una ventana al entrar (una por día) y en la campanita de la barra de arriba. Va en todos los planes y no cuesta; se puede apagar.',
+                 []],
     ];
 
     /** Vienen APAGADOS, ni la demo ni ningún plan los traen (9 nov 2026): la factura electrónica se enciende como extra. */
@@ -43,14 +47,14 @@ final class Modulos
      * clave => [nombre, precio, números, usuarios, extras incluidos, tope de IA en dólares]
      */
     public const PLANES = [
-        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion'], 3],      // (10 nov 2026) antes $20
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion'], 3], // (10 nov 2026) antes $25
+        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos'], 3],      // (10 nov 2026) antes $20
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos'], 3], // (10 nov 2026) antes $25
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0];
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos' => 0];
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
-    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático']];
+    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos' => ['🔔', 'Extras']];
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',

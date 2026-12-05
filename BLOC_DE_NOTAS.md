@@ -1,4 +1,10 @@
 
+## 5 dic 2026 — Avisos de Tukán conectados (rama idiomas-ingles, PR #21)
+- `src/tukan_avisos.php` = copia sin cambios de tukan-central/compartido (rama avisos-tukan, PR #9). `app/bootstrap.php`: `tukan_avisos_config` + `tukan_avisos_iniciar` antes del idioma; campanita en la barra y ventana antes de `</body>` en `app/vistas/_diseno.php`.
+- Solo el administrador de la cuenta (rol `admin`, no `es_super`, no app de iPhone). Cliente = id de la empresa (el mismo que ve el Panel). Módulo nuevo `avisos` en `Modulos::LISTA` ($0, en `todo` y `todo_ia`); `db/schema.sql` lo suma una vez a las cuentas existentes.
+- Pruebas: `tests/prueba_web_avisos.sh` (nuevo, 28 OK). `correr.sh`: ajustadas 3 comprobaciones que listan los módulos (`prueba_logica.php` línea 999, `prueba_web.sh` líneas 1230 y 1260); el resto igual que antes.
+- Pendiente: desplegar y probar con `php src/tukan_avisos.php probar` (con el `.env` cargado).
+
 ## 29 nov 2026 — Soporte: tabla/goleadores y postergar partido
 - Comandos nuevos del bot: «tabla <campeonato>», «goleadores <campeonato>» (consulta de solo lectura, sin aprobación).
 - Acción nueva (automática, con Aprobar): postergar o suspender partido.

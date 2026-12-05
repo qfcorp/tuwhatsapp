@@ -509,7 +509,23 @@ tukan_idioma_config([
     'defecto'   => fn () => getenv('TUWA_IDIOMA_PRUEBA') ?: null,      // solo en pruebas (forzar un idioma)
     'faltantes' => getenv('TUWA_IDIOMA_FALTANTES') ?: null,   // solo en pruebas (anota lo que falta traducir)
 ]);
+
+// ---------------------------------------------------------------------
+// Avisos de Tukán (copia sin cambios de tukan-central/compartido/tukan_avisos.php; guía: compartido/LEEME_AVISOS.md).
+// Solo el ADMINISTRADOR de la cuenta ve la ventana al entrar (una por día) y la campanita 🔔: no los agentes, ni el personal de Tukán dando
+// soporte (es_super), ni la app de iPhone (Apple 3.1.1: nada de promociones). Módulo «avisos» por cuenta (src/Modulos.php).
+// Va ANTES del idioma para que el JSON de los clics no se traduzca. Si el Panel Tukán Central no contesta, todo sigue igual.
+// ---------------------------------------------------------------------
+require_once RAIZ . '/src/tukan_avisos.php';
+tukan_avisos_config([
+    'activo'   => fn () => modulo('avisos'),
+    'es_admin' => fn () => usuario() !== null && !es_super() && (usuario()['rol'] ?? '') === 'admin' && !en_app_ios(),
+    'admin'    => fn () => ['id' => (string) (usuario()['id'] ?? ''), 'nombre' => (string) (usuario()['nombre'] ?? '')],
+    'cliente'  => fn () => (string) (empresa_actual()['id'] ?? ''),   // el mismo id de cliente que ve el Panel Tukán Central
+    'plan'     => fn () => \TuWhatsApp\Modulos::planDe(empresa_actual() ?? []),
+]);
 if (PHP_SAPI !== 'cli' && !defined('TUWA_SIN_IDIOMA')) {
+    tukan_avisos_iniciar();   // atiende POST ?tukan_avisos=evento (JSON) y termina
     tukan_idioma_iniciar();
 }
 

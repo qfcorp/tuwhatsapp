@@ -1131,6 +1131,12 @@ UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = 
     WHERE modulos NOT LIKE '%pasos_avanzados%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_d', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_d');
 
+-- (5 dic 2026) Avisos de Tukán: el módulo nuevo viene incluido en los dos planes; se les agrega una sola vez a las cuentas que ya existían
+-- (la marca en ajustes evita volver a encenderlo si alguien lo apaga después). Idempotente.
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'avisos')
+    WHERE modulos NOT LIKE '%avisos%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos');
+
 -- Archivo (PDF, video o imagen) que va arriba de una plantilla: se guarda al crearla y se usa si al enviar no se sube otro. Idempotente.
 CREATE TABLE IF NOT EXISTS plantilla_adjuntos (
     linea_id       integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,

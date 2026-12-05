@@ -285,6 +285,19 @@ Qué se puede hacer desde el panel (cada cliente es una **empresa**; Tukán no c
 - Los precios de los módulos sueltos (encender uno fuera del plan) están en `src/Modulos.php` (`PRECIOS`) y son **provisionales**.
 - No hay cobros dentro del programa (los pagos se anotan en el panel), ni pedidos de demo, ni tickets: por eso no tiene *Registrar pago*, *Finanzas* ni *Solicitudes*.
 
+## Avisos de Tukán (5 dic 2026)
+
+Los mensajes que Tukán Software escribe en **Panel Tukán Central → Más → Avisos de Tukán** (novedad, promoción, recordatorio, urgente) les salen al **administrador** de cada cuenta:
+una **ventana al entrar** (máximo una por día; la urgente no se cierra hasta «Ya lo leí») y la **campanita 🔔** de la barra de arriba con todos los avisos vigentes.
+No los ven los agentes, el personal de Tukán dando soporte (`es_super`) ni la app de iPhone (Apple 3.1.1: nada de promociones).
+
+- Código: `src/tukan_avisos.php` (copia **sin cambios** de `tukan-central/compartido/tukan_avisos.php`, rama `avisos-tukan`; guía `compartido/LEEME_AVISOS.md`), configurado en `app/bootstrap.php` (antes del idioma: `activo`, `es_admin`, `admin`, `cliente` = id de la cuenta, `plan`), `tukan_avisos_campanita()` en la barra y `tukan_avisos_html()` antes de `</body>` en `app/vistas/_diseno.php`.
+- Módulo **`avisos`** («Avisos de Tukán», $0, en los dos planes; `src/Modulos.php`): se apaga por cuenta desde el Panel Tukán o desde Clientes de Tukán. `db/schema.sql` lo enciende una sola vez a las cuentas que ya existían (marca `migr_modulos_avisos`). Apagado = no pide nada al Panel ni dibuja nada.
+- Usa `TUKAN_CENTRAL_ID/SECRET/URL` de `config/.env`; no necesita tablas nuevas ni variables nuevas. `TUKAN_AVISOS=0` lo apaga en todo el servidor. Si el Panel no contesta, la página abre igual (espera 3 s como máximo y usa la copia guardada en `/tmp/tukan-avisos-<id>`).
+- Probar en el servidor: `cd /var/www/tuwhatsapp && set -a && . config/.env && set +a && php src/tukan_avisos.php probar` (debe decir «AVISOS: FUNCIONAN»).
+- Sin CSP propia. Si algún día se agrega: pasar `'nonce'`, dejar `img-src` el origen del Panel y `connect-src 'self'`.
+- Prueba: `bash tests/prueba_web_avisos.sh` (necesita `../tukan-central` con Avisos y PostgreSQL; 28 pruebas por HTTP).
+
 ## Términos y condiciones
 - Páginas públicas: `/terminos.php` (qué paga el cliente a Tukán y a Meta, reglas de uso, suspensión, ley de Ecuador) y `/tratamiento-datos.php` (acuerdo de encargado de tratamiento según la LOPDP).
 - El administrador de cada cliente los acepta al entrar la primera vez (se guarda quién, cuándo y desde qué IP). Si se cambian, se sube `Terminos::VERSION` y se vuelven a pedir. Tukán ve en la ficha del cliente si ya aceptó.
