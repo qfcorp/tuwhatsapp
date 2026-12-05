@@ -66,6 +66,17 @@
     "Pausa sola si el destino falla",
     "Registro de entregas con reenvío"
    ]
+  },
+  {
+   "id": "avisos_tukan",
+   "etiqueta": "Avisos de Tukán",
+   "titulo": "Las novedades de Tukán, dentro de tu panel",
+   "puntos": [
+    "Ventana al entrar: una sola por día",
+    "Campanita con todos los avisos y los no leídos",
+    "Los urgentes no se pierden hasta leerlos",
+    "Para administradores · sin costo, en todos los planes"
+   ]
   }
  ],
  "comparacion": {

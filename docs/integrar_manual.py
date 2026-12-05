@@ -4,7 +4,7 @@ Uso: python3 integrar_manual.py [--sin-pdf]"""
 import os, re, sys, html, glob, subprocess
 D = os.path.dirname(os.path.abspath(__file__))
 MAN = os.path.join(D, 'manual', 'manual.html')
-ORDEN = ['diagnostico', 'api_mcp', 'formularios', 'pasos_avanzados', 'transcripcion', 'webhooks_salientes']
+ORDEN = ['diagnostico', 'api_mcp', 'formularios', 'pasos_avanzados', 'transcripcion', 'webhooks_salientes', 'avisos_tukan']
 CSS = """  /* nuevo-css */
   pre { background: #14213D; color: #F7F7F4; padding: 9px 12px; border-radius: 6px; font-size: 8.8pt; line-height: 1.4; white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; margin: 6px 0 12px; }
   code { background: #F1EFE8; border-radius: 3px; padding: 0 4px; font-size: 9.4pt; }

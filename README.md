@@ -142,6 +142,16 @@ Cada persona del equipo conecta su Telegram y le llegan los mensajes de sus clie
   todos (lo avisa en pantalla) y quita el webhook del bot viejo. Solo se desconecta a alguien si Telegram lo dice en su respuesta (403, o 400 "chat not found").
   Aviso de prueba: máximo 3 por hora (no en la cuenta de muestra de Google). Las llamadas a Telegram duran como máximo 2 s y van después de la respuesta automática.
 
+## Avisos de Tukán (4 dic 2026)
+
+Los mensajes que Tukán Software escribe en el **Panel Tukán Central → Más → Avisos** (novedad, promoción, recordatorio, urgente) les llegan a los **administradores de cada cuenta**: una **ventana al entrar** (máximo una por día; la urgente no se cierra hasta tocar «Entendido») y la **campanita 🔔** arriba, junto al nombre. Es el módulo **`avisos_tukan`**: sin precio, incluido en los dos planes y se apaga por cliente (Clientes de Tukán → ficha, o el Panel). El cliente no lo ve en «Qué incluye».
+- **Quién NO lo ve:** agentes, el personal de Tukán (ni en su cuenta ni mirando la de un cliente), las cuentas demo y la de muestra de Google, y la app de iPhone (regla 3.1.1 de Apple; la app de Android sí). La API, el MCP y los webhooks no se tocan: la pieza solo corre en la parte web (`public/index.php`), no donde se define `TUWA_SIN_SESION`.
+- **Código:** `src/tukan_avisos.php` (copia sin cambios de `tukan-central/compartido/`); bloque «Avisos de Tukán» en `app/bootstrap.php` (antes del idioma y de la revisión CSRF de `index.php`); campanita en `app/vistas/_diseno.php`; módulo en `src/Modulos.php` (`schema.sql` lo enciende una vez a las cuentas que ya existían). Usa las variables `TUKAN_CENTRAL_ID/SECRET/URL` que deja `deploy/conectar_central.sh`.
+- **Datos:** carpeta `datos/avisos` (o `TUWA_DATOS`), que `deploy/instalar.sh` crea y deja escribible por `www-data`.
+- **Probar en el servidor:** `sudo -u www-data php src/tukan_avisos.php probar config/.env <id de la cuenta>` debe decir «AVISOS: FUNCIONAN».
+- **Pruebas:** `DB_USER=postgres PGPASSWORD=… bash tests/prueba_web_avisos.sh` (49 comprobaciones con Chromium y un Panel de prueba; necesita `../tukan-central` y Playwright).
+- Manual: capítulo «Avisos de Tukán» (`docs/nuevo/avisos_tukan.md` → `docs/Manual_WhatsApp_Tukan.pdf`) y una diapositiva en la presentación.
+
 ## Idiomas (botón 🌐)
 
 Arriba a la derecha está el botón **🌐**: el programa se usa en **español, inglés, francés, portugués o italiano**.

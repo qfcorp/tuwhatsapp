@@ -86,6 +86,7 @@
     <li><!-- nuevo-ind -->Pasos avanzados en los chatbots <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Transcripción de notas de voz <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Avisos a otros sistemas (Conexiones salientes) <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Avisos de Tukán <span class="nuevo">NUEVO</span></li>
   </ol>
   <div class="caja azul">
     <b>Lo de siempre sigue igual:</b> conectar tu número con código QR, plantillas de Meta, campañas, seguimientos, embudo, enlaces y QR, integraciones,
@@ -885,6 +886,23 @@ app.post(&#x27;/tukan&#x27;, express.raw({ type: &#x27;application/json&#x27; })
   <ul><li><b>¿Frena esto mis mensajes?</b> No. Primero se guarda el aviso y otro proceso lo entrega aparte; si tu sistema está caído, WhatsApp sigue normal.</li><li><b>¿Puedo usar una dirección de mi red interna o <code>http://</code>?</b> No: solo <code>https://</code> a direcciones públicas, por seguridad.</li><li><b>Me llegó dos veces el mismo aviso.</b> Puede pasar si tu sistema tardó en contestar. Usa <code>X-Tukan-Delivery</code> para ignorar repetidos.</li><li><b>¿En qué orden llegan?</b> Normalmente en orden, pero con reintentos puede no ser así: usa el campo <code>creado</code>.</li><li><b>Perdí la clave secreta.</b> Toca <b>Clave secreta nueva</b> (la anterior deja de servir; actualízala en tu sistema).</li><li><b>El destino se pausó solo.</b> Falló 20 veces seguidas. Revisa que tu sistema esté arriba y toca <b>Activar</b>.</li><li><b>¿Cuántos destinos puedo tener?</b> Hasta 10 por cuenta.</li></ul>
 </section>
 <!-- /nuevo:webhooks_salientes -->
+<!-- nuevo:avisos_tukan -->
+<section class="capitulo" id="cavisos_tukan">
+  <h2>30. Avisos de Tukán <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Las novedades, promociones y recordatorios que Tukán Software escribe para sus clientes llegan <b>a los administradores de tu cuenta</b> dentro de WhatsApp Tukán:</p>
+  <ul><li>Una <b>ventana al entrar</b>, <b>una sola por día</b> (la urgente primero, luego la más nueva).</li><li>La <b>campanita 🔔</b> arriba, junto a tu nombre, con todos los avisos y cuántos no has leído.</li><li>Los <b>recordatorios</b> salen como una franja discreta arriba de la pantalla, sin molestar.</li><li>Los <b>urgentes</b> no se cierran hasta tocar «Entendido» (si recargas sin leerlos, vuelven a salir).</li></ul>
+  <p>El módulo viene incluido en todos los planes, sin costo, y Tukán lo puede apagar por cliente.</p>
+  <h3>Ejemplo</h3>
+  <p>Tukán avisa «Mañana de 23:00 a 23:30 no habrá servicio». Al entrar, el administrador ve la ventana, toca «Entendido» y el aviso queda en la campanita como leído.</p>
+  <h3>Paso a paso</h3>
+  <ol><li>Entra como <b>administrador</b> de tu cuenta: la ventana sale sola (máximo una por día).</li><li>Toca «Entendido» para cerrarla, o «No mostrar más» para que ese aviso no vuelva a salir.</li><li>Para releer todo, toca la campanita 🔔 y elige un aviso. «Marcar todo como leído» limpia el contador.</li><li>Si el aviso trae un botón («Ver cómo», «Renovar»), tócalo: abre la página indicada.</li></ol>
+  <h3>Quién lo ve y quién no</h3>
+  <ul><li><b>Sí:</b> los administradores de cada cuenta (cada uno lleva su propia cuenta de leídos).</li><li><b>No:</b> los agentes, el personal de Tukán, las cuentas demo y la cuenta de muestra de Google, ni la app de iPhone (regla de Apple). La app de Android sí.</li><li>No cambia nada de la API, el MCP ni los webhooks: es solo para quien entra al panel.</li></ul>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Por qué no me sale la ventana?</b> Ya salió la de hoy (queda en la campanita), no eres administrador, tu cuenta es una demo, o Tukán apagó el módulo para tu cuenta.</li><li><b>¿Me cobran por esto?</b> No: es parte de tu plan.</li><li><b>¿Qué pasa si Tukán no responde?</b> Nada: el programa sigue normal y se muestra la última copia guardada.</li><li><b>Para Tukán:</b> Clientes → el cliente → módulo «Avisos de Tukán» (o en el Panel Tukán Central, por programa o por cliente). Instalar: <code>deploy/instalar.sh</code> crea <code>datos/avisos</code>; probar con <code>sudo -u www-data php src/tukan_avisos.php probar config/.env &lt;id de la cuenta&gt;</code>.</li></ul>
+</section>
+<!-- /nuevo:avisos_tukan -->
 
 </body>
 </html>
