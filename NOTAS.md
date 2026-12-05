@@ -1,5 +1,15 @@
 # WhatsApp Tukán — Estado y pasos para continuar
-*Actualizado: 25 nov 2026*
+*Actualizado: 4 dic 2026*
+
+## 🌐 Idiomas del panel completos: es, en, fr, pt, it (4 dic 2026)
+- La pieza compartida `src/tukan_idiomas.php` ahora es la **v2** (copia sin cambios de `tukan-central/compartido`): plantillas con `{s}` y `{n}` juntas y «Texto ·» al final.
+- Diccionarios `idiomas/en|fr|pt|it.php`: de unas 1.370 a unas **2.670 frases** por idioma (en 2.671, fr 2.661, pt 2.621, it 2.659). Se completaron app del celular, cobros, flujos/chatbots, chat, llamadas, tienda, formularios, claves de API, catálogo, campañas, asistente, firebase, pedidos, cuenta y los avisos que salen arriba de cada pantalla (guardado, error, etc.).
+- **Errores de la API v2 y del MCP (JSON):** salen en el idioma de la cabecera `Accept-Language` (es, en, fr, pt, it; sin cabecera, español). Se hace en `ApiError` y `Mcp::error/resultadoError` con `idioma_api()` (`app/bootstrap.php`). No se usa `?lang=` porque la API rechaza datos desconocidos. Prueba: `php tests/prueba_idiomas_api.php` (12; también en `tests/correr.sh`).
+- Mensajes al cliente final (menú automático, chatbots, pedido, pago, cotización PDF, correos de aviso): ya salían en el idioma del cliente (`src/FrasesCliente.php`, `src/Traducir.php`, `src/IdiomaCliente.php`, 23 nov 2026); no se tocaron.
+- **Cómo agregar frases:** correr las pantallas con `TUWA_IDIOMA_PRUEBA=en TUWA_IDIOMA_FALTANTES=/tmp/f.txt bash tests/correr.sh` (las pruebas que esperan texto en español fallarán: es normal, lo que importa es el archivo). Lo que queda en `/tmp/f.txt` se traduce y se agrega a `idiomas/xx.php`. Ojo: si el texto es «Etiqueta: …» con punto final y lleva `{s}`/`{n}`, agregar también la versión sin el punto final (el motor primero quita el punto y busca la etiqueta).
+- **No se traduce a propósito:** términos y condiciones, política de privacidad, tratamiento de datos y eliminación de datos (texto legal, queda en español), documentos del SRI, mensajes que el cliente final escribe, prefill de WhatsApp («Hola, quiero…»), nombres de productos/clientes, y el texto de descripción de las herramientas MCP/API (lo lee un agente, no una persona).
+- Pruebas hechas: `tests/prueba_idiomas.php` (43), `tests/prueba_idiomas_api.php` (12), recorrido de pantallas con `TUWA_IDIOMA_PRUEBA=en` (de 688 textos sin traducir quedaron 392, casi todos texto legal, marcas y datos de prueba), `tests/correr.sh` en español: todo bien salvo `prueba_eventos.php`, que ya fallaba antes de este cambio en este entorno (avisos a un receptor local).
+- Pendiente: recorrer a mano en fr/pt/it las pantallas con más texto (revisión de redacción por una persona nativa); regenerar el manual PDF (`docs/Manual_WhatsApp_Tukan.pdf`) con la captura del botón 🌐; el texto «Procesando…» sale de `tukan-ui.js` compartido y sigue en español.
 
 ## 🔑 Súper usuario entra por el login normal con su clave y código de 2 pasos del Panel Tukán (25 nov 2026, rama super-login-central)
 - Antes: el personal de Tukán solo entraba con el botón «Entrar» del Panel Tukán Central (y con `TUKAN_SOLO_CENTRAL=1` el login normal lo rechazaba).

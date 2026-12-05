@@ -513,6 +513,21 @@ if (PHP_SAPI !== 'cli' && !defined('TUWA_SIN_IDIOMA')) {
     tukan_idioma_iniciar();
 }
 
+/**
+ * Idioma de las respuestas de la API y del MCP (errores en JSON): sale de la cabecera Accept-Language
+ * (es, en, fr, pt, it; la primera que se reconozca). Sin cabecera, español.
+ */
+function idioma_api(): string
+{
+    foreach (explode(',', strtolower((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''))) as $parte) {
+        $c = substr(trim($parte), 0, 2);
+        if (in_array($c, ['es', 'en', 'fr', 'pt', 'it'], true)) {
+            return $c;
+        }
+    }
+    return 'es';
+}
+
 /** Igual que ayuda(), pero en dos partes para textos que llevan PHP adentro. */
 function ayuda_inicio(): string
 {

@@ -141,7 +141,7 @@ final class Mcp
     /** Un error de la herramienta (no del protocolo): el agente lo lee y puede corregirse. */
     public static function resultadoError(string $codigo, string $mensaje, array $extra = []): array
     {
-        $cuerpo = ['ok' => false, 'codigo' => $codigo, 'error' => $mensaje] + $extra;
+        $cuerpo = ['ok' => false, 'codigo' => $codigo, 'error' => self::tr($mensaje)] + $extra;
         return ['content' => [['type' => 'text', 'text' => json_encode($cuerpo, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]], 'structuredContent' => (object) $cuerpo, 'isError' => true];
     }
 
@@ -152,6 +152,12 @@ final class Mcp
 
     public static function error(int|string|null $id, int $codigo, string $mensaje): array
     {
-        return ['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => $codigo, 'message' => $mensaje]];
+        return ['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => $codigo, 'message' => self::tr($mensaje)]];
+    }
+
+    /** Texto en el idioma de quien llama (Accept-Language); sin traducción queda en español. */
+    private static function tr(string $mensaje): string
+    {
+        return function_exists('tukan_tr') && function_exists('idioma_api') ? tukan_tr($mensaje, idioma_api()) : $mensaje;
     }
 }

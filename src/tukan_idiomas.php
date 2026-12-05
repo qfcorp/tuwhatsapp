@@ -30,7 +30,7 @@ declare(strict_types=1);
  *   ... para JavaScript: <?= tukan_idioma_js(['Enviando…', 'No se pudo enviar']) ?>  → window.TR('Enviando…')
  */
 
-const TUKAN_IDIOMAS_VERSION = 1;
+const TUKAN_IDIOMAS_VERSION = 2;   // v2 (27 oct 2026): plantillas con {s} y {n} juntas; «Texto ·» al final
 
 function tukan_idiomas(): array
 {
@@ -159,8 +159,8 @@ function tukan_tr_buscar(string $t, array $dic, int $nivel = 0): ?string
             return $m[1] . $x;
         }
     }
-    // Con dos puntos o punto al final: "Estado:" → "Estado"
-    foreach ([':', '.'] as $fin) {
+    // Con dos puntos, punto o « ·» al final: "Estado:" → "Estado"
+    foreach ([':', '.', ' ·'] as $fin) {
         if (str_ends_with($t, $fin) && mb_strlen($t) > 2) {
             $x = tukan_tr_buscar(rtrim(mb_substr($t, 0, -1)), $dic, $nivel + 1);
             if ($x !== null) {
@@ -176,6 +176,19 @@ function tukan_tr_buscar(string $t, array $dic, int $nivel = 0): ?string
                 $v = $m[$i++] ?? '';
                 return tukan_tr_buscar($v, $dic, $nivel + 1) ?? $v;
             }, $dest);
+        }
+    }
+    // Plantillas con {s} y números juntos: "Llanta Delantera: lleva el 92 % de su vida" → "Llanta {s}: lleva el {n} % de su vida"
+    if (isset($k) && $k !== $t) {
+        foreach (tukan_idioma_plantillas($dic) as [$re, $dest]) {
+            if (!str_contains($re, '\\{n\\}') || !preg_match($re, $k, $m)) continue;
+            $i = 1;
+            $r = preg_replace_callback('/\{s\}/', function () use (&$i, $m, $dic, $nivel) {
+                $v = $m[$i++] ?? '';
+                return tukan_tr_buscar($v, $dic, $nivel + 1) ?? $v;
+            }, $dest);
+            $j = 0;
+            return preg_replace_callback('/\{n\}/', function () use (&$j, $nums) { return $nums[0][$j++] ?? ''; }, $r);
         }
     }
     // Partes separadas con " · "
@@ -205,7 +218,8 @@ function tukan_tr_buscar(string $t, array $dic, int $nivel = 0): ?string
 function tukan_idioma_plantillas(array $dic): array
 {
     static $cache = [];
-    $k = md5(count($dic) . '|' . array_key_first($dic) . '|' . array_key_last($dic));
+    // La llave lleva también las traducciones (dos idiomas tienen las mismas claves en español)
+    $k = md5(count($dic) . '|' . array_key_first($dic) . '|' . array_key_last($dic) . '|' . reset($dic) . '|' . end($dic));
     if (isset($cache[$k])) {
         return $cache[$k];
     }
