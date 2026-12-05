@@ -105,7 +105,7 @@ final class PagosCentral
     {
         $r = [];
         foreach (Modulos::PLANES as $k => $p) {
-            $extras = array_map(fn ($m) => Modulos::LISTA[$m][0], $p[4]);
+            $extras = array_map(fn ($m) => Modulos::LISTA[$m][0], array_values(array_diff($p[4], Modulos::OCULTOS_AL_CLIENTE)));
             $r[$k] = ['nombre' => (string) $p[0], 'precio' => round((float) $p[1], 2),
                       'incluye' => 'Todo el programa' . ($extras ? ' y además: ' . implode(', ', $extras) : ' (sin la inteligencia artificial)') . '.'];
         }

@@ -1149,3 +1149,9 @@ ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_formato text NOT NULL DEF
 ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_ruta    text NOT NULL DEFAULT '';
 ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_mime    text NOT NULL DEFAULT '';
 ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_nombre  text NOT NULL DEFAULT '';
+
+-- (4 dic 2026) Avisos de Tukán: módulo incluido en los dos planes ($0). Se les agrega UNA sola vez a las cuentas que ya existían
+-- (la marca en ajustes evita volver a encenderlo si Tukán lo apaga después). Idempotente.
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'avisos_tukan')
+    WHERE modulos NOT LIKE '%avisos_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');

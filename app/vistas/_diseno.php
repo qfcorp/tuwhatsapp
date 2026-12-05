@@ -86,7 +86,7 @@ if ($u && $linea) {
         <?php if ($linea || es_super()): ?><button class="tk-boton-menu" type="button" aria-label="Abrir el menú" aria-expanded="false">☰</button><?php endif; ?>
         <a class="tk-marca" href="<?= e(url('inicio')) ?>"><span class="tk-logo" aria-hidden="true"><!--notr--><?= en_app_tienda() ? 'Tm' : 'Wt' ?><!--/notr--></span><span><b><?= u($empresaVista['nombre'] ?? nombre_programa()) ?></b><small><!--notr--><?= e(nombre_programa()) ?> · <!--/notr--><span>Plan <?= e(\TuWhatsApp\Modulos::PLANES[\TuWhatsApp\Modulos::planDe($empresaVista ?? [])][0]) ?></span><?php if (($empresaVista['estado'] ?? '') === 'demo'): ?> <span>(demo)</span><?php endif; ?></small></span></a>
     </div>
-    <div class="tk-usuario"><span class="tk-nombre">👤 <?= u(usuario()['nombre']) ?></span><span class="tk-rol"><?= es_super() ? 'Tukán' : (es_admin() ? 'Administrador' : 'Agente') ?></span><a class="tk-salir" href="<?= e(url('salir')) ?>">Salir</a></div>
+    <div class="tk-usuario"><?= function_exists('tukan_avisos_html') && !in_array($rutaActual, ['aceptar', 'bloqueada'], true) ? tukan_avisos_html() : '' ?><span class="tk-nombre">👤 <?= u(usuario()['nombre']) ?></span><span class="tk-rol"><?= es_super() ? 'Tukán' : (es_admin() ? 'Administrador' : 'Agente') ?></span><a class="tk-salir" href="<?= e(url('salir')) ?>">Salir</a></div>
 </header>
 <div class="tk-cuerpo">
     <?php if ($linea || es_super()): ?>

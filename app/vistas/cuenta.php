@@ -36,7 +36,7 @@ $activos = count(array_filter($usuarios, fn ($x) => $x['activo']));
         <summary>Qué incluye</summary>
         <ul class="incluye">
             <?php foreach (\TuWhatsApp\Modulos::BASE as $b): ?><li><?= e($b) ?></li><?php endforeach; ?>
-            <?php foreach (\TuWhatsApp\Modulos::LISTA as $k => $m): ?>
+            <?php foreach (\TuWhatsApp\Modulos::LISTA as $k => $m): if (in_array($k, \TuWhatsApp\Modulos::OCULTOS_AL_CLIENTE, true)) continue; ?>
             <li class="<?= in_array($k, $plan['activos'], true) ? '' : 'no-incluye' ?>"><?= e($m[0]) ?> <?= in_array($k, $plan['activos'], true) ? '' : ($k === 'facturacion' ? '<small class="suave">(' . (en_app_tienda() ? 'no está activa' : 'Próximamente') . ')</small>' : '<small class="suave">(extra' . (en_app_tienda() ? '' : ' de ' . e(dinero(\TuWhatsApp\Modulos::PRECIOS[$k] ?? 0))) . ' al mes)</small>') ?></li>
             <?php endforeach; ?>
         </ul>

@@ -33,8 +33,9 @@ if [ -d "$APP/.git" ]; then
 else
   sudo git clone -q "$REPO" "$APP" && echo "   bajado"
 fi
-sudo mkdir -p "$APP/config" "$APP/archivos"
+sudo mkdir -p "$APP/config" "$APP/archivos" "$APP/datos/avisos"
 sudo chown -R "$YO":www-data "$APP"
+sudo chmod 2770 "$APP/datos" "$APP/datos/avisos"   # Avisos de Tukan: copia de los avisos y cola de eventos (la escribe www-data)
 sudo chmod 2770 "$APP/archivos"   # fotos y audios de los chats: los escribe el programa (www-data)
 # Las carpetas de cada cuenta las crea el programa; el chown -R de arriba las deja de qf, asi que www-data
 # tiene que poder seguir escribiendo por el grupo (si no: "No se pudo crear la carpeta de archivos" al adjuntar)

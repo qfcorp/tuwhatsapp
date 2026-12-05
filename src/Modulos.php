@@ -33,7 +33,16 @@ final class Modulos
         'transcripcion' => ['Transcripción de notas de voz',
                  'Convierte en texto las notas de voz y audios que te mandan los clientes, con un botón «Ver transcripción» en el chat. Opcional: que el chatbot y la IA lo lean como si el cliente lo hubiera escrito. Con tope de minutos al mes.',
                  ['transcripcion']],
+        // (4 dic 2026) Avisos de Tukán: ventana al entrar y campanita 🔔 para los administradores, con los mensajes que Tukán Software
+        // manda desde el Panel Tukán Central. Sin precio, incluido en los dos planes; se apaga por cliente. (No se llama «avisos»: ya existen
+        // los avisos del celular y por correo.) El cliente no lo ve en «Qué incluye» (OCULTOS_AL_CLIENTE).
+        'avisos_tukan' => ['Avisos de Tukán',
+                 'Ventana al entrar (máximo una por día) y campanita 🔔 para los administradores, con las novedades, promociones y recordatorios que manda Tukán Software.',
+                 []],
     ];
+
+    /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
+    public const OCULTOS_AL_CLIENTE = ['avisos_tukan'];
 
     /** Vienen APAGADOS, ni la demo ni ningún plan los traen (9 nov 2026): la factura electrónica se enciende como extra. */
     public const SOLO_A_PEDIDO = ['facturacion'];
@@ -43,14 +52,14 @@ final class Modulos
      * clave => [nombre, precio, números, usuarios, extras incluidos, tope de IA en dólares]
      */
     public const PLANES = [
-        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion'], 3],      // (10 nov 2026) antes $20
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion'], 3], // (10 nov 2026) antes $25
+        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3],      // (10 nov 2026) antes $20
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3], // (10 nov 2026) antes $25
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0];
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0];
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
-    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático']];
+    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras']];
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',

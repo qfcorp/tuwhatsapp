@@ -4,3 +4,4 @@ config/*.env
 *.log
 .DS_Store
 archivos/
+datos/

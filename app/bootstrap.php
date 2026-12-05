@@ -494,6 +494,41 @@ function ip_cliente(): string
 }
 
 // ---------------------------------------------------------------------
+// Avisos de Tukán (4 dic 2026): copia sin cambios de tukan-central/compartido/tukan_avisos.php (guía: compartido/LEEME_AVISOS.md).
+// Los ADMINISTRADORES de cada cuenta ven los mensajes que Tukán Software escribe en el Panel Tukán Central: una ventana al entrar (máximo una por
+// día) y la campanita 🔔. No los ven: los agentes, el personal de Tukán (super), las cuentas demo ni la de muestra de Google, ni la app de iPhone
+// (regla 3.1.1 de Apple). Solo la parte WEB del administrador: la API, el MCP y los webhooks definen TUWA_SIN_SESION y no pasan por aquí.
+// Va ANTES del idioma (el JSON de la consulta no se traduce) y antes de la revisión CSRF de index.php. Si el Panel no contesta, todo sigue igual.
+// ---------------------------------------------------------------------
+if (PHP_SAPI !== 'cli' && !defined('TUWA_SIN_SESION')) {
+    require_once RAIZ . '/src/tukan_avisos.php';
+    tukan_avisos_config([
+        'dir'     => rtrim((string) (getenv('TUWA_DATOS') ?: RAIZ . '/datos'), '/') . '/avisos',   // fuera de public/, con permiso de escribir (deploy/instalar.sh la crea)
+        'env'     => $envFile,
+        'admin'   => function (): ?array {
+            if (empty($_SESSION['usuario_id']) && !is_string($_COOKIE[\TuWhatsApp\Sesiones::COOKIE] ?? null)) {
+                return null;   // visita sin sesión: ni siquiera se toca la base
+            }
+            $u = usuario();
+            if (!$u || ($u['rol'] ?? '') !== 'admin' || !empty($u['super']) || en_app_ios()) {
+                return null;
+            }
+            $e = empresa_actual();
+            if (!$e || ($e['estado'] ?? '') === 'demo' || cuenta_muestra($e)) {
+                return null;
+            }
+            return ['id' => (string) $u['id'], 'nombre' => (string) $u['nombre']];
+        },
+        'cliente' => function (): ?array {
+            $e = empresa_actual();
+            return $e ? ['ref' => (string) $e['id'], 'plan' => \TuWhatsApp\Modulos::planDe($e)] : null;
+        },
+        'activo'  => fn () => modulo('avisos_tukan'),   // módulo por cliente (Tukán lo apaga desde el Panel o «Clientes»)
+    ]);
+    tukan_avisos_iniciar();   // atiende ?tukan_avisos=lista|evento (JSON) y termina esa petición
+}
+
+// ---------------------------------------------------------------------
 // Idiomas (pieza compartida Tukán Idiomas): español, inglés, francés, portugués e italiano.
 // Botón 🌐 arriba; la página se arma en español y se traduce al final con idiomas/xx.php.
 // ---------------------------------------------------------------------
