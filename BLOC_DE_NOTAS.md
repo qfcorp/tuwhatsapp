@@ -8,3 +8,6 @@
 ## 29 nov 2026 (tarde) — Soporte: consultas de todos los programas
 - Palabras nuevas del bot (solo leen): agenda, citas, caja, morosos/deudores/deudas, clases, cartera, asistencia, recordatorios, ordenes, mantenimientos; «agenda mañana». El Panel (Soporte::CONSULTAS) traduce cada palabra a la operación del programa del cliente.
 - Hechas en los programas: TuConsultorio, TuGym, TuCondominio (más Salón, Academia, Guardería, Evento, Flota, Lavadora, Mecánica, Dron según avance de ayudantes). Pruebas Soporte 109/0.
+
+## Idiomas v2 (rama idiomas-ingles)
+- Módulo subido de v1 a v2; ~600 frases nuevas en inglés y ~160 en fr/pt/it. Pendiente: completar fr/pt/it y revisar con el recorrido `TUWA_IDIOMA_PRUEBA`. Textos legales siguen en español.

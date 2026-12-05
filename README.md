@@ -153,6 +153,8 @@ También aparece en la pantalla de entrar y en las páginas públicas.
 - Funciona con la pieza compartida **Tukán Idiomas** (`src/tukan_idiomas.php`, copia de `tukan-central/compartido/tukan_idiomas.php`).
   Los diccionarios están en `idiomas/en.php`, `fr.php`, `pt.php` e `it.php`. Lo que no tenga traducción se queda en español.
 - Las páginas legales (términos, privacidad, tratamiento de datos) siguen en español: falta una traducción revisada por un abogado.
+- Módulo **Tukán Idiomas v2** (traduce al final de cada página con `{n}` y `{s}` en las frases). El inglés está casi completo; fr/pt/it cubren lo principal del panel y el resto queda en español hasta completarlo.
+- Para ver qué falta en un idioma: `TUWA_IDIOMA_PRUEBA=en TUWA_IDIOMA_FALTANTES=/tmp/f.txt bash tests/correr.sh` y revisar `/tmp/f.txt`. `php tests/prueba_idiomas.php` prueba el módulo.
 
 ## Contestar en el idioma del cliente (23 nov 2026)
 

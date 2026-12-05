@@ -3,6 +3,9 @@
 set -u
 W="${WEB_URL:?}"
 J="$(mktemp)"            # cookies
+# Recorrido en otro idioma (para anotar lo que falta traducir): TUWA_IDIOMA_PRUEBA=en TUWA_IDIOMA_FALTANTES=/tmp/f.txt bash tests/correr.sh
+# (las pruebas que buscan textos en español fallan a propósito en ese modo; solo sirve para llenar el archivo de faltantes)
+[ -n "${TUWA_IDIOMA_PRUEBA:-}" ] && printf '127.0.0.1\tFALSE\t/\tFALSE\t2000000000\tidioma\t%s\n' "$TUWA_IDIOMA_PRUEBA" > "$J"
 P="$(mktemp)"            # última página
 BIEN=0; MAL=0
 ok()  { if eval "$1"; then BIEN=$((BIEN+1)); else MAL=$((MAL+1)); echo "  FALLA: $2"; cp "$P" "/tmp/falla_$MAL.html"; fi; }
