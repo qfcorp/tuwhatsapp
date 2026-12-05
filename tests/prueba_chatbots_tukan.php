@@ -224,6 +224,12 @@ foreach ($caminos as [$nombre, $idioma, $toques, $debe]) {
     ok($r['fin'] && str_contains($ultimo, $debe), "$nombre ($idioma) " . implode(' > ', $toques) . " → «{$debe}»" . ($r['fin'] ? '' : ' (no terminó)'));
 }
 
+// (4 dic 2026) Cada mensaje (texto con saltos de línea; las listas de palabras clave no cuentan) entra entero en un paso (Flujos corta en 1000 letras): si se pasa, se pierde el final (el enlace de la tienda).
+$largos = [];
+$_def = ChatbotsTukan::definiciones();
+array_walk_recursive($_def, function ($v) use (&$largos) { if (is_string($v) && str_contains($v, "\n") && mb_strlen($v) > 1000) $largos[] = mb_substr($v, 0, 40) . '… (' . mb_strlen($v) . ')'; });
+ok(!$largos, 'ningún texto de los chatbots pasa de 1000 letras' . ($largos ? ': ' . implode(' | ', $largos) : ''));
+
 echo "== Enlaces y QR por programa (30 nov 2026)\n";
 // El mensaje que escribe cada enlace corto (whatsapp.tukanec.com/w.php?c=…) arranca su chatbot «Info <programa>», que manda
 // directo la ficha de ese programa (la misma de «Precios y planes»), con su etiqueta y la etapa Cotizado.
