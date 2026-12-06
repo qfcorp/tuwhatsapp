@@ -1315,3 +1315,10 @@ ALTER TABLE redes_publicaciones ADD COLUMN IF NOT EXISTS semana text NOT NULL DE
 ALTER TABLE redes_publicaciones DROP CONSTRAINT IF EXISTS redes_publicaciones_origen_check;
 ALTER TABLE redes_publicaciones ADD CONSTRAINT redes_publicaciones_origen_check CHECK (origen IN ('plan', 'idea', 'mano', 'equipo'));
 CREATE INDEX IF NOT EXISTS redes_publicaciones_semana ON redes_publicaciones (linea_id, semana, pagina_id);
+-- (6 dic 2026, equipo de marketing) Módulo propio «marketing» (incluido en Todo incluido + IA): se agrega UNA sola vez a las cuentas que ya tenían «redes».
+-- «fuente»: dirección de una lista pública de programas o productos (JSON) de donde el equipo suma solo los temas nuevos (p. ej. https://tukansoftware.com/programas.json).
+UPDATE empresas SET modulos = modulos || ',marketing'
+    WHERE (',' || modulos || ',') LIKE '%,redes,%' AND (',' || modulos || ',') NOT LIKE '%,marketing,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_marketing');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_marketing', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_marketing');
+ALTER TABLE redes_paginas ADD COLUMN IF NOT EXISTS fuente text NOT NULL DEFAULT '';
+ALTER TABLE redes_paginas ADD COLUMN IF NOT EXISTS fuente_revisada timestamptz;

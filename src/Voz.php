@@ -321,7 +321,7 @@ final class Voz
             return self::terminar($db, $id, 'fallida', '«Dímelo por voz» necesita el extra de IA.');
         }
         // (6 dic 2026) Equipo de marketing: «arma la semana», «aprueba la semana», «cómo va la semana» se entienden sin gastar IA
-        $corta = Modulos::activo($empresa, 'redes') ? RedesEquipo::ordenCorta($texto) : null;
+        $corta = RedesEquipo::activo($empresa) ? RedesEquipo::ordenCorta($texto) : null;
         $h = null;
         if ($corta !== null && RedesEquipo::paginas($db, (int) $linea['id'], true)) {
             try {
@@ -601,8 +601,8 @@ final class Voz
     /** (6 dic 2026) Equipo de marketing: aprueba (y programa) las publicaciones de la semana. */
     private static function hacerRedes(PDO $db, array $linea, array $datos, DateTimeImmutable $ahora): string
     {
-        if (!Modulos::activo(Empresas::buscar($db, (int) $linea['empresa_id']), 'redes')) {
-            throw new RuntimeException('Contenido para redes no está activo.');
+        if (!RedesEquipo::activo(Empresas::buscar($db, (int) $linea['empresa_id']))) {
+            throw new RuntimeException('El equipo de marketing no está activo.');
         }
         $semana = (string) ($datos['semana'] ?? '');
         if (!preg_match('/^\d{4}-W\d{2}$/', $semana)) {

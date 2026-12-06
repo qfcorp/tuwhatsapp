@@ -14,7 +14,13 @@ $bonito = function (?string $v): string {
 $chipsEstado = ['borrador' => 'chip', 'aprobada' => 'chip chip-cliente', 'programada' => 'chip chip-cliente', 'publicada' => 'chip chip-cliente', 'fallo' => 'chip'];
 ?>
 <div class="cabeza tk-titulo-pagina"><h1>Redes</h1></div>
-<?php require __DIR__ . '/redes_equipo.php'; ?>
+<?php if (!empty($equipoActivo)): require __DIR__ . '/redes_equipo.php'; else: ?>
+<section class="tarjeta tk-tarjeta">
+    <h2>Equipo de marketing <span class="chip">Extra</span></h2>
+    <p class="suave">Cada sábado arma solo las publicaciones de la semana siguiente de tus páginas, turnando tus productos o servicios, y tú las apruebas con un botón o diciendo «aprueba la semana». Viene en el plan Todo incluido + IA.</p>
+    <a class="boton tk-boton secundario" href="<?= e(url('cuenta')) ?>">Pedir a Tukán</a>
+</section>
+<?php endif; ?>
 <p class="suave">La IA arma tus publicaciones de la semana para Facebook e Instagram con lo que sabe de tu negocio, el tono de tu marca y tu catálogo, con una imagen cuadrada lista.
 Tú las revisas y las apruebas. Si conectas tu página y tu Instagram (abajo, en «Conexión») se publican solas a la hora elegida; si no, descargas la imagen, copias el texto y publicas tú.</p>
 

@@ -10,7 +10,7 @@ declare(strict_types=1);
 $sim = getenv('SIM_URL') ?: 'http://127.0.0.1:8097';
 foreach (['TUWA_LLAVE' => str_repeat('ab', 32), 'META_GRAPH_URL' => $sim, 'META_APP_SECRET' => 'secreto_de_prueba', 'TUKAN_IA_ENV' => '/no/existe',
           'TUKAN_IA_CLAVE' => 'sk-ant-prueba-buena-0123456789', 'TUKAN_IA_URL' => $sim, 'TUKAN_IA_ESPERA_MS' => '0', 'TUKAN_IA_REINTENTOS' => '0',
-          'TUWA_ARCHIVOS' => getenv('TUWA_ARCHIVOS') ?: sys_get_temp_dir() . '/tuwa_archivos_prueba'] as $k => $v) {
+          'TUWA_FUENTE_PRUEBA' => '1', 'TUWA_ARCHIVOS' => getenv('TUWA_ARCHIVOS') ?: sys_get_temp_dir() . '/tuwa_archivos_prueba'] as $k => $v) {
     putenv("$k=$v");
 }
 require dirname(__DIR__) . '/app/bootstrap.php';
@@ -39,7 +39,7 @@ $e = Empresas::crear($db, ['nombre' => 'Tukan ' . $tag, 'estado' => 'activa', 'a
 $lid = Lineas::guardarConexion($db, null, ['nombre' => 'Tukán Software', 'telefono' => '0983662181', 'phone_number_id' => '8' . random_int(10000, 99999), 'waba_id' => '301', 'token' => 'EAAGtokenTukan1234567890'], $e);
 $e2 = Empresas::crear($db, ['nombre' => 'Otra ' . $tag, 'estado' => 'activa', 'admin_correo' => "ot$tag@tukan.ec", 'admin_nombre' => 'Otro'])['empresa_id'];
 $lid2 = Lineas::guardarConexion($db, null, ['nombre' => 'Otra', 'telefono' => '0983660000', 'phone_number_id' => '8' . random_int(10000, 99999), 'waba_id' => '302', 'token' => 'EAAGtokenOtra1234567890'], $e2);
-Modulos::guardar($db, $e, ['redes']);   // primero sin IA: todo sale de las plantillas
+Modulos::guardar($db, $e, ['redes', 'marketing']);   // primero sin IA: todo sale de las plantillas
 $linea = fn () => Lineas::buscar($db, $lid);
 $sabado = new DateTimeImmutable('2026-12-12 10:00');   // sábado: la semana que viene es del 14 al 20 de diciembre (2026-W51)
 
@@ -175,7 +175,7 @@ igual(Redes::buscar($db, $lid, (int) $tvPub['id'])['estado'], 'publicada', 'Qued
 echo "== «Se publica sola» solo después de la primera semana\n";
 $e3 = Empresas::crear($db, ['nombre' => 'Sola ' . $tag, 'estado' => 'activa', 'admin_correo' => "so$tag@tukan.ec", 'admin_nombre' => 'Sola'])['empresa_id'];
 $lid3 = Lineas::guardarConexion($db, null, ['nombre' => 'Sola', 'telefono' => '0983661111', 'phone_number_id' => '8' . random_int(10000, 99999), 'waba_id' => '303', 'token' => 'EAAGtokenSola1234567890'], $e3);
-Modulos::guardar($db, $e3, ['redes']);
+Modulos::guardar($db, $e3, ['redes', 'marketing']);
 $ps = RedesEquipo::guardarPagina($db, $lid3, ['nombre' => 'Mi Tienda', 'redes' => 'facebook', 'fb_pagina_id' => '123123123', 'token' => 'EAAtokenMiTienda123456789',
     'cierre' => '📲 WhatsApp: 099 000 0000', 'calendario' => "martes 10:00\njueves 10:00", 'aprobacion' => 'sola']);
 RedesEquipo::guardarTema($db, $lid3, $ps, ['nombre' => 'Zapatos', 'ficha' => 'Zapatos de cuero hechos en Cuenca, tallas 35 a 44, envíos a todo el país.', 'frases' => "Hechos en Cuenca\nCuero de verdad"]);
@@ -312,7 +312,7 @@ for ($k = 0; $k < 5; $k++) {
 }
 $e4 = Empresas::crear($db, ['nombre' => 'Cuarta ' . $tag, 'estado' => 'activa', 'admin_correo' => "cu$tag@tukan.ec", 'admin_nombre' => 'Cuarta'])['empresa_id'];
 $lid4 = Lineas::guardarConexion($db, null, ['nombre' => 'Cuarta', 'telefono' => '0983662222', 'phone_number_id' => '8' . random_int(10000, 99999), 'waba_id' => '304', 'token' => 'EAAGtokenCuarta1234567890'], $e4);
-Modulos::guardar($db, $e4, ['redes']);
+Modulos::guardar($db, $e4, ['redes', 'marketing']);
 $p4 = RedesEquipo::guardarPagina($db, $lid4, ['nombre' => 'Cuarta Página', 'redes' => 'facebook', 'calendario' => 'lunes 10:00']);
 RedesEquipo::guardarTema($db, $lid4, $p4, ['nombre' => 'Algo', 'ficha' => 'Un producto muy bueno para tu negocio, hecho en Ecuador.']);
 RedesEquipo::procesar($db, new DateTimeImmutable('2027-01-09 10:00'));
@@ -328,6 +328,58 @@ igual(RedesEquipo::ordenCorta('aprueba las publicaciones de esta semana')['pagin
 igual(RedesEquipo::ordenCorta('arma las publicaciones para la próxima semana')['pagina'] ?? null, '', '«para la próxima semana» tampoco');
 $o = Voz::ordenar($db, $linea(), 'aprueba la semana de vacaciones', null, 'panel', null, null, $hoy);
 ok(($o['accion'] ?? '') !== 'redes_semana', '«aprueba la semana de vacaciones» (sin esa página) sigue a la IA de siempre');
+
+echo "== Es un módulo propio, incluido en el plan con IA\n";
+igual(isset(Modulos::LISTA['marketing']), true, 'El módulo «marketing» existe');
+igual(in_array('marketing', Modulos::PLANES['todo_ia'][4], true), true, 'Viene en Todo incluido + IA');
+igual(in_array('marketing', Modulos::PLANES['todo'][4], true), false, 'No viene en el plan sin IA');
+igual((float) Modulos::PRECIOS['marketing'], 0.0, 'No se cobra aparte');
+$e5 = Empresas::crear($db, ['nombre' => 'SinEquipo ' . $tag, 'estado' => 'activa', 'admin_correo' => "se$tag@tukan.ec", 'admin_nombre' => 'Sin'])['empresa_id'];
+$lid5 = Lineas::guardarConexion($db, null, ['nombre' => 'Sin equipo', 'telefono' => '0983665555', 'phone_number_id' => '8' . random_int(10000, 99999), 'waba_id' => '305', 'token' => 'EAAGtokenSinEq1234567890'], $e5);
+Modulos::guardar($db, $e5, ['redes']);
+igual(RedesEquipo::activo(Empresas::buscar($db, $e5)), false, 'Solo «redes»: el equipo no está activo');
+$p5 = RedesEquipo::guardarPagina($db, $lid5, ['nombre' => 'Pag5', 'redes' => 'facebook', 'calendario' => 'lunes 10:00']);
+RedesEquipo::guardarTema($db, $lid5, $p5, ['nombre' => 'Algo', 'ficha' => 'Una ficha de prueba suficientemente larga para pasar.']);
+igual(RedesEquipo::hacerOrden($db, Lineas::buscar($db, $lid5), ['que' => 'armar', 'pagina' => ''])['tipo'], 'fallida', 'Sin el módulo, «arma la semana» dice que no está en el plan');
+$db->prepare("UPDATE redes_paginas SET ultima_semana = '' WHERE linea_id = ?")->execute([$lid5]);
+RedesEquipo::procesar($db, new DateTimeImmutable('2027-01-02 10:00'));
+igual(count(RedesEquipo::deLaSemana($db, $lid5, '2027-W01')), 0, 'Y el cron no le arma nada');
+Modulos::aplicarPlan($db, $e5, 'todo_ia');
+igual(RedesEquipo::activo(Empresas::buscar($db, $e5)), true, 'Con el plan con IA, sí');
+
+echo "== Programas nuevos que se suman solos\n";
+$fuente = rtrim($sim, '/') . '/programas.json';
+RedesEquipo::guardarPagina($db, $lid, ['fuente' => $fuente], (int) $tk['id']);
+falla(fn () => RedesEquipo::guardarPagina($db, $lid, ['fuente' => 'http://otro.sitio/lista.json'], (int) $tk['id']), 'https://', 'La lista tiene que ser https');
+falla(fn () => RedesEquipo::leerFuente('https://127.0.0.1/lista.json'), 'no se pudo llegar', 'Nunca a la red interna del servidor');
+$antesSalon = array_values(array_filter(RedesEquipo::temas($db, (int) $tk['id'], false), fn ($t) => $t['nombre'] === 'TuSalón'))[0];
+$nTemas = count(RedesEquipo::temas($db, (int) $tk['id'], false));
+$rs = RedesEquipo::sincronizar($db, $linea(), (int) $tk['id']);
+igual($rs['nuevos'], ['TuVeterinaria', 'TuGuardería Infantil', 'Mensajes Sin Demo'], 'Se suman TuVeterinaria, TuGuardería Infantil y el nuevo sin demo');
+igual(count($rs['saltados']), 1, 'El que dice «gratis» se salta');
+igual(count(RedesEquipo::temas($db, (int) $tk['id'], false)), $nTemas + 3, '3 temas más');
+$despuesSalon = array_values(array_filter(RedesEquipo::temas($db, (int) $tk['id'], false), fn ($t) => $t['nombre'] === 'TuSalón'))[0];
+igual($despuesSalon['ficha'], $antesSalon['ficha'], 'TuSalón (ya estaba) no se cambia');
+$porNombre = [];
+foreach (RedesEquipo::temas($db, (int) $tk['id'], false) as $t) { $porNombre[$t['nombre']] = $t; }
+igual($porNombre['TuVeterinaria']['cierre'], '', 'Con demo usa el cierre de la página');
+igual($porNombre['Mensajes Sin Demo']['cierre'], '📲 WhatsApp: 098 366 2181', 'Sin demo trae su propio cierre');
+ok((int) $porNombre['TuVeterinaria']['orden'] > (int) $antesSalon['orden'], 'Los nuevos entran al final del turno');
+igual(RedesEquipo::sincronizar($db, $linea(), (int) $tk['id'])['nuevos'], [], 'Otra vez: no repite');
+$db->prepare("UPDATE redes_temas SET activo = false WHERE pagina_id = ? AND nombre = 'TuVeterinaria'")->execute([(int) $tk['id']]);
+RedesEquipo::sincronizar($db, $linea(), (int) $tk['id']);
+igual((bool) array_values(array_filter(RedesEquipo::temas($db, (int) $tk['id'], false), fn ($t) => $t['nombre'] === 'TuVeterinaria'))[0]['activo'], false, 'Si el dueño apaga uno, no se vuelve a prender solo');
+$db->prepare("UPDATE redes_temas SET activo = true WHERE pagina_id = ? AND nombre = 'TuVeterinaria'")->execute([(int) $tk['id']]);
+$db->prepare("DELETE FROM redes_temas WHERE pagina_id = ? AND nombre IN ('TuVeterinaria', 'TuGuardería Infantil', 'Mensajes Sin Demo')")->execute([(int) $tk['id']]);
+$db->prepare("UPDATE redes_paginas SET ultima_semana = '' WHERE id = ?")->execute([(int) $tk['id']]);
+RedesEquipo::procesar($db, new DateTimeImmutable('2027-01-09 09:30'));
+igual(count(array_filter(RedesEquipo::temas($db, (int) $tk['id'], false), fn ($t) => $t['nombre'] === 'TuVeterinaria')), 1, 'El cron del sábado los suma solo antes de armar');
+RedesEquipo::guardarPagina($db, $lid, ['fuente' => rtrim($sim, '/') . '/programas_malo.json'], (int) $tk['id']);
+falla(fn () => RedesEquipo::sincronizar($db, $linea(), (int) $tk['id']), 'no se pudo leer', 'Una lista mala da un error claro');
+$db->prepare("UPDATE redes_paginas SET ultima_semana = '' WHERE id = ?")->execute([(int) $tk['id']]);
+ok(RedesEquipo::procesar($db, new DateTimeImmutable('2027-01-16 09:30')) >= 1, 'Y con la lista mala la semana se arma igual');
+$pl = RedesEquipo::plantilla(['nombre' => 'TuGym', 'frases' => 'Socios al día', 'ficha' => 'Ficha del gimnasio.'], 0);
+ok(!str_contains($pl['cuerpo'], '*'), 'La plantilla no lleva *asteriscos* (en Facebook se verían tal cual)');
 
 echo "\nEquipo de marketing: $bien bien, $mal mal\n";
 echo $mal === 0 ? "EQUIPO DE MARKETING: TODO BIEN\n" : "EQUIPO DE MARKETING: HAY FALLAS\n";

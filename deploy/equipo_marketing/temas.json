@@ -8,12 +8,31 @@
       "conocimiento": "Tukán Software crea programas para negocios pequeños de Ecuador y Latinoamérica. Cada programa se compra por módulos: enciendes solo lo que tu negocio usa, y apagar un módulo no borra datos. Los dueños y su equipo pueden usarlo desde el celular. Hay programas para salones, talleres, gimnasios, hoteles, clínicas, condominios, producción en vivo y deportes. Si tienes dudas, escribes por WhatsApp y te responden.",
       "cierre": "📲 WhatsApp: 098 366 2181\n🌐 tukansoftware.com\n👉 Pide tu demo",
       "calendario": [
-        {"dia": 1, "hora": "10:00"},
-        {"dia": 2, "hora": "18:30"},
-        {"dia": 3, "hora": "10:00"},
-        {"dia": 4, "hora": "18:30"},
-        {"dia": 5, "hora": "10:00"},
-        {"dia": 6, "hora": "11:00", "tema": "Tienda Tukán"}
+        {
+          "dia": 1,
+          "hora": "10:00"
+        },
+        {
+          "dia": 2,
+          "hora": "18:30"
+        },
+        {
+          "dia": 3,
+          "hora": "10:00"
+        },
+        {
+          "dia": 4,
+          "hora": "18:30"
+        },
+        {
+          "dia": 5,
+          "hora": "10:00"
+        },
+        {
+          "dia": 6,
+          "hora": "11:00",
+          "tema": "Tienda Tukán"
+        }
       ],
       "temas": [
         {
@@ -256,7 +275,8 @@
           "hashtags": "#TiendaTukán #vMix #OBS #GráficosParaTV #TransmisiónDeportiva #Deportes",
           "cierre": "🛒 tienda.tukansoftware.com\n📲 WhatsApp: 098 366 2181"
         }
-      ]
+      ],
+      "fuente": "https://tukansoftware.com/programas.json"
     },
     {
       "clave": "tuvocalia",
@@ -266,9 +286,18 @@
       "conocimiento": "TuVocalía es el sistema para ligas, escuelas deportivas y federaciones de muchos deportes. Desde el celular, el vocal registra el partido y el público lo sigue en vivo. Lleva inscripciones, fixture, tabla, goleadores, árbitros, carnets y cobros con recibo. Las escuelas también manejan alumnos, mensualidades y portal de padres. Funciona aunque se caiga el internet en la cancha.",
       "cierre": "📲 WhatsApp: 098 366 2181\n🌐 tuvocalia.com\n👉 Pide tu demo",
       "calendario": [
-        {"dia": 1, "hora": "19:00"},
-        {"dia": 3, "hora": "19:00"},
-        {"dia": 5, "hora": "19:00"}
+        {
+          "dia": 1,
+          "hora": "19:00"
+        },
+        {
+          "dia": 3,
+          "hora": "19:00"
+        },
+        {
+          "dia": 5,
+          "hora": "19:00"
+        }
       ],
       "temas": [
         {

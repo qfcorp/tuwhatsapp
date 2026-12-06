@@ -42,6 +42,12 @@ final class RedesEquipo
     // (revisión) «usd» ya no atrapa «Ud.» (usted); «tarjeta de regalo» en singular también pasa; se agregan rebajas, 2x1, obsequios y «free»
     private const PROHIBIDO = '/(\$|\busd\b|d[óo]lar|\bprecios?\b|\bdescuentos?\b|\bofertas?\b|\bpromo(ci[óo]n|ciones)?\b|\bgratis\b|\bgratuit[oa]s?\b|\bsin\s+costo|\bde\s+regalo\b(?<!tarjetas de regalo)(?<!tarjeta de regalo)|\bregalamos\b|\brebajas?\b|\b(?:2\s*x\s*1|3\s*x\s*2)\b|\bobsequi\w*|\bfree\b|\d+\s*%)/iu';
 
+    /** ¿La cuenta tiene el equipo de marketing? Necesita «redes» y «marketing» (incluido en Todo incluido + IA). */
+    public static function activo(?array $empresa): bool
+    {
+        return Modulos::activo($empresa, 'redes') && Modulos::activo($empresa, 'marketing');
+    }
+
     // ---------------------------------------------------------------- páginas y temas
 
     /** @return list<array> */
@@ -140,6 +146,10 @@ final class RedesEquipo
         if ($cierre !== '' && ($err = self::revisarReglas($cierre))) {
             throw new RuntimeException('El cierre: ' . $err);
         }
+        $fuente = trim((string) ($d['fuente'] ?? $actual['fuente'] ?? ''));
+        if ($fuente !== '' && !preg_match('#^https://[a-z0-9.\-]+(:\d+)?(/[^\s<>"]*)?$#i', $fuente) && !self::fuenteDePrueba($fuente)) {
+            throw new RuntimeException('La lista de temas es una dirección que empieza con https:// (por ejemplo https://tukansoftware.com/programas.json).');
+        }
         $cal = $d['calendario'] ?? $actual['calendario'] ?? [];
         $cal = is_string($cal) ? self::leerCalendario($cal) : self::limpiarCalendario((array) $cal);
         $aprobacion = (string) ($d['aprobacion'] ?? $actual['aprobacion'] ?? 'revisar');
@@ -148,15 +158,15 @@ final class RedesEquipo
         $activa = $si('activa', $actual ? (bool) $actual['activa'] : true);
         $auto = $si('automatico', $actual ? (bool) $actual['automatico'] : true);
         $valores = [$clave, $nombre, $redes, $color, $fb, $ig, $token, $conocimiento, $cierre, json_encode($cal, JSON_UNESCAPED_UNICODE),
-                    $activa ? 't' : 'f', $auto ? 't' : 'f', $aprobacion];
+                    $activa ? 't' : 'f', $auto ? 't' : 'f', $aprobacion, mb_substr($fuente, 0, 300)];
         try {
             if ($actual) {
                 $db->prepare('UPDATE redes_paginas SET clave = ?, nombre = ?, redes = ?, color = ?, fb_pagina_id = ?, ig_id = ?, token = ?, conocimiento = ?, cierre = ?,
-                              calendario = ?::jsonb, activa = ?, automatico = ?, aprobacion = ? WHERE id = ?')->execute([...$valores, (int) $actual['id']]);
+                              calendario = ?::jsonb, activa = ?, automatico = ?, aprobacion = ?, fuente = ? WHERE id = ?')->execute([...$valores, (int) $actual['id']]);
                 return (int) $actual['id'];
             }
-            $st = $db->prepare('INSERT INTO redes_paginas (clave, nombre, redes, color, fb_pagina_id, ig_id, token, conocimiento, cierre, calendario, activa, automatico, aprobacion, linea_id)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?) RETURNING id');
+            $st = $db->prepare('INSERT INTO redes_paginas (clave, nombre, redes, color, fb_pagina_id, ig_id, token, conocimiento, cierre, calendario, activa, automatico, aprobacion, fuente, linea_id)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?) RETURNING id');
             $st->execute([...$valores, $lineaId]);
             return (int) $st->fetchColumn();
         } catch (\PDOException $e) {
@@ -280,7 +290,7 @@ final class RedesEquipo
             $st->execute([$lineaId, (string) ($p['clave'] ?? '')]);
             $existe = $st->fetchColumn();
             // (revisión) los IDs de Meta solo se ponen al crear la página: a una que ya existía no se le cambia la conexión
-            $d = array_intersect_key($p, array_flip(['clave', 'nombre', 'redes', 'color', 'conocimiento', 'cierre', 'calendario', ...($existe === false ? ['fb_pagina_id', 'ig_id'] : [])]));
+            $d = array_intersect_key($p, array_flip(['clave', 'nombre', 'redes', 'color', 'conocimiento', 'cierre', 'calendario', 'fuente', ...($existe === false ? ['fb_pagina_id', 'ig_id'] : [])]));
             $pid = self::guardarPagina($db, $lineaId, $d, $existe !== false ? (int) $existe : null);
             $n = 0;
             foreach ((array) ($p['temas'] ?? []) as $i => $t) {
@@ -482,7 +492,7 @@ final class RedesEquipo
                               'Escríbenos y te mostramos cómo funciona.', '¿Lo vemos juntos? Te lo mostramos en una demo.']
                            : ['¿Quieres saber más? Escríbenos por WhatsApp.', '¿Te interesa? Escríbenos y te contamos.',
                               'Escríbenos y te contamos cómo funciona.', '¿Tienes preguntas? Escríbenos por WhatsApp.'];
-        $cuerpo = $ganchos[$vuelta % 4] . '*' . $tema['nombre'] . '*: ' . $frase . "\n\n" . trim((string) $tema['ficha']) . "\n\n" . $preguntas[$vuelta % 4];
+        $cuerpo = $ganchos[$vuelta % 4] . $tema['nombre'] . ': ' . $frase . "\n\n" . trim((string) $tema['ficha']) . "\n\n" . $preguntas[$vuelta % 4];
         return ['cuerpo' => mb_substr($cuerpo, 0, self::MAX_CUERPO), 'frase' => $frase];
     }
 
@@ -800,8 +810,8 @@ final class RedesEquipo
     {
         $ahora ??= new DateTimeImmutable();
         $lid = (int) $linea['id'];
-        if (!Modulos::activo(Empresas::buscar($db, (int) $linea['empresa_id']), 'redes')) {
-            return ['tipo' => 'fallida', 'texto' => 'Contenido para redes no está activo en tu plan.'];
+        if (!self::activo(Empresas::buscar($db, (int) $linea['empresa_id']))) {
+            return ['tipo' => 'fallida', 'texto' => 'El equipo de marketing no está activo en tu plan (viene en Todo incluido + IA).'];
         }
         if (!self::paginas($db, $lid, true)) {
             return ['tipo' => 'fallida', 'texto' => 'Todavía no hay páginas en el equipo de marketing. Créalas en Redes → Equipo de marketing.'];
@@ -866,11 +876,24 @@ final class RedesEquipo
             }
             $linea = Lineas::buscar($db, (int) $x['linea_id']);
             $emp = $linea ? Empresas::buscar($db, (int) $linea['empresa_id']) : null;
-            if (!$linea || !$emp || !Modulos::activo($emp, 'redes') || !Empresas::alDia($emp)) {
+            if (!$linea || !$emp || !self::activo($emp) || !Empresas::alDia($emp)) {
                 continue;
             }
             $intentos++;
             try {
+                // antes de armar, suma los programas o productos nuevos de su lista (si tiene una): así salen desde esta misma semana
+                $pg = self::pagina($db, (int) $linea['id'], (int) $x['id']);
+                if ($pg && trim((string) $pg['fuente']) !== '') {
+                    try {
+                        $nuevos = self::sincronizar($db, $linea, (int) $x['id']);
+                        if ($nuevos['nuevos']) {
+                            Telegram::avisarAdmins($db, (int) $linea['empresa_id'], '🆕 Se sumaron al equipo de marketing de «' . $pg['nombre'] . '»: ' . implode(', ', $nuevos['nuevos'])
+                                . '. Ya entran en el turno de las publicaciones.', '/?r=redes', 'Abrir Redes');
+                        }
+                    } catch (RuntimeException $e) {
+                        error_log('tuwhatsapp equipo de marketing (lista de temas): ' . $e->getMessage());   // sin la lista, se arma igual con los temas que hay
+                    }
+                }
                 $r = self::armarSemana($db, $linea, (int) $x['id'], $ahora);
                 if (!$r['ya']) {
                     $n++;
@@ -888,6 +911,88 @@ final class RedesEquipo
             Telegram::avisarAdmins($db, (int) $linea['empresa_id'], fn () => $texto, '/?r=redes&semana=' . rawurlencode($semana), 'Revisar la semana');
         }
         return $n;
+    }
+
+    // ---------------------------------------------------------------- programas nuevos que se suman solos
+
+    /** En las pruebas (TUWA_FUENTE_PRUEBA=1) se acepta http://127.0.0.1. */
+    private static function fuenteDePrueba(string $url): bool
+    {
+        return getenv('TUWA_FUENTE_PRUEBA') === '1' && (bool) preg_match('#^http://127\.0\.0\.1:\d+/#', $url);
+    }
+
+    /**
+     * Baja la lista pública de temas (JSON {"programas":[{nombre, enlace, ficha, frases, hashtags, cierre?, demo?}]}). Solo https a una dirección pública
+     * (no a la red interna del servidor), hasta 1 MB y 10 segundos. @return list<array>
+     */
+    public static function leerFuente(string $url): array
+    {
+        $prueba = self::fuenteDePrueba($url);
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        if (!$prueba) {
+            if (!preg_match('#^https://#i', $url) || $host === '') {
+                throw new RuntimeException('La lista de temas tiene que ser una dirección https://.');
+            }
+            $ip = gethostbyname($host);
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                throw new RuntimeException('No se pudo llegar a la lista de temas (' . $host . ').');
+            }
+        }
+        $ch = curl_init($url);
+        $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10, CURLOPT_FOLLOWLOCATION => false,
+              CURLOPT_PROTOCOLS => $prueba ? CURLPROTO_HTTP : CURLPROTO_HTTPS, CURLOPT_HTTPHEADER => ['Accept: application/json'],
+              CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => fn ($c, $total, $bajado) => $bajado > 1048576 ? 1 : 0];
+        if (!$prueba) {
+            $o[CURLOPT_RESOLVE] = [$host . ':443:' . $ip];   // la misma IP que se revisó
+        }
+        curl_setopt_array($ch, $o);
+        $resp = curl_exec($ch);
+        $http = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        $j = is_string($resp) && $http === 200 ? json_decode($resp, true) : null;
+        if (!is_array($j) || !is_array($j['programas'] ?? null)) {
+            throw new RuntimeException('La lista de temas no se pudo leer (respuesta ' . $http . ').');
+        }
+        return array_values(array_filter($j['programas'], 'is_array'));
+    }
+
+    /**
+     * Suma a la página los temas de su lista que todavía no tiene (por nombre, sin tildes ni mayúsculas). Nunca cambia ni borra los que ya están
+     * (lo que el dueño editó o apagó se respeta). Los que no cumplen las reglas de ventas se saltan.
+     * @param list<array>|null $lista para no bajarla otra vez (o en las pruebas)
+     * @return array{nuevos:list<string>, saltados:list<string>}
+     */
+    public static function sincronizar(PDO $db, array $linea, int $paginaId, ?array $lista = null): array
+    {
+        $lid = (int) $linea['id'];
+        $pag = self::pagina($db, $lid, $paginaId) ?? throw new RuntimeException('Esa página no existe.');
+        $lista ??= self::leerFuente((string) $pag['fuente']);
+        $ya = [];
+        $orden = 0;
+        foreach (self::temas($db, $paginaId, false) as $t) {
+            $ya[self::plano((string) $t['nombre'])] = true;
+            $orden = max($orden, (int) $t['orden']);
+        }
+        $r = ['nuevos' => [], 'saltados' => []];
+        foreach (array_slice($lista, 0, 100) as $p) {
+            $nombre = trim((string) ($p['nombre'] ?? ''));
+            if ($nombre === '' || isset($ya[self::plano($nombre)])) {
+                continue;
+            }
+            // el cierre de la lista solo se usa si cambia lo de la página (sin demo, o la Tienda con su dirección); si no, el de la página
+            $cierre = (($p['demo'] ?? true) === false || str_contains(self::plano($nombre), 'tienda')) ? (string) ($p['cierre'] ?? '') : '';
+            try {
+                self::guardarTema($db, $lid, $paginaId, ['nombre' => $nombre, 'enlace' => (string) ($p['enlace'] ?? ''), 'ficha' => (string) ($p['ficha'] ?? ''),
+                    'frases' => is_array($p['frases'] ?? null) ? array_map('strval', $p['frases']) : (string) ($p['frases'] ?? ''),
+                    'hashtags' => is_string($p['hashtags'] ?? null) || is_array($p['hashtags'] ?? null) ? $p['hashtags'] : '', 'cierre' => $cierre, 'orden' => ++$orden]);
+                $ya[self::plano($nombre)] = true;
+                $r['nuevos'][] = $nombre;
+            } catch (RuntimeException $e) {
+                $r['saltados'][] = $nombre . ': ' . $e->getMessage();
+            }
+        }
+        $db->prepare('UPDATE redes_paginas SET fuente_revisada = now() WHERE id = ?')->execute([$paginaId]);
+        return $r;
     }
 
     // ---------------------------------------------------------------- ayuda

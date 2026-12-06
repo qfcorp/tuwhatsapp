@@ -30,6 +30,8 @@ $camposPagina = function (?array $pg) use ($cfg): void {
     <?php if (($pg['token'] ?? '') !== ''): ?><label class="check"><input type="checkbox" name="quitar_token" value="1"> Borrar el token guardado de esta página</label><?php endif; ?>
     <label>Quién es la marca y qué hace (lo que la IA puede decir)<textarea name="conocimiento" rows="4" maxlength="3000"><?= $v('conocimiento') ?></textarea></label>
     <label>Cierre fijo de cada publicación (WhatsApp, web, «Pide tu demo»)<textarea name="cierre" rows="3" maxlength="300"><?= $v('cierre') ?></textarea></label>
+    <label>Lista de temas en internet (opcional)<input name="fuente" value="<?= $v('fuente') ?>" maxlength="300" placeholder="https://tukansoftware.com/programas.json"></label>
+    <p class="suave pequeno">Si la pones, cada sábado se suman solos los programas o productos nuevos de esa lista (los que ya tienes no se cambian).</p>
     <label>Calendario de la semana<textarea name="calendario" rows="5"><?= e(RedesEquipo::calendarioTexto($pg['calendario'] ?? [])) ?></textarea></label>
     <p class="suave pequeno">Una por línea: «lunes 10:00». O con tema fijo: «sábado 11:00 Tienda Tukán».</p>
     <label>Aprobación<select name="aprobacion"><?php foreach (RedesEquipo::APROBACION as $k => $nom): ?><option value="<?= e($k) ?>" <?= ($pg['aprobacion'] ?? 'revisar') === $k ? 'selected' : '' ?>><?= e($nom) ?></option><?php endforeach; ?></select></label>
@@ -125,6 +127,13 @@ $camposTema = function (?array $t): void {
                 <button class="boton boton-claro tk-boton peligro">Borrar la página</button>
             </form>
         </details>
+        <?php if (trim((string) ($pg['fuente'] ?? '')) !== ''): ?>
+        <form method="post" class="formulario">
+            <?= csrf_campo() ?><input type="hidden" name="accion" value="equipo_sincronizar"><input type="hidden" name="id" value="<?= $pid ?>">
+            <button class="boton tk-boton secundario">Buscar programas nuevos ahora</button>
+            <span class="suave pequeno"><?= !empty($pg['fuente_revisada']) ? 'Revisada el ' . e((new DateTimeImmutable((string) $pg['fuente_revisada']))->format('d/m/Y H:i')) : 'Se revisa sola cada sábado.' ?></span>
+        </form>
+        <?php endif; ?>
         <details>
             <summary>Temas (<?= count($temas) ?>)</summary>
             <?php foreach ($temas as $t): ?>

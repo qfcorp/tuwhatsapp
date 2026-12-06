@@ -1,9 +1,14 @@
 # Equipo de marketing
 
 ## Qué es
-Es un ayudante que **arma solo tus publicaciones de la semana** para Facebook e Instagram. Tú no escribes nada: solo revisas y tocas un botón. Está dentro de **Redes** (arriba, «Equipo de marketing») y viene con el módulo **Contenido para redes** del plan Todo incluido + IA.
+Es un ayudante que **arma solo tus publicaciones de la semana** para Facebook e Instagram. Tú no escribes nada: solo revisas y tocas un botón. Está dentro de **Redes** (arriba, «Equipo de marketing») y es un **módulo propio** («Equipo de marketing») que se enciende o se apaga por cliente.
 
 Puedes tener **varias páginas en el mismo número**. Por ejemplo: **Tukán Software** (Facebook e Instagram) y **TuVocalía** (solo Facebook). Cada página tiene lo suyo: sus temas, su calendario y su cierre.
+
+## Viene en el plan con IA
+El Equipo de marketing **viene incluido en el plan «Todo incluido + IA»**, sin costo aparte. Necesita tener encendido **Contenido para redes**.
+
+Si tu cuenta todavía no lo tiene, en **Redes** aparece una tarjeta **«Equipo de marketing · Extra»** con el botón **Pedir a Tukán**. Tócalo y lo activamos.
 
 ## Qué hace solo
 - **Cada sábado, desde las 9:00**, arma la semana que viene de cada página.
@@ -39,6 +44,17 @@ Un tema es un programa o producto. Cada tema tiene:
 - **Hashtags** y **enlace**.
 
 Para Tukán hay 20 temas (incluida Tienda Tukán). Para TuVocalía hay 12.
+
+## Programas nuevos que se suman solos
+Cuando sale un programa o producto nuevo, no tienes que cargarlo a mano. Cada página puede tener una **«Lista de temas en internet»**: un enlace (por ejemplo `https://tukansoftware.com/programas.json`) donde tu web publica sus programas o productos.
+
+- **Cada sábado, antes de armar la semana**, el equipo mira esa lista y **suma solo los temas nuevos**.
+- **Nunca cambia ni borra** los temas que ya están.
+- **Salta** los temas que rompen las reglas de ventas (precios, descuentos, porcentajes, «gratis»).
+- Te **avisa por Telegram**: «Se sumaron al equipo de marketing: …».
+- Si quieres verlo ya, toca el botón **«Buscar programas nuevos ahora»**.
+
+Para Tukán, la lista sale de **tukansoftware.com/programas.json**, que la web genera sola con todos sus programas. Cuando se publique un programa nuevo en la web (como TuVeterinaria o TuGuardería Infantil), entra solo al turno de publicaciones.
 
 ## Cómo pedirlo en una frase
 Desde el **celular del dueño** (el que está en Dímelo por voz) puedes escribir o mandar una **nota de voz** al número de WhatsApp de tu negocio.
@@ -93,4 +109,5 @@ Cada texto se revisa antes de guardarlo, también el que escribe la IA. Si no cu
 - **¿Puedo pedir la semana otra vez si no me gustó?** Sí: «arma la semana otra vez».
 - **¿Y si no apruebo?** No se publica nada de esa semana.
 - **¿Una página puede no tener Instagram?** Sí. TuVocalía publica solo en Facebook.
-- **¿Gasta?** La IA cuenta dentro del tope de IA de tu cuenta.
+- **¿Se cobra aparte?** No: viene en el plan «Todo incluido + IA». La IA cuenta dentro del tope de IA de tu cuenta.
+- **¿Y si sale un programa nuevo?** Se suma solo el sábado, si tu página tiene su lista de temas en internet (ver «Programas nuevos que se suman solos»).

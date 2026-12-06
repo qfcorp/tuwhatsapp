@@ -11,6 +11,23 @@ header('Content-Type: application/json');
 
 function sale(int $c, array $d): never { http_response_code($c); echo json_encode($d); exit; }
 
+// (6 dic 2026) Lista pública de programas (como tukansoftware.com/programas.json) para el Equipo de marketing
+if ($ruta === '/programas.json') {
+    sale(200, ['actualizado' => '2026-12-06', 'programas' => [
+        ['nombre' => 'TuSalón', 'enlace' => 'https://tukansoftware.com/tusalon/', 'ficha' => 'Esto no debe cambiar el tema que ya existe: agenda y caja de salones.', 'frases' => ['No cambia'], 'hashtags' => '#TuSalon'],
+        ['nombre' => 'TuVeterinaria', 'enlace' => 'https://tukansoftware.com/tuveterinaria/', 'ficha' => 'Para clínicas veterinarias: historia clínica de cada mascota, vacunas con recordatorio por WhatsApp, agenda y caja.',
+         'frases' => ['La historia de cada mascota en un clic', 'Vacunas con recordatorio por WhatsApp'], 'hashtags' => '#TuVeterinaria #Veterinaria #Mascotas', 'demo' => true,
+         'cierre' => '📲 Pide tu demo por WhatsApp: 098 366 2181'],
+        ['nombre' => 'TuGuardería Infantil', 'enlace' => 'https://tukansoftware.com/tuguarderiainfantil/', 'ficha' => 'Para guarderías y centros infantiles: ingreso y salida de los niños, avisos a los padres y pagos al día.',
+         'frases' => ['Los padres saben cómo está su niño'], 'hashtags' => '#TuGuarderiaInfantil'],
+        ['nombre' => 'Programa Malo', 'enlace' => 'https://tukansoftware.com/malo/', 'ficha' => 'Un programa que regalamos gratis a todos los que escriban hoy mismo.', 'frases' => ['Gratis'], 'hashtags' => '#Gratis'],
+        ['nombre' => 'Mensajes Sin Demo', 'enlace' => 'https://tukansoftware.com/sindemo/', 'ficha' => 'Un programa de mensajes que se une al WhatsApp del negocio, sin instalar nada.',
+         'frases' => ['Tus mensajes en orden'], 'hashtags' => '#Mensajes', 'demo' => false, 'cierre' => '📲 WhatsApp: 098 366 2181'],
+    ]]);
+}
+if ($ruta === '/programas_malo.json') {
+    sale(200, ['esto' => 'no es una lista']);
+}
 // IA (Anthropic Messages API de mentira)
 if ($ruta === '/v1/messages' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_SERVER['HTTP_X_API_KEY'] ?? '') === '' || ($_SERVER['HTTP_ANTHROPIC_VERSION'] ?? '') === '') {

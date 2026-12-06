@@ -1759,6 +1759,9 @@ try {
         if ($post) {
             $accion = (string) ($_POST['accion'] ?? '');
             $idPub = (int) ($_POST['id'] ?? 0);
+            if (str_starts_with($accion, 'equipo_') && !\TuWhatsApp\RedesEquipo::activo($emp ?? \TuWhatsApp\Empresas::buscar(db(), (int) $linea['empresa_id']))) {
+                throw new RuntimeException('El equipo de marketing no está incluido en tu plan (viene en Todo incluido + IA). Pídelo a Tukán.');
+            }
             if ($accion === 'plan') {
                 $r = \TuWhatsApp\Redes::planDeLaSemana(db(), $linea, (int) ($_POST['cantidad'] ?? \TuWhatsApp\Redes::PLAN_NORMAL));
                 aviso('Listo: ' . count($r['ids']) . ' publicaciones en borrador. Revísalas, cámbialas si quieres y apruébalas.'
@@ -1847,6 +1850,10 @@ try {
                 $tidEq = (int) ($_POST['id'] ?? 0);
                 \TuWhatsApp\RedesEquipo::guardarTema(db(), $lid, (int) ($_POST['pagina_id'] ?? 0), $_POST, $tidEq > 0 ? $tidEq : null);
                 aviso($tidEq > 0 ? 'Tema guardado.' : 'Tema agregado.');
+            } elseif ($accion === 'equipo_sincronizar') {   // suma los programas o productos nuevos de la lista de la página
+                $rs = \TuWhatsApp\RedesEquipo::sincronizar(db(), $linea, (int) ($_POST['id'] ?? 0));
+                aviso(($rs['nuevos'] ? 'Se sumaron: ' . implode(', ', $rs['nuevos']) . '.' : 'No hay temas nuevos en la lista.')
+                      . ($rs['saltados'] ? ' No se pudieron sumar: ' . implode('; ', $rs['saltados']) : ''), $rs['saltados'] ? 'error' : 'ok');
             } elseif ($accion === 'equipo_tema_borrar') {
                 \TuWhatsApp\RedesEquipo::borrarTema(db(), $lid, (int) ($_POST['pagina_id'] ?? 0), (int) ($_POST['id'] ?? 0));
                 aviso('Tema borrado.');
@@ -1861,6 +1868,7 @@ try {
         }
         $pubsEq = \TuWhatsApp\RedesEquipo::deLaSemana(db(), $lid, $semEq);
         vista('redes', 'Redes', ['linea' => $linea, 'pubs' => \TuWhatsApp\Redes::listar(db(), $lid), 'cfg' => \TuWhatsApp\Redes::config(db(), $lid),
+            'equipoActivo' => \TuWhatsApp\RedesEquipo::activo(\TuWhatsApp\Empresas::buscar(db(), (int) $linea['empresa_id'])),
             'semanaEq' => $semEq, 'paginasEq' => $paginasEq, 'temasEq' => $temasEq, 'pubsEq' => $pubsEq,
             'resumenEq' => $pubsEq ? \TuWhatsApp\RedesEquipo::resumen(db(), $lid, $semEq) : '',
             'iaActiva' => modulo('ia'), 'iaDisponible' => \TuWhatsApp\Asistente::disponible(), 'productos' => \TuWhatsApp\Catalogo::lista(db(), $lid, true, '', 300)]);
