@@ -90,6 +90,7 @@
     <li><!-- nuevo-ind -->Dímelo por voz <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Reseñas de Google <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Contenido para redes <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Equipo de marketing <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Recarga de IA <span class="nuevo">NUEVO</span></li>
   </ol>
   <div class="caja azul">
@@ -958,9 +959,55 @@ app.post(&#x27;/tukan&#x27;, express.raw({ type: &#x27;application/json&#x27; })
   <ul><li><b>¿Gasta?</b> La IA cuenta dentro del tope de IA de tu cuenta. Publicar no lo cobra Meta.</li><li><b>¿Publica algo sin que yo lo vea?</b> No. Solo se publica lo que tú aprobaste.</li><li><b>Para Tukán:</b> la app «Tukan Mensajes» necesita los permisos <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>instagram_basic</code> e <code>instagram_content_publish</code> (y <code>business_management</code> si el token sale de un usuario del sistema). Para clientes que no son testers de la app, Meta exige App Review. <code>TUWA_URL</code> debe ser pública para que Instagram baje la imagen.</li></ul>
 </section>
 <!-- /nuevo:redes -->
+<!-- nuevo:equipo_marketing -->
+<section class="capitulo" id="cequipo_marketing">
+  <h2>34. Equipo de marketing <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Es un ayudante que <b>arma solo tus publicaciones de la semana</b> para Facebook e Instagram. Tú no escribes nada: solo revisas y tocas un botón. Está dentro de <b>Redes</b> (arriba, «Equipo de marketing») y es un <b>módulo propio</b> («Equipo de marketing») que se enciende o se apaga por cliente.</p>
+  <p>Puedes tener <b>varias páginas en el mismo número</b>. Por ejemplo: <b>Tukán Software</b> (Facebook e Instagram) y <b>TuVocalía</b> (solo Facebook). Cada página tiene lo suyo: sus temas, su calendario y su cierre.</p>
+  <h3>Viene en el plan con IA</h3>
+  <p>El Equipo de marketing <b>viene incluido en el plan «Todo incluido + IA»</b>, sin costo aparte. Necesita tener encendido <b>Contenido para redes</b>.</p>
+  <p>Si tu cuenta todavía no lo tiene, en <b>Redes</b> aparece una tarjeta <b>«Equipo de marketing · Extra»</b> con el botón <b>Pedir a Tukán</b>. Tócalo y lo activamos.</p>
+  <h3>Qué hace solo</h3>
+  <ul><li><b>Cada sábado, desde las 9:00</b>, arma la semana que viene de cada página.</li><li>La IA escribe cada texto usando la <b>ficha</b> del programa (lo que es verdad de él). Si la IA falla o rompe una regla, usa una <b>plantilla</b> y la publicación sale igual.</li><li>Los <b>temas se turnan</b>: una semana toca un programa, la siguiente otro, sin repetir.</li><li>Al final de cada texto pone tu <b>cierre fijo</b>: WhatsApp, página web y «Pide tu demo».</li><li>Cuando termina, <b>te avisa por Telegram</b> para que la apruebes.</li></ul>
+  <h3>Qué haces tú</h3>
+  <ol><li>Espera el aviso de Telegram del sábado (o pide la semana tú, ver más abajo).</li><li>Entra a <b>Redes → Equipo de marketing</b> y mira las publicaciones de cada página.</li><li>Cambia lo que no te guste: texto, hashtags, frase de la imagen o la hora.</li><li>Toca <b>✅ Aprobar toda la semana</b>.</li><li>Listo. Cada publicación sale sola el día y la hora del calendario.</li></ol>
+  <div class="caja">Nada se publica sin tu aprobación, salvo que actives «se publica sola» (ver más abajo).</div>
+  <h3>El calendario de la semana</h3>
+  <p>Es la lista de días y horas en que sale cada publicación. Un espacio puede tener un <b>tema fijo</b>.</p>
+  <table><tr><th>Página</th><th>Cuándo sale</th><th>Nota</th></tr><tr><td>Tukán Software</td><td>Lunes 10:00, martes 18:30, miércoles 10:00, jueves 18:30, viernes 10:00</td><td>Cada espacio usa el siguiente programa de la lista</td></tr><tr><td>Tukán Software</td><td>Sábado 11:00</td><td>Siempre <b>Tienda Tukán</b> (tema fijo)</td></tr><tr><td>TuVocalía</td><td>Lunes, miércoles y viernes 19:00</td><td>Solo Facebook</td></tr></table>
+  <p>Puedes cambiar días, horas y temas en la ficha de cada página.</p>
+  <h3>Los temas</h3>
+  <p>Un tema es un programa o producto. Cada tema tiene:</p>
+  <ul><li><b>Ficha</b>: lo que es verdad del programa. La IA solo puede decir esto.</li><li><b>Frases</b>: las que van escritas sobre la imagen.</li><li><b>Hashtags</b> y <b>enlace</b>.</li></ul>
+  <p>Para Tukán hay 20 temas (incluida Tienda Tukán). Para TuVocalía hay 12.</p>
+  <h3>Programas nuevos que se suman solos</h3>
+  <p>Cuando sale un programa o producto nuevo, no tienes que cargarlo a mano. Cada página puede tener una <b>«Lista de temas en internet»</b>: un enlace (por ejemplo <code>https://tukansoftware.com/programas.json</code>) donde tu web publica sus programas o productos.</p>
+  <ul><li><b>Cada sábado, antes de armar la semana</b>, el equipo mira esa lista y <b>suma solo los temas nuevos</b>.</li><li><b>Nunca cambia ni borra</b> los temas que ya están.</li><li><b>Salta</b> los temas que rompen las reglas de ventas (precios, descuentos, porcentajes, «gratis»).</li><li>Te <b>avisa por Telegram</b>: «Se sumaron al equipo de marketing: …».</li><li>Si quieres verlo ya, toca el botón <b>«Buscar programas nuevos ahora»</b>.</li></ul>
+  <p>Para Tukán, la lista sale de <b>tukansoftware.com/programas.json</b>, que la web genera sola con todos sus programas. Cuando se publique un programa nuevo en la web (como TuVeterinaria o TuGuardería Infantil), entra solo al turno de publicaciones.</p>
+  <h3>Cómo pedirlo en una frase</h3>
+  <p>Desde el <b>celular del dueño</b> (el que está en Dímelo por voz) puedes escribir o mandar una <b>nota de voz</b> al número de WhatsApp de tu negocio.</p>
+  <table><tr><th>Dices</th><th>Qué pasa</th></tr><tr><td>«arma la semana»</td><td>Arma la semana de todas las páginas, <b>al momento</b></td></tr><tr><td>«arma la semana de TuVocalía»</td><td>Arma solo la semana de esa página, al momento</td></tr><tr><td>«cómo va la semana»</td><td>Te cuenta cuántas publicaciones hay y en qué estado, al momento</td></tr><tr><td>«arma la semana otra vez»</td><td>Borra los borradores y los arma de nuevo, al momento</td></tr><tr><td>«aprueba la semana»</td><td>Te muestra un resumen y un botón <b>Aprobar</b>. Hasta que lo toques, no se aprueba nada</td></tr></table>
+  <h3>Primera vez: conectar la página de TuVocalía</h3>
+  <p>Tukán Software usa la conexión principal. TuVocalía es otra página de Facebook, y necesita <b>su propio token</b>. Si no le pones token, usará el de la conexión principal y publicará en la página equivocada o fallará.</p>
+  <p><b>Sacar el ID de la página</b></p>
+  <ol><li>Abre la página de TuVocalía en Facebook desde la computadora.</li><li>Entra a <b>Información</b> o <b>Transparencia de la página</b>.</li><li>Busca <b>ID de la página</b> y cópialo (son números).</li></ol>
+  <p><b>Sacar el token de la página</b></p>
+  <ol><li>Entra a <b>developers.facebook.com</b> con tu usuario de administrador.</li><li>Abre <b>Herramientas → Explorador de la API Graph</b>.</li><li>Elige la app <b>Tukan Mensajes</b>.</li><li>Toca <b>Obtener token → Obtener token de acceso de página</b> y elige la página de TuVocalía.</li><li>Marca los permisos <code>pages_show_list</code>, <code>pages_read_engagement</code> y <code>pages_manage_posts</code>.</li><li>Copia el token. Para que no venza pronto, conviértelo en token largo con la herramienta <b>Depurador de token de acceso → Ampliar token</b>.</li></ol>
+  <p><b>Pegarlos en el programa</b></p>
+  <ol><li>Entra a <b>Redes → Equipo de marketing</b> y abre <b>TuVocalía</b>.</li><li>Pega el <b>ID de la página</b> y el <b>token</b>.</li><li>Guarda. El token se guarda cifrado y no se vuelve a mostrar.</li><li>Toca <b>Probar conexión</b>: debe decir el nombre de la página.</li></ol>
+  <h3>Aprobar sola o a mano</h3>
+  <ul><li><b>Yo reviso y apruebo cada semana</b> (lo normal).</li><li><b>Se publica sola</b>: el programa aprueba y programa la semana sin preguntarte. <b>Solo funciona después de que aprobaste a mano una semana.</b> Si todavía no lo hiciste, sigue pidiendo tu aprobación.</li></ul>
+  <h3>Reglas que se revisan siempre</h3>
+  <p>Cada texto se revisa antes de guardarlo, también el que escribe la IA. Si no cumple, se cambia por la plantilla.</p>
+  <table><tr><th>Regla</th><th>Qué significa</th></tr><tr><td>Sin precios</td><td>No sale ningún precio ni el signo de dólar</td></tr><tr><td>Sin descuentos ni ofertas</td><td>No se habla de descuentos, ofertas ni promociones</td></tr><tr><td>Sin porcentajes</td><td>No sale ningún número con %</td></tr><tr><td>Nada «gratis»</td><td>No sale «gratis» ni «sin costo»</td></tr><tr><td>Teléfonos y enlaces solo en el cierre</td><td>La IA no los escribe. Se ponen solos al final, con el cierre fijo</td></tr></table>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Qué pasa si la IA falla?</b> La publicación sale con una plantilla hecha con la ficha. La semana siempre queda completa.</li><li><b>¿Puedo pedir la semana otra vez si no me gustó?</b> Sí: «arma la semana otra vez».</li><li><b>¿Y si no apruebo?</b> No se publica nada de esa semana.</li><li><b>¿Una página puede no tener Instagram?</b> Sí. TuVocalía publica solo en Facebook.</li><li><b>¿Se cobra aparte?</b> No: viene en el plan «Todo incluido + IA». La IA cuenta dentro del tope de IA de tu cuenta.</li><li><b>¿Y si sale un programa nuevo?</b> Se suma solo el sábado, si tu página tiene su lista de temas en internet (ver «Programas nuevos que se suman solos»).</li></ul>
+</section>
+<!-- /nuevo:equipo_marketing -->
 <!-- nuevo:recarga_ia -->
 <section class="capitulo" id="crecarga_ia">
-  <h2>34. Recarga de IA <span class="nuevo">NUEVO</span></h2>
+  <h2>35. Recarga de IA <span class="nuevo">NUEVO</span></h2>
   <h3>Qué es</h3>
   <p>Si la <b>IA del mes</b> se acaba antes de fin de mes (el agente que contesta solo, sugerir respuestas, resumir, Dímelo por voz, contenido para redes), el administrador la <b>recarga al instante con tarjeta</b>. Al aprobarse el pago, la IA sigue funcionando ese mismo mes, sin esperar ni llamar a Tukán. Viene incluido en el plan <b>Todo incluido + IA</b> (necesita el extra de IA). Tukán lo enciende o apaga por cliente.</p>
   <h3>Paso a paso</h3>

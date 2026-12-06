@@ -1809,6 +1809,9 @@ try {
         if ($post) {
             $accion = (string) ($_POST['accion'] ?? '');
             $idPub = (int) ($_POST['id'] ?? 0);
+            if (str_starts_with($accion, 'equipo_') && !\TuWhatsApp\RedesEquipo::activo($emp ?? \TuWhatsApp\Empresas::buscar(db(), (int) $linea['empresa_id']))) {
+                throw new RuntimeException('El equipo de marketing no está incluido en tu plan (viene en Todo incluido + IA). Pídelo a Tukán.');
+            }
             if ($accion === 'plan') {
                 $r = \TuWhatsApp\Redes::planDeLaSemana(db(), $linea, (int) ($_POST['cantidad'] ?? \TuWhatsApp\Redes::PLAN_NORMAL));
                 aviso('Listo: ' . count($r['ids']) . ' publicaciones en borrador. Revísalas, cámbialas si quieres y apruébalas.'
@@ -1856,10 +1859,68 @@ try {
             } elseif ($accion === 'probar') {
                 $r = \TuWhatsApp\Redes::probarConexion(db(), $lid);
                 aviso($r['mensaje'], $r['ok'] ? 'ok' : 'error');
+            } elseif ($accion === 'equipo_armar' || $accion === 'equipo_otra_vez') {   // (6 dic 2026) Equipo de marketing: armar la semana que viene
+                $pidEq = (int) ($_POST['pagina_id'] ?? 0);
+                $resEq = \TuWhatsApp\RedesEquipo::armarTodas(db(), $linea, null, $pidEq > 0 ? $pidEq : null, $accion === 'equipo_otra_vez');
+                $frasesEq = [];
+                $hayError = false;
+                foreach ($resEq as $x) {
+                    if (isset($x['error'])) {
+                        $hayError = true;
+                        $frasesEq[] = $x['pagina'] . ': ' . $x['error'];
+                    } elseif (!empty($x['ya'])) {
+                        $frasesEq[] = $x['pagina'] . ': ya estaba armada (si quieres rehacerla, toca «Armar otra vez»).';
+                    } else {
+                        $frasesEq[] = $x['pagina'] . ': ' . count($x['ids']) . ' publicaciones' . ($x['sola'] ? ' (aprobadas)' : ' en borrador') . '.' . ($x['aviso'] !== '' ? ' ' . $x['aviso'] : '');
+                    }
+                }
+                aviso($resEq ? implode(' ', $frasesEq) : 'No hay páginas activas. Agrega una página abajo.', $hayError || !$resEq ? 'error' : 'ok');
+            } elseif ($accion === 'equipo_aprobar') {
+                $semEq = (string) ($_POST['semana'] ?? '');
+                if (!preg_match('/^\d{4}-W\d{2}$/', $semEq)) {
+                    throw new RuntimeException('No se entendió la semana.');
+                }
+                $r = \TuWhatsApp\RedesEquipo::aprobarSemana(db(), $linea, $semEq, null);
+                $txtEq = $r['aprobadas'] . ' aprobadas, ' . $r['programadas'] . ' programadas para publicarse solas.';
+                if ($r['aprobadas'] > $r['programadas']) {
+                    $txtEq .= ' Las demás quedaron aprobadas pero sin conexión: descarga la imagen y publícalas tú.';
+                }
+                if ($r['fallas']) {
+                    $txtEq .= ' No se pudieron aprobar: ' . implode('; ', $r['fallas']);
+                }
+                aviso($r['aprobadas'] === 0 && !$r['fallas'] ? 'No había nada por aprobar en esa semana.' : $txtEq, $r['fallas'] ? 'error' : 'ok');
+            } elseif ($accion === 'equipo_pagina') {
+                $pidEq = (int) ($_POST['id'] ?? 0);
+                \TuWhatsApp\RedesEquipo::guardarPagina(db(), $lid, $_POST, $pidEq > 0 ? $pidEq : null);
+                aviso($pidEq > 0 ? 'Página guardada.' : 'Página agregada. Ahora agrégale temas.');
+            } elseif ($accion === 'equipo_pagina_borrar') {
+                \TuWhatsApp\RedesEquipo::borrarPagina(db(), $lid, (int) ($_POST['id'] ?? 0));
+                aviso('Página borrada.');
+            } elseif ($accion === 'equipo_tema') {
+                $tidEq = (int) ($_POST['id'] ?? 0);
+                \TuWhatsApp\RedesEquipo::guardarTema(db(), $lid, (int) ($_POST['pagina_id'] ?? 0), $_POST, $tidEq > 0 ? $tidEq : null);
+                aviso($tidEq > 0 ? 'Tema guardado.' : 'Tema agregado.');
+            } elseif ($accion === 'equipo_sincronizar') {   // suma los programas o productos nuevos de la lista de la página
+                $rs = \TuWhatsApp\RedesEquipo::sincronizar(db(), $linea, (int) ($_POST['id'] ?? 0));
+                aviso(($rs['nuevos'] ? 'Se sumaron: ' . implode(', ', $rs['nuevos']) . '.' : 'No hay temas nuevos en la lista.')
+                      . ($rs['saltados'] ? ' No se pudieron sumar: ' . implode('; ', $rs['saltados']) : ''), $rs['saltados'] ? 'error' : 'ok');
+            } elseif ($accion === 'equipo_tema_borrar') {
+                \TuWhatsApp\RedesEquipo::borrarTema(db(), $lid, (int) ($_POST['pagina_id'] ?? 0), (int) ($_POST['id'] ?? 0));
+                aviso('Tema borrado.');
             }
             redirigir('redes');
         }
+        $semEq = isset($_GET['semana']) && preg_match('/^\d{4}-W\d{2}$/', (string) $_GET['semana']) ? (string) $_GET['semana'] : \TuWhatsApp\RedesEquipo::semanaPendiente(db(), $lid);
+        $paginasEq = \TuWhatsApp\RedesEquipo::paginas(db(), $lid);
+        $temasEq = [];
+        foreach ($paginasEq as $pgEq) {
+            $temasEq[(int) $pgEq['id']] = \TuWhatsApp\RedesEquipo::temas(db(), (int) $pgEq['id'], false);
+        }
+        $pubsEq = \TuWhatsApp\RedesEquipo::deLaSemana(db(), $lid, $semEq);
         vista('redes', 'Redes', ['linea' => $linea, 'pubs' => \TuWhatsApp\Redes::listar(db(), $lid), 'cfg' => \TuWhatsApp\Redes::config(db(), $lid),
+            'equipoActivo' => \TuWhatsApp\RedesEquipo::activo(\TuWhatsApp\Empresas::buscar(db(), (int) $linea['empresa_id'])),
+            'semanaEq' => $semEq, 'paginasEq' => $paginasEq, 'temasEq' => $temasEq, 'pubsEq' => $pubsEq,
+            'resumenEq' => $pubsEq ? \TuWhatsApp\RedesEquipo::resumen(db(), $lid, $semEq) : '',
             'iaActiva' => modulo('ia'), 'iaDisponible' => \TuWhatsApp\Asistente::disponible(), 'productos' => \TuWhatsApp\Catalogo::lista(db(), $lid, true, '', 300)]);
 
     case 'campos':

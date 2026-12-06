@@ -55,6 +55,25 @@ final class Redes
         return match ($red) { 'facebook' => $fb, 'instagram' => $ig, default => $fb && $ig };
     }
 
+    /**
+     * (6 dic 2026, equipo de marketing) Conexión que usa UNA publicación: la de su página (RedesEquipo) si tiene, o la principal del número.
+     * La página usa su propio token; si no tiene, el de la conexión principal.
+     */
+    public static function configPub(PDO $db, array $pub): array
+    {
+        $principal = self::config($db, (int) $pub['linea_id']);
+        if (empty($pub['pagina_id'])) {
+            return $principal;
+        }
+        $pag = RedesEquipo::pagina($db, (int) $pub['linea_id'], (int) $pub['pagina_id']);
+        if (!$pag) {
+            return $principal;
+        }
+        return ['linea_id' => (int) $pub['linea_id'], 'fb_pagina_id' => (string) $pag['fb_pagina_id'], 'ig_id' => (string) $pag['ig_id'],
+                'token' => (string) $pag['token'] !== '' ? (string) $pag['token'] : (string) $principal['token'],
+                'color' => (string) $pag['color'] !== '' ? (string) $pag['color'] : (string) $principal['color'], 'pagina' => $pag];
+    }
+
     public static function guardarConfig(PDO $db, int $lineaId, array $d): void
     {
         $fb = trim((string) ($d['fb_pagina_id'] ?? ''));
@@ -117,10 +136,12 @@ final class Redes
     // ---------------------------------------------------------------- publicaciones
 
     /** @return list<array> con el nombre del producto */
-    public static function listar(PDO $db, int $lineaId): array
+    public static function listar(PDO $db, int $lineaId, ?int $paginaId = null): array
     {
-        $st = $db->prepare("SELECT r.*, p.nombre AS producto_nombre FROM redes_publicaciones r LEFT JOIN productos p ON p.id = r.producto_id
-            WHERE r.linea_id = ? ORDER BY CASE r.estado WHEN 'fallo' THEN 0 WHEN 'borrador' THEN 1 WHEN 'aprobada' THEN 2 WHEN 'programada' THEN 3 ELSE 4 END,
+        $filtro = $paginaId !== null ? ' AND r.pagina_id = ' . (int) $paginaId : '';
+        $st = $db->prepare("SELECT r.*, p.nombre AS producto_nombre, pg.nombre AS pagina_nombre, t.nombre AS tema_nombre FROM redes_publicaciones r
+            LEFT JOIN productos p ON p.id = r.producto_id LEFT JOIN redes_paginas pg ON pg.id = r.pagina_id LEFT JOIN redes_temas t ON t.id = r.tema_id
+            WHERE r.linea_id = ?$filtro ORDER BY CASE r.estado WHEN 'fallo' THEN 0 WHEN 'borrador' THEN 1 WHEN 'aprobada' THEN 2 WHEN 'programada' THEN 3 ELSE 4 END,
             r.programada NULLS LAST, r.id DESC LIMIT 200");
         $st->execute([$lineaId]);
         return $st->fetchAll();
@@ -203,8 +224,10 @@ final class Redes
         }
         $frase = mb_substr(RedesImagen::limpiarFrase((string) ($d['frase'] ?? '')), 0, self::LIMITE_FRASE);
         $cuando = !empty($d['programada']) ? (string) $d['programada'] : null;
-        $st = $db->prepare('INSERT INTO redes_publicaciones (linea_id, producto_id, red, texto, hashtags, frase, programada, origen) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
-        $st->execute([(int) $linea['id'], $producto ? (int) $producto['id'] : null, $red, $texto, $hashtags, $frase, $cuando, $origen]);
+        $st = $db->prepare('INSERT INTO redes_publicaciones (linea_id, producto_id, red, texto, hashtags, frase, programada, origen, pagina_id, tema_id, semana)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id');
+        $st->execute([(int) $linea['id'], $producto ? (int) $producto['id'] : null, $red, $texto, $hashtags, $frase, $cuando, $origen,
+                      !empty($d['pagina_id']) ? (int) $d['pagina_id'] : null, !empty($d['tema_id']) ? (int) $d['tema_id'] : null, (string) ($d['semana'] ?? '')]);
         $id = (int) $st->fetchColumn();
         try {
             self::hacerImagen($db, $linea, $id);
@@ -218,7 +241,7 @@ final class Redes
     public static function hacerImagen(PDO $db, array $linea, int $id): void
     {
         $pub = self::pedirBuscar($db, (int) $linea['id'], $id);
-        $cfg = self::config($db, (int) $linea['id']);
+        $cfg = self::configPub($db, $pub);
         $foto = null;
         $p = null;
         if ($pub['producto_id']) {
@@ -229,7 +252,20 @@ final class Redes
         if ($frase === '' && !empty($p['nombre'])) {
             $frase = (string) $p['nombre'];
         }
-        $bytes = RedesImagen::generar($frase, (string) $linea['nombre'], (string) $cfg['color'], $foto);
+        // (equipo de marketing) abajo va el tema y la página («TuSalón · Tukán Software»); sin página, el nombre del negocio
+        $negocio = (string) $linea['nombre'];
+        if (!empty($cfg['pagina'])) {
+            $negocio = (string) $cfg['pagina']['nombre'];
+            if (!empty($pub['tema_id'])) {
+                $t = $db->prepare('SELECT nombre FROM redes_temas WHERE id = ?');
+                $t->execute([(int) $pub['tema_id']]);
+                $tn = (string) $t->fetchColumn();
+                if ($tn !== '' && mb_strtolower($tn) !== mb_strtolower($negocio)) {
+                    $negocio = $tn . ' · ' . $negocio;
+                }
+            }
+        }
+        $bytes = RedesImagen::generar($frase, $negocio, (string) $cfg['color'], $foto);
         self::ponerImagen($db, $linea, $pub, $bytes);
     }
 
@@ -367,7 +403,7 @@ final class Redes
         } elseif ($pub['programada'] && new DateTimeImmutable((string) $pub['programada']) > $ahora) {
             $hora = new DateTimeImmutable((string) $pub['programada']);
         }
-        $estado = $hora !== null && self::conectada(self::config($db, (int) $linea['id']), (string) $pub['red']) ? 'programada' : 'aprobada';
+        $estado = $hora !== null && self::conectada(self::configPub($db, $pub), (string) $pub['red']) ? 'programada' : 'aprobada';
         // (revisión) no se suelta bloqueada_hasta: si un cron o «Publicar ahora» la está publicando, aprobarla de nuevo no abre la puerta a otra publicación
         $db->prepare('UPDATE redes_publicaciones SET estado = ?, programada = ?, error = \'\' WHERE id = ?')
            ->execute([$estado, $hora?->format('c') ?? $pub['programada'], $id]);
@@ -710,7 +746,7 @@ final class Redes
                 return ['ok' => false, 'error' => 'Esa publicación ya se está publicando en este momento. Espera un minuto y recarga la página.'];
             }
         }
-        $cfg = self::config($db, (int) $pub['linea_id']);
+        $cfg = self::configPub($db, $pub);
         $token = Cifrado::descifrar((string) $cfg['token']);
         $errores = [];
         $fbId = (string) $pub['fb_post_id'];
@@ -799,7 +835,7 @@ final class Redes
         if ($pub['estado'] === 'borrador') {
             throw new RuntimeException('Primero aprueba la publicación.');
         }
-        if (!self::conectada(self::config($db, (int) $linea['id']), (string) $pub['red'])) {
+        if (!self::conectada(self::configPub($db, $pub), (string) $pub['red'])) {
             throw new RuntimeException('Para publicar desde aquí hay que conectar Facebook e Instagram (abajo, en «Conexión»). Mientras tanto descarga la imagen y copia el texto.');
         }
         return self::publicar($db, $id);

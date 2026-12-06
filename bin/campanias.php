@@ -85,3 +85,12 @@ try {
 } catch (\Throwable $e) {
     error_log('tuwhatsapp redes cron: ' . $e->getMessage());
 }
+// (6 dic 2026) Equipo de marketing: el sábado desde las 9:00 arma sola la semana siguiente de cada página y avisa por Telegram (src/RedesEquipo.php)
+try {
+    $eq = \TuWhatsApp\RedesEquipo::procesar(db());
+    if ($eq > 0) {
+        echo date('Y-m-d H:i') . " equipo de marketing: semana armada en $eq página(s)\n";
+    }
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp equipo de marketing cron: ' . $e->getMessage());
+}

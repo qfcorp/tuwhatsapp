@@ -138,6 +138,9 @@ php -d display_errors=1 -d error_reporting=-1 tests/prueba_resenas.php || exit 1
 echo "######## Contenido para redes (IA, Meta y servidor de imágenes simulados)"   # (6 dic 2026, redes)
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_redes.php || exit 1
+echo "######## Equipo de marketing (páginas, semana automática, reglas de ventas y órdenes cortas; IA y Meta simulados)"   # (6 dic 2026)
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_equipo_marketing.php || exit 1
 
 echo "######## Recarga de IA (Panel Tukán Central simulado) (6 dic 2026, recarga_ia)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
