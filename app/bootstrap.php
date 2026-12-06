@@ -598,6 +598,7 @@ function menu_mas_grupos(): array
             ['seguimientos', 'Seguimientos', 'Mensajes programados: escribir solo a quien no respondió.', false],
             ['enlaces', 'Enlaces y QR', 'Enlace corto, código QR y botón de WhatsApp para tu página web.', true],
             ['tienda', 'Tienda en línea', 'Shopify o WooCommerce: avisos de pedido y carritos abandonados.', true],
+            ['redes', 'Redes', 'La IA arma tus publicaciones de la semana para Facebook e Instagram, con imagen. Apruébalas y se publican solas, o descárgalas.', true],   // (6 dic 2026, redes)
         ],
         'Automático' => [
             ['reglas', 'Respuestas automáticas', 'Menú con botones, horario y palabras clave.', true],
@@ -636,7 +637,7 @@ function icono_menu(string $ruta): string
         'catalogo' => '📦', 'cobros' => '💳', 'tufactura' => '🧾', 'campanias' => '📣', 'seguimientos' => '⏰', 'enlaces' => '🔗', 'tienda' => '🛍️',
         'reglas' => '🤖', 'transcripcion' => '🎙️', 'flujos' => '🧩', 'formularios' => '📋', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
         'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'conexiones' => '📡', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
-        'clientes' => '🏢',
+        'clientes' => '🏢', 'redes' => '📢',   // (6 dic 2026, redes)
     ][$ruta] ?? '•';
 }
 

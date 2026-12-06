@@ -1155,3 +1155,37 @@ ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_nombre  text NOT NULL DEF
 UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'avisos_tukan')
     WHERE modulos NOT LIKE '%avisos_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
+
+-- (6 dic 2026, redes) Contenido para redes: conexión opcional con la página de Facebook y la cuenta de Instagram (token cifrado) y las publicaciones. Idempotente.
+CREATE TABLE IF NOT EXISTS redes_config (
+    linea_id     integer PRIMARY KEY REFERENCES lineas(id) ON DELETE CASCADE,
+    fb_pagina_id text NOT NULL DEFAULT '',
+    ig_id        text NOT NULL DEFAULT '',
+    token        text NOT NULL DEFAULT '',          -- token de la página, cifrado con Cifrado
+    color        text NOT NULL DEFAULT '',          -- color de la marca (#RRGGBB); vacío = naranja de Tukán
+    prueba_ok    boolean,
+    prueba_msj   text NOT NULL DEFAULT '',
+    probado_en   timestamptz,
+    actualizado  timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS redes_publicaciones (
+    id             serial PRIMARY KEY,
+    linea_id       integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    producto_id    integer REFERENCES productos(id) ON DELETE SET NULL,
+    estado         text NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador', 'aprobada', 'programada', 'publicada', 'fallo')),
+    red            text NOT NULL DEFAULT 'ambas' CHECK (red IN ('facebook', 'instagram', 'ambas')),
+    texto          text NOT NULL DEFAULT '',
+    hashtags       text NOT NULL DEFAULT '',          -- "#uno #dos"
+    frase          text NOT NULL DEFAULT '',          -- frase corta que va sobre la imagen
+    imagen_ruta    text,                              -- ruta dentro de la carpeta de archivos (Archivos)
+    programada     timestamptz,                       -- día y hora sugeridos o elegidos
+    origen         text NOT NULL DEFAULT 'mano' CHECK (origen IN ('plan', 'idea', 'mano')),
+    fb_post_id     text NOT NULL DEFAULT '',
+    ig_post_id     text NOT NULL DEFAULT '',
+    error          text NOT NULL DEFAULT '',
+    intentos       integer NOT NULL DEFAULT 0,
+    bloqueada_hasta timestamptz,                      -- el cron toma la publicación por unos minutos (dos crons no publican dos veces)
+    creado         timestamptz NOT NULL DEFAULT now(),
+    publicado_en   timestamptz
+);
+CREATE INDEX IF NOT EXISTS redes_publicaciones_linea ON redes_publicaciones (linea_id, estado, programada);

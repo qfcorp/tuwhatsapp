@@ -18,6 +18,7 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico', 'transcripcion'];
 array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
+array_push($rutas, 'redes');   // (6 dic 2026, redes) Contenido para redes (src/Redes.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -36,6 +37,7 @@ $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
               'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones', 'transcripcion'];
 array_push($soloAdmin, 'formularios', 'formulario');
+array_push($soloAdmin, 'redes');   // (6 dic 2026, redes)
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -289,7 +291,7 @@ if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat
     aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
     redirigir('linea');
 }
-if ($linea === null && in_array($ruta, ['formularios', 'formulario'], true)) {
+if ($linea === null && in_array($ruta, ['formularios', 'formulario', 'redes'], true)) {
     aviso(es_admin() ? 'Primero conecta tu número de WhatsApp de Meta.' : 'El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
     redirigir(es_admin() ? 'linea' : 'cuenta');
 }
@@ -1718,6 +1720,78 @@ try {
         $emp = \TuWhatsApp\Empresas::buscar(db(), (int) $emp['id']);
         vista('transcripcion', 'Transcripción de audios', ['linea' => \TuWhatsApp\Lineas::buscar(db(), $lid), 'estado' => \TuWhatsApp\Transcripcion::estado($emp),
             'uso' => \TuWhatsApp\Transcripcion::uso(db(), $emp), 'empresaX' => $emp]);
+
+    case 'redes':   // (6 dic 2026, redes) Contenido para redes: plan de la semana con IA, imagen, aprobar y publicar. Ver src/Redes.php
+        if (isset($_GET['imagen'])) {   // la imagen de una publicación (solo de esta cuenta); ?bajar=1 la descarga
+            $pubImg = \TuWhatsApp\Redes::buscar(db(), $lid, (int) $_GET['imagen']);
+            $rutaImg = $pubImg && $pubImg['imagen_ruta'] ? \TuWhatsApp\Archivos::ruta((string) $pubImg['imagen_ruta']) : null;
+            if ($rutaImg === null) {
+                http_response_code(404);
+                exit('No existe');
+            }
+            header('Content-Type: image/jpeg');
+            header('Content-Length: ' . filesize($rutaImg));
+            header('Content-Disposition: ' . (!empty($_GET['bajar']) ? 'attachment' : 'inline') . '; filename="publicacion-' . (int) $pubImg['id'] . '.jpg"');
+            header('Cache-Control: private, max-age=60');
+            header('X-Content-Type-Options: nosniff');
+            readfile($rutaImg);
+            exit;
+        }
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            $idPub = (int) ($_POST['id'] ?? 0);
+            if ($accion === 'plan') {
+                $r = \TuWhatsApp\Redes::planDeLaSemana(db(), $linea, (int) ($_POST['cantidad'] ?? \TuWhatsApp\Redes::PLAN_NORMAL));
+                aviso('Listo: ' . count($r['ids']) . ' publicaciones en borrador. Revísalas, cámbialas si quieres y apruébalas.'
+                      . ($r['descartadas'] > 0 ? ' (' . $r['descartadas'] . ' no servían y se descartaron.)' : ''));
+            } elseif ($accion === 'idea') {
+                \TuWhatsApp\Redes::desdeIdea(db(), $linea, (string) ($_POST['idea'] ?? ''));
+                aviso('Listo: tu publicación quedó en borrador. Revísala y apruébala.');
+            } elseif ($accion === 'mano') {
+                $d = $_POST;
+                $d['programada'] = trim((string) ($_POST['programada'] ?? '')) !== '' ? \TuWhatsApp\Redes::fecha((string) $_POST['programada'])->format('c') : null;
+                \TuWhatsApp\Redes::crear(db(), $linea, $d, 'mano');
+                aviso('Publicación creada en borrador.');
+            } elseif ($accion === 'guardar') {
+                \TuWhatsApp\Redes::editar(db(), $linea, $idPub, $_POST);
+                aviso('Guardado. Si ya estaba aprobada, vuelve a aprobarla.');
+            } elseif ($accion === 'imagen_subir') {
+                $f = $_FILES['imagen'] ?? null;
+                if (!is_array($f)) {
+                    throw new RuntimeException('Elige una imagen.');
+                }
+                \TuWhatsApp\Redes::cambiarImagen(db(), $linea, $idPub, $f);
+                aviso('Imagen cambiada. Si ya estaba aprobada, vuelve a aprobarla.');
+            } elseif ($accion === 'imagen_hacer') {
+                \TuWhatsApp\Redes::hacerImagen(db(), $linea, $idPub);
+                aviso('Imagen nueva lista.');
+            } elseif ($accion === 'aprobar') {
+                $estado = \TuWhatsApp\Redes::aprobar(db(), $linea, $idPub, (string) ($_POST['programada'] ?? ''));
+                aviso($estado === 'programada' ? 'Aprobada y programada: se publicará sola a la hora elegida.'
+                    : 'Aprobada. Como no hay una hora con la conexión lista, descarga la imagen, copia el texto y publícala tú, o usa «Publicar ahora» si ya conectaste Facebook e Instagram.');
+            } elseif ($accion === 'desaprobar') {
+                \TuWhatsApp\Redes::desaprobar(db(), $linea, $idPub);
+                aviso('Volvió a borrador.');
+            } elseif ($accion === 'publicar') {
+                $r = \TuWhatsApp\Redes::publicarAhora(db(), $linea, $idPub);
+                aviso($r['ok'] ? 'Publicada.' : 'No se pudo publicar: ' . $r['error'], $r['ok'] ? 'ok' : 'error');
+            } elseif ($accion === 'marcar_publicada') {
+                \TuWhatsApp\Redes::marcarPublicada(db(), $linea, $idPub);
+                aviso('Anotada como publicada.');
+            } elseif ($accion === 'borrar') {
+                \TuWhatsApp\Redes::borrar(db(), $linea, $idPub);
+                aviso('Publicación borrada.');
+            } elseif ($accion === 'conexion') {
+                \TuWhatsApp\Redes::guardarConfig(db(), $lid, $_POST);
+                aviso('Conexión guardada. Toca «Probar conexión».');
+            } elseif ($accion === 'probar') {
+                $r = \TuWhatsApp\Redes::probarConexion(db(), $lid);
+                aviso($r['mensaje'], $r['ok'] ? 'ok' : 'error');
+            }
+            redirigir('redes');
+        }
+        vista('redes', 'Redes', ['linea' => $linea, 'pubs' => \TuWhatsApp\Redes::listar(db(), $lid), 'cfg' => \TuWhatsApp\Redes::config(db(), $lid),
+            'iaActiva' => modulo('ia'), 'iaDisponible' => \TuWhatsApp\Asistente::disponible(), 'productos' => \TuWhatsApp\Catalogo::lista(db(), $lid, true, '', 300)]);
 
     case 'campos':
         if ($post) {

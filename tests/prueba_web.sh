@@ -803,14 +803,14 @@ get "/?r=chat&c=$C"; ok 'tiene "value=\"ganado\" selected"' "pagado: el embudo p
 
 echo "== Factura electrónica con TuFactura (extra facturacion, con TuFactura SIMULADO)"
 TFDIR="$(mktemp -d)"
-TF_SIM_DIR="$TFDIR" php -S 127.0.0.1:8291 tests/tufactura_simulado.php > /dev/null 2>&1 & TFSIM=$!
+TF_SIM_DIR="$TFDIR" php -S 127.0.0.1:${TF_PUERTO:-8291} tests/tufactura_simulado.php > /dev/null 2>&1 & TFSIM=$!
 sleep 0.4
 get "/?r=pedido&id=$PED"; ok 'tiene "Conoce TuFactura" && ! tiene "facturar_origen"' "pedido pagado con el extra apagado: solo el enlace para conocer TuFactura"
 get "/?r=tufactura"; ok '[ "$CODIGO" = 200 ] && tiene "TuFactura" && ! tiene "value=\"conectar\""' "pantalla apagada: explica TuFactura, sin conectar"
 get "/?r=mas"; ok 'tiene "r=tufactura" && tiene "Factura electrónica"' "Más: enlace a la factura electrónica"
 psql -qtAc "UPDATE empresas SET modulos = 'facturacion' WHERE id = 1" -d "${TUWA_DB_PRUEBA:-tuwhatsapp_prueba}" > /dev/null
 get "/?r=tufactura"; ok 'tiene "value=\"conectar\""' "encendido: el administrador puede conectar la clave"
-post "/?r=tufactura" --data-urlencode "tf_accion=conectar" --data-urlencode "clave=tf_$(printf 'd4%.0s' $(seq 20))" --data-urlencode "url=http://127.0.0.1:8291"
+post "/?r=tufactura" --data-urlencode "tf_accion=conectar" --data-urlencode "clave=tf_$(printf 'd4%.0s' $(seq 20))" --data-urlencode "url=http://127.0.0.1:${TF_PUERTO:-8291}"
 ok 'tiene "Conectado con TuFactura" && tiene "EMPRESA DE PRUEBA" && ! tiene "d4d4d4d4d4d4d4d4"' "conecta con TuFactura y la clave no se muestra"
 get "/?r=pedido&id=$PED"; ok 'tiene "facturar_origen"' "pedido pagado: botón Facturar"
 post "/?r=tufactura&volver=$PED" --data-urlencode "tf_accion=facturar_origen" --data-urlencode "origen=pedido" --data-urlencode "origen_id=$PED"
@@ -1167,6 +1167,22 @@ get "/?r=ia"; ok 'tiene "Pruébalo aquí" && tiene "No se manda nada por WhatsAp
 post "/?r=ia" --data-urlencode "accion=probar" --data-urlencode "texto=quiero hablar con una persona"
 ok 'tiene "en un momento te atiende una persona" && tiene "Pasaría el chat a una persona" && tiene "Nota para el equipo"' "probar: muestra lo que contestaría y que pasaría a una persona"
 post "/?r=ia" --data-urlencode "accion=probar_borrar"; ok '! tiene "Pasaría el chat a una persona"' "empezar la prueba de nuevo"
+# (6 dic 2026, redes) Pantalla «Redes»: plan con la IA simulada, imagen, copiar y conexión
+get "/?r=mas"; ok 'tiene "r=redes"' "Redes: sale en Más con el módulo encendido"
+get "/?r=redes"; ok '[ "$CODIGO" = 200 ] && tiene "Armar el plan de la semana" && tiene "Una publicación desde una idea" && tiene "Probar conexión"' "Redes: la pantalla abre"
+post "/?r=redes" --data-urlencode "accion=plan" --data-urlencode "cantidad=3"
+ok 'tiene "Listo: 3 publicaciones en borrador" && tiene "Copiar texto" && tiene "Descargar imagen" && tiene "Aprobar"' "Redes: arma el plan de la semana con la IA simulada y muestra las publicaciones"
+RPUB=$(PGPASSWORD="${PGPASSWORD:-}" psql -qtAc "SELECT max(id) FROM redes_publicaciones" -d "${TUWA_DB_PRUEBA:-tuwhatsapp_prueba}")
+get "/?r=redes&imagen=$RPUB"; ok '[ "$CODIGO" = 200 ] && [ "$(file -b --mime-type "$P")" = "image/jpeg" ]' "Redes: la imagen se ve con sesión (JPG)"
+get "/?r=redes&imagen=999999"; ok '[ "$CODIGO" = 404 ]' "Redes: imagen que no existe, 404"
+get "/redes_imagen.php?i=$RPUB&t=basura"; ok '[ "$CODIGO" = 404 ]' "Redes: la dirección pública no entrega nada con un token malo"
+get "/?r=redes"
+post "/?r=redes" --data-urlencode "accion=aprobar" --data-urlencode "id=$RPUB"
+ok 'tiene "Aprobada" && tiene "Volver a borrador"' "Redes: aprobar sin conexión la deja aprobada"
+post "/?r=redes" --data-urlencode "accion=conexion" --data-urlencode "fb_pagina_id=1000111222" --data-urlencode "ig_id=1784140000111" --data-urlencode "token=EAAPaginaTokenBueno0123456789abcdef"
+ok 'tiene "Conexión guardada" && ! tiene "EAAPaginaTokenBueno"' "Redes: guarda la conexión y el token no se muestra"
+post "/?r=redes" --data-urlencode "accion=probar"
+ok 'tiene "Tienda de prueba" && tiene "@tienda_prueba"' "Redes: probar conexión con Meta simulado"
 PGPASSWORD="${PGPASSWORD:-}" psql -q -c "UPDATE empresas SET estado = 'activa', vence = current_date + 20 WHERE id = $EMP" -d "${TUWA_DB_PRUEBA:-tuwhatsapp_prueba}"
 entrar bella@salon.com BellaNueva1
 get "/?r=cuenta"; ok 'tiene "Tu plan: Todo incluido" && tiene "Próxima renovación" && tiene "Cancelar mi plan"' "cuenta activa: próxima renovación y botón para cancelar"
@@ -1224,7 +1240,7 @@ panel aprobar
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ESPERADO=$(sqlp "SELECT (date '$VENCE0' + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$ESPERADO\"" "$P" && grep -q "\"pago_id\":\"[0-9]*\"" "$P" && grep -q "\"monto\":20" "$P"' "registrar_pago del Panel: cuenta al día suma un mes a su vencimiento"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan,redes$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
 ok '[ "$(sqlp "SELECT count(*)||metodo||monto FROM pagos_plan WHERE empresa_id = $EMP GROUP BY metodo, monto")" = "1plux20.00" ]' "el pago queda guardado"
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ok 'grep -q "\"repetida\":true" "$P" && [ "$(sqlp "SELECT count(*) FROM pagos_plan WHERE empresa_id = $EMP")" = 1 ] && [ "$(sqlp "SELECT vence FROM empresas WHERE id = $EMP")" = "$ESPERADO" ]' "el mismo aviso dos veces no suma dos meses"

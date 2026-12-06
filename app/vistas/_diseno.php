@@ -28,7 +28,7 @@ if ($u && $linea) {
     $conIa = modulo('ia');
     foreach (menu_mas_grupos() as $g => $items) {
         foreach ($items as [$r, $nombre, , $soloAdmin]) {
-            if (($soloAdmin && !es_admin()) || isset($menu[$r]) || (in_array($r, ['ia', 'asistente'], true) && !$conIa)) continue;
+            if (($soloAdmin && !es_admin()) || isset($menu[$r]) || (in_array($r, ['ia', 'asistente'], true) && !$conIa) || ($r === 'redes' && !modulo('redes'))) continue;   // (6 dic 2026, redes) el menú solo la muestra si el módulo está encendido
             $gruposMenu[$g][$r] = trim(str_replace('🧾', '', $nombre));
         }
     }

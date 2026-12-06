@@ -6,7 +6,7 @@ $log = getenv('SIM_LOG') ?: sys_get_temp_dir() . '/tuwa_sim.log';
 $ruta = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $cuerpo = (string) file_get_contents('php://input');
 $auth = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
-file_put_contents($log, json_encode(['metodo' => $_SERVER['REQUEST_METHOD'], 'ruta' => $ruta, 'auth' => $auth, 'cuerpo' => json_decode($cuerpo, true) ?? $cuerpo, 't' => microtime(true)]) . "\n", FILE_APPEND | LOCK_EX);
+file_put_contents($log, json_encode(['metodo' => $_SERVER['REQUEST_METHOD'], 'ruta' => $ruta, 'auth' => $auth, 'cuerpo' => json_decode($cuerpo, true) ?? $cuerpo, 't' => microtime(true)], JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND | LOCK_EX);
 header('Content-Type: application/json');
 
 function sale(int $c, array $d): never { http_response_code($c); echo json_encode($d); exit; }
@@ -34,6 +34,52 @@ if ($ruta === '/v1/messages' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         sale(200, ['id' => 'msg_tr', 'type' => 'message', 'role' => 'assistant', 'model' => $d['model'] ?? '',
                    'content' => [['type' => 'text', 'text' => '[' . strtoupper($mc[1] ?? 'xx') . '] ' . $t]],
                    'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 120, 'output_tokens' => 60]]);
+    }
+    if (str_contains($sis, 'REDES_TUKAN')) {   // (6 dic 2026, redes) plan de la semana o publicación desde una idea: JSON con publicaciones
+        $texto = (string) ($d['messages'][0]['content'] ?? '');
+        if (is_array($d['messages'][0]['content'] ?? null)) {
+            $texto = implode("\n", array_map(fn ($b) => (string) ($b['text'] ?? ''), $d['messages'][0]['content']));
+        }
+        if (str_contains($texto, 'ROMPER')) {
+            sale(529, ['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']]);
+        }
+        $resp = fn (string $t) => sale(200, ['id' => 'msg_r', 'type' => 'message', 'role' => 'assistant', 'model' => $d['model'] ?? '', 'content' => [['type' => 'text', 'text' => $t]],
+                                             'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 2500, 'output_tokens' => 900]]);
+        if (str_contains($texto, 'RESPUESTA_BASURA')) {
+            $resp('Lo siento, no puedo armar eso. {esto no es json');
+        }
+        preg_match('/Cantidad de publicaciones: (\d+)/', $texto, $mn);
+        $n = (int) ($mn[1] ?? 5);
+        preg_match_all('/\[producto:(\d+)\]/', $texto, $mp);
+        $prods = array_map('intval', $mp[1]);
+        $lista = [];
+        for ($i = 0; $i < $n; $i++) {
+            $hash = [];
+            for ($h = 1; $h <= 8; $h++) {
+                $hash[] = '#etiqueta' . $h;
+            }
+            $lista[] = ['dia' => date('Y-m-d', strtotime('+' . ($i + 1) . ' days')), 'hora' => $i % 2 ? '18:30' : '10:00', 'red' => ['facebook', 'instagram', 'ambas'][$i % 3],
+                        'texto' => '¡Mira lo nuevo de esta semana! Escríbenos por WhatsApp y te contamos. (publicación ' . ($i + 1) . ')', 'hashtags' => $hash,
+                        'producto_id' => $prods ? $prods[$i % count($prods)] : null, 'frase_imagen' => 'Novedad de la semana ' . ($i + 1)];
+        }
+        if (str_contains($texto, 'PRODUCTO_AJENO')) {   // la IA inventa un producto que no es de esta línea (y deja una buena)
+            $lista[0]['producto_id'] = 999999;
+            $lista[1]['producto_id'] = $prods ? $prods[0] : null;
+        }
+        if (str_contains($texto, 'LIMITES_IG')) {   // 40 hashtags; un texto que con 30 hashtags pasa de 2200 letras; y un texto que solo ya pasa de lo permitido
+            $lista[0]['hashtags'] = array_map(fn ($x) => '#tag' . $x, range(1, 40));
+            $lista[1]['texto'] = str_repeat('a', 1995);
+            $lista[1]['red'] = 'instagram';
+            $lista[1]['hashtags'] = array_map(fn ($x) => '#etiqueta_larga_' . $x, range(1, 30));
+            $lista[2]['texto'] = str_repeat('b', 2300);
+            $lista[2]['red'] = 'instagram';
+        }
+        if (preg_match('/<idea_del_dueno>\s*(.*?)\s*<\/idea_del_dueno>/su', $texto, $mi) && !empty($mi[1])) {
+            $lista = [$lista[0]];
+            $lista[0]['texto'] = 'Idea: ' . mb_substr($mi[1], 0, 200);
+            $lista[0]['red'] = 'ambas';
+        }
+        $resp(json_encode(['publicaciones' => $lista], JSON_UNESCAPED_UNICODE));
     }
     if (str_contains($sis, 'COPILOTO_TUKAN')) {   // "Pregúntale a la IA": JSON según la pregunta, con ids que vienen en los datos
         $texto = (string) ($d['messages'][0]['content'] ?? '');
@@ -119,6 +165,64 @@ if ($ruta === '/v1/messages' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     sale(200, ['id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => $d['model'] ?? '', 'content' => [['type' => 'text', 'text' => $txt]],
                'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 1000, 'output_tokens' => 200]]);
+}
+// (6 dic 2026, redes) Facebook e Instagram de mentira: probar conexión, foto de la página, contenedor de Instagram y publicar. Con token «VENCIDO» responde 190.
+if (preg_match('#^/v[\d.]+/(\d+)(/photos|/media|/media_publish)?$#', $ruta, $mr)) {
+    $esFb = ($mr[2] ?? '') === '/photos';
+    $esIgMedia = ($mr[2] ?? '') === '/media' && isset($_POST['image_url']);
+    $esIgPub = ($mr[2] ?? '') === '/media_publish' && $_SERVER['REQUEST_METHOD'] === 'POST';
+    $esGet = ($mr[2] ?? '') === '' && $_SERVER['REQUEST_METHOD'] === 'GET' && in_array($_GET['fields'] ?? '', ['id,name', 'id,username', 'status_code'], true);
+    if ($esFb || $esIgMedia || $esIgPub || $esGet) {
+        if (str_contains($auth, 'VENCIDO')) {
+            sale(401, ['error' => ['message' => 'Error validating access token: Session has expired', 'type' => 'OAuthException', 'code' => 190, 'error_subcode' => 463]]);
+        }
+        if (str_ends_with($mr[1], '0000')) {
+            sale(400, ['error' => ['message' => 'Unsupported get request. Object with ID does not exist', 'type' => 'GraphMethodException', 'code' => 100, 'error_subcode' => 33]]);
+        }
+        $pie = (string) ($_POST['caption'] ?? '');
+        if ($esGet) {
+            if (($_GET['fields'] ?? '') === 'status_code') {
+                sale(200, ['status_code' => 'FINISHED', 'id' => $mr[1]]);
+            }
+            sale(200, ($_GET['fields'] === 'id,name') ? ['id' => $mr[1], 'name' => 'Tienda de prueba'] : ['id' => $mr[1], 'username' => 'tienda_prueba']);
+        }
+        if ($esFb) {
+            if (str_contains($pie, 'FALLAR_FB')) {
+                sale(403, ['error' => ['message' => '(#200) The user hasn\'t authorized the application to perform this action', 'type' => 'OAuthException', 'code' => 200]]);
+            }
+            $f = $_FILES['source'] ?? null;
+            file_put_contents($log, json_encode(['metodo' => 'FB_FOTO', 'ruta' => $ruta, 'auth' => $auth, 'post' => $_POST, 'archivo' => $f['name'] ?? '', 'bytes' => (int) ($f['size'] ?? 0)], JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND | LOCK_EX);
+            $img = $f && is_uploaded_file($f['tmp_name']) ? @getimagesize($f['tmp_name']) : false;
+            if (!$img || $img[2] !== IMAGETYPE_JPEG) {
+                sale(400, ['error' => ['message' => 'Invalid image', 'type' => 'OAuthException', 'code' => 324]]);
+            }
+            sale(200, ['id' => 'foto_' . substr(md5($pie . microtime()), 0, 8), 'post_id' => $mr[1] . '_' . random_int(1000, 9999),
+                       'ancho' => $img[0], 'alto' => $img[1]]);
+        }
+        if ($esIgMedia) {
+            if (str_contains($pie, 'FALLAR_IG')) {
+                sale(400, ['error' => ['message' => 'The media could not be fetched from this URI', 'type' => 'OAuthException', 'code' => 9004, 'error_subcode' => 2207052]]);
+            }
+            if (str_contains($pie, 'LIMITE_IG')) {
+                sale(400, ['error' => ['message' => 'Publishing limit reached', 'type' => 'OAuthException', 'code' => 9, 'error_subcode' => 2207042]]);
+            }
+            // Instagram baja la imagen de la dirección pública (aquí solo si es de esta misma máquina): tiene que ser un JPG cuadrado
+            $u = (string) $_POST['image_url'];
+            $host = (string) parse_url($u, PHP_URL_HOST);
+            if (in_array($host, ['127.0.0.1', 'localhost'], true)) {
+                $bytes = @file_get_contents($u, false, stream_context_create(['http' => ['timeout' => 10, 'ignore_errors' => true]]));
+                $img = $bytes ? @getimagesizefromstring($bytes) : false;
+                if (!$img || $img[2] !== IMAGETYPE_JPEG || $img[0] !== 1080 || $img[1] !== 1080) {
+                    sale(400, ['error' => ['message' => 'The media could not be fetched from this URI', 'type' => 'OAuthException', 'code' => 9004, 'error_subcode' => 2207052]]);
+                }
+            }
+            sale(200, ['id' => (string) random_int(1790000000, 1799999999)]);   // contenedor de Instagram (un número)
+        }
+        if (empty($_POST['creation_id'])) {
+            sale(400, ['error' => ['message' => 'Missing creation_id', 'code' => 100]]);
+        }
+        sale(200, ['id' => 'igpost_' . substr(md5((string) $_POST['creation_id']), 0, 8)]);
+    }
 }
 // Payphone: link de cobro (responde la URL como texto)
 if ($ruta === '/api/Links' && $_SERVER['REQUEST_METHOD'] === 'POST') {

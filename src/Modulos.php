@@ -39,6 +39,11 @@ final class Modulos
         'avisos_tukan' => ['Avisos de Tukán',
                  'Ventana al entrar (máximo una por día) y campanita 🔔 para los administradores, con las novedades, promociones y recordatorios que manda Tukán Software.',
                  []],
+        // (6 dic 2026, redes) Contenido para redes: plan semanal de publicaciones con IA e imagen con la línea gráfica; publica en Facebook e Instagram o se descarga.
+        // Sin precio, incluido en el plan «Todo incluido + IA» (necesita el extra `ia`); se enciende o apaga por cliente.
+        'redes' => ['Contenido para redes',
+                 'La IA arma el plan de publicaciones de la semana (textos en el tono de tu marca, hashtags y una imagen cuadrada con tus productos). Tú las revisas y las apruebas; se publican solas en Facebook e Instagram a la hora elegida, o las descargas y las copias para publicarlas tú. Necesita el extra de IA.',
+                 ['redes']],
     ];
 
     /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
@@ -53,13 +58,13 @@ final class Modulos
      */
     public const PLANES = [
         'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3],      // (10 nov 2026) antes $20
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3], // (10 nov 2026) antes $25
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'redes'], 3], // (10 nov 2026) antes $25
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0];
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'redes' => 0];
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
-    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras']];
+    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'], 'redes' => ['📣', 'Extras']];
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',

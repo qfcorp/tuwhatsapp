@@ -65,3 +65,13 @@ try {
 } catch (\Throwable $e) {
     error_log('tuwhatsapp eventos cron: ' . $e->getMessage());
 }
+
+// (6 dic 2026, redes) Contenido para redes: publica en Facebook e Instagram lo que quedó programado y ya llegó a su hora (src/Redes.php). Nunca frena lo anterior.
+try {
+    $rd = \TuWhatsApp\Redes::procesar(db());
+    if ($rd['publicadas'] + $rd['fallidas'] > 0) {
+        echo date('Y-m-d H:i') . " publicaciones en redes: publicadas {$rd['publicadas']}, fallidas {$rd['fallidas']}\n";
+    }
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp redes cron: ' . $e->getMessage());
+}
