@@ -35,6 +35,18 @@ if ($ruta === '/v1/messages' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                    'content' => [['type' => 'text', 'text' => '[' . strtoupper($mc[1] ?? 'xx') . '] ' . $t]],
                    'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 120, 'output_tokens' => 60]]);
     }
+    if (str_contains($sis, 'VOZ_TUKAN')) {   // (6 dic 2026, voz) «Dímelo por voz»: la orden trae «JSON:{...}» = lo que contesta; BASURA = no es JSON; ROMPER = 529
+        $todo = $d['messages'][0]['content'] ?? '';
+        $todo = is_array($todo) ? implode("\n", array_map(fn ($x) => (string) ($x['text'] ?? ''), $todo)) : (string) $todo;
+        $orden = preg_match('/<orden_del_dueno>\s*(.*?)\s*<\/orden_del_dueno>/su', $todo, $mo) ? $mo[1] : '';
+        if (str_contains($orden, 'ROMPER')) {
+            sale(529, ['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']]);
+        }
+        $txt = str_contains($orden, 'BASURA') ? 'esto no es json'
+            : (preg_match('/JSON:(\{.*\})/su', $orden, $mj) ? $mj[1] : json_encode(['accion' => 'pregunta', 'pregunta' => $orden], JSON_UNESCAPED_UNICODE));
+        sale(200, ['id' => 'msg_voz', 'type' => 'message', 'role' => 'assistant', 'model' => $d['model'] ?? '', 'content' => [['type' => 'text', 'text' => $txt]],
+                   'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 900, 'output_tokens' => 120]]);
+    }
     if (str_contains($sis, 'COPILOTO_TUKAN')) {   // "Pregúntale a la IA": JSON según la pregunta, con ids que vienen en los datos
         $texto = (string) ($d['messages'][0]['content'] ?? '');
         if (is_array($d['messages'][0]['content'] ?? null)) {

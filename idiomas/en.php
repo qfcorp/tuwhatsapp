@@ -2700,4 +2700,15 @@ return [
     'Avisos de Tukán' => 'Tukán notices',
     'Las novedades, promociones y recordatorios de Tukán Software llegan a los administradores en una ventana al entrar (una por día) y en la campanita. Va en todos los planes; se puede apagar.' => 'News, promotions and reminders from Tukán Software reach the administrators in a window when they sign in (one a day) and in the bell. It comes in every plan; it can be turned off.',
     'Avisos' => 'Alerts',
+    // (6 dic 2026, voz) «Dímelo por voz»
+    'Dímelo por voz' => 'Tell me by voice',
+    '🎙️ Dímelo por voz' => '🎙️ Tell me by voice',
+    'Da órdenes por nota de voz o texto (desde tu celular o aquí) y aprueba el borrador: cotizaciones, mensajes, cobros y seguimientos.' => 'Give orders by voice note or text (from your phone or here) and approve the draft: quotes, messages, payment reminders and follow-ups.',
+    'Da órdenes por nota de voz o por texto desde tu celular o desde el panel («cotízale a Ana 2 cortes», «recuérdales a los que deben») y recibe el borrador listo para aprobar con un toque. Nada se manda sin tu aprobación. Necesita el extra de IA.' => 'Give orders by voice note or text from your phone or from the panel ("quote Ana 2 haircuts", "remind the ones who owe") and get the draft ready to approve with one tap. Nothing is sent without your approval. Needs the AI extra.',
+    '¿Qué necesitas?' => 'What do you need?',
+    'Preparar borrador' => 'Prepare draft',
+    'Historial de órdenes' => 'Order history',
+    '📱 Celulares del dueño' => '📱 Owner\'s phones',
+    'Todavía no hay órdenes.' => 'No orders yet.',
+    'Esperando tu aprobación' => 'Waiting for your approval',
 ];

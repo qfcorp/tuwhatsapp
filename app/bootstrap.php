@@ -606,6 +606,7 @@ function menu_mas_grupos(): array
             ['ia', 'Agente con IA', 'Contesta solo las 24 horas con lo que sabe tu negocio y tu catálogo.', true],
             ['transcripcion', 'Transcripción de audios', 'Pasa a texto las notas de voz de tus clientes y muéstralas bajo el audio. Con tope de minutos al mes.', true],
             ['asistente', 'Pregúntale a la IA', 'Pide en palabras: quién está listo para comprar, arma una campaña, cómo te fue. Resumen cada mañana.', false],
+            ['voz', 'Dímelo por voz', 'Da órdenes por nota de voz o texto (desde tu celular o aquí) y aprueba el borrador: cotizaciones, mensajes, cobros y seguimientos.', true],   // (6 dic 2026, voz)
         ],
         'Equipo' => [
             ['equipo', 'Equipo y reparto', 'Quién atiende qué, reparto automático y vista del supervisor.', true],
@@ -637,6 +638,7 @@ function icono_menu(string $ruta): string
         'reglas' => '🤖', 'transcripcion' => '🎙️', 'flujos' => '🧩', 'formularios' => '📋', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
         'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'conexiones' => '📡', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
         'clientes' => '🏢',
+        'voz' => '🎤',   // (6 dic 2026, voz)
     ][$ruta] ?? '•';
 }
 

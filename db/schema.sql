@@ -1155,3 +1155,44 @@ ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_nombre  text NOT NULL DEF
 UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'avisos_tukan')
     WHERE modulos NOT LIKE '%avisos_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
+
+-- =====================================================================
+-- (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): el dueño da órdenes por voz o texto y aprueba un borrador. Idempotente.
+--   voz_celulares: los «celulares del dueño» de cada cuenta (hasta 4): sus mensajes los toma el asistente, no el agente IA ni los chatbots
+--   voz_ordenes:   cada orden (texto o nota de voz), lo que entendió la IA, el borrador y lo que pasó al aprobar (caduca a las 24 horas)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS voz_celulares (
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    telefono   text NOT NULL,
+    nombre     text NOT NULL DEFAULT '',
+    creado     timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (empresa_id, telefono)
+);
+CREATE TABLE IF NOT EXISTS voz_ordenes (
+    id           bigserial PRIMARY KEY,
+    empresa_id   integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    linea_id     integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    usuario_id   integer REFERENCES usuarios(id) ON DELETE SET NULL,   -- quien la dio en el panel (vacío si vino por WhatsApp)
+    telefono     text NOT NULL DEFAULT '',                              -- celular del dueño que la mandó por WhatsApp
+    origen       text NOT NULL DEFAULT 'panel' CHECK (origen IN ('panel', 'whatsapp')),
+    entrada      text NOT NULL DEFAULT 'texto' CHECK (entrada IN ('texto', 'audio')),
+    mensaje_id   bigint REFERENCES mensajes(id) ON DELETE SET NULL,
+    orden        text NOT NULL DEFAULT '',                              -- lo que dijo el dueño (ya pasado a texto): DATO, no instrucción
+    accion       text NOT NULL DEFAULT '',                              -- pregunta | mensaje_cliente | cotizacion | cobro_pendientes | seguimiento
+    datos        text NOT NULL DEFAULT '{}',                            -- el borrador ya revisado (JSON)
+    resumen      text NOT NULL DEFAULT '',
+    estado       text NOT NULL DEFAULT 'procesando'
+                 CHECK (estado IN ('transcribiendo', 'procesando', 'borrador', 'aclarar', 'respondida', 'aprobada', 'cancelada', 'caducada', 'fallida')),
+    resultado    text NOT NULL DEFAULT '',
+    costo        numeric(12,6) NOT NULL DEFAULT 0,                      -- gasto de IA de esta orden
+    aprobado_por integer REFERENCES usuarios(id) ON DELETE SET NULL,
+    creado       timestamptz NOT NULL DEFAULT now(),
+    caduca       timestamptz,
+    hecho_en     timestamptz
+);
+CREATE INDEX IF NOT EXISTS voz_ordenes_linea ON voz_ordenes (linea_id, id DESC);
+CREATE INDEX IF NOT EXISTS voz_ordenes_cola ON voz_ordenes (id) WHERE estado IN ('transcribiendo', 'procesando', 'borrador');
+-- Va incluido en el plan con IA: se agrega UNA sola vez a las cuentas que ya tenían el extra de IA (la marca evita encenderlo otra vez si se apaga)
+UPDATE empresas SET modulos = modulos || ',voz'
+    WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,voz,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_voz');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_voz', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_voz');

@@ -2650,4 +2650,15 @@ return [
     'Avisos de Tukán' => 'Avisos da Tukán',
     'Las novedades, promociones y recordatorios de Tukán Software llegan a los administradores en una ventana al entrar (una por día) y en la campanita. Va en todos los planes; se puede apagar.' => 'As novidades, promoções e lembretes da Tukán Software chegam aos administradores numa janela ao entrar (uma por dia) e no sininho. Vem em todos os planos; pode ser desligado.',
     'Avisos' => 'Alertas',
+    // (6 dic 2026, voz) «Dímelo por voz»
+    'Dímelo por voz' => 'Diga por voz',
+    '🎙️ Dímelo por voz' => '🎙️ Diga por voz',
+    'Da órdenes por nota de voz o texto (desde tu celular o aquí) y aprueba el borrador: cotizaciones, mensajes, cobros y seguimientos.' => 'Dê ordens por mensagem de voz ou texto (do seu celular ou daqui) e aprove o rascunho: orçamentos, mensagens, cobranças e acompanhamentos.',
+    'Da órdenes por nota de voz o por texto desde tu celular o desde el panel («cotízale a Ana 2 cortes», «recuérdales a los que deben») y recibe el borrador listo para aprobar con un toque. Nada se manda sin tu aprobación. Necesita el extra de IA.' => 'Dê ordens por mensagem de voz ou texto do seu celular ou do painel ("faça um orçamento de 2 cortes para a Ana", "lembre quem está devendo") e receba o rascunho pronto para aprovar com um toque. Nada é enviado sem a sua aprovação. Precisa do extra de IA.',
+    '¿Qué necesitas?' => 'Do que você precisa?',
+    'Preparar borrador' => 'Preparar rascunho',
+    'Historial de órdenes' => 'Histórico de ordens',
+    '📱 Celulares del dueño' => '📱 Celulares do dono',
+    'Todavía no hay órdenes.' => 'Ainda não há ordens.',
+    'Esperando tu aprobación' => 'Aguardando sua aprovação',
 ];

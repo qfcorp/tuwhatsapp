@@ -996,7 +996,7 @@ putenv('TUKAN_CENTRAL_SECRET=');
 
 echo "== Plan todo incluido (solo la IA es extra)\n";
 use TuWhatsApp\{Archivos, Modulos};
-igual(Modulos::deEmpresa(['id' => 1, 'modulos' => '']), ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan'], 'Tukán tiene todo, con IA');
+igual(Modulos::deEmpresa(['id' => 1, 'modulos' => '']), ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'voz'], 'Tukán tiene todo, con IA');   // (6 dic 2026, voz) + voz
 igual(isset(Modulos::LISTA['avisos_tukan']) && (float) Modulos::PRECIOS['avisos_tukan'] === 0.0, true, 'Avisos de Tukán: existe y no tiene precio');
 igual(in_array('avisos_tukan', Modulos::PLANES['todo'][4], true) && in_array('avisos_tukan', Modulos::PLANES['todo_ia'][4], true), true, 'Avisos de Tukán viene incluido en los dos planes');
 igual(Modulos::detalle(['id' => 5, 'modulos' => 'pasos_avanzados,transcripcion,avisos_tukan'], 'todo')['mensual'], 15.0, 'Avisos de Tukán no cambia el precio del plan');

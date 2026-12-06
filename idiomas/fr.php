@@ -2690,4 +2690,15 @@ return [
     'Avisos de Tukán' => 'Avis de Tukán',
     'Las novedades, promociones y recordatorios de Tukán Software llegan a los administradores en una ventana al entrar (una por día) y en la campanita. Va en todos los planes; se puede apagar.' => 'Les nouveautés, promotions et rappels de Tukán Software arrivent aux administrateurs dans une fenêtre à la connexion (une par jour) et dans la cloche. Il est inclus dans tous les forfaits ; on peut le désactiver.',
     'Avisos' => 'Alertes',
+    // (6 dic 2026, voz) «Dímelo por voz»
+    'Dímelo por voz' => 'Dis-le-moi à voix haute',
+    '🎙️ Dímelo por voz' => '🎙️ Dis-le-moi à voix haute',
+    'Da órdenes por nota de voz o texto (desde tu celular o aquí) y aprueba el borrador: cotizaciones, mensajes, cobros y seguimientos.' => 'Donne des ordres par note vocale ou par texte (depuis ton portable ou ici) et approuve le brouillon : devis, messages, relances de paiement et suivis.',
+    'Da órdenes por nota de voz o por texto desde tu celular o desde el panel («cotízale a Ana 2 cortes», «recuérdales a los que deben») y recibe el borrador listo para aprobar con un toque. Nada se manda sin tu aprobación. Necesita el extra de IA.' => 'Donne des ordres par note vocale ou par texte depuis ton portable ou le panneau (« fais un devis à Ana pour 2 coupes », « relance ceux qui doivent ») et reçois le brouillon prêt à approuver d’un geste. Rien ne part sans ton accord. Nécessite l’option IA.',
+    '¿Qué necesitas?' => 'De quoi as-tu besoin ?',
+    'Preparar borrador' => 'Préparer le brouillon',
+    'Historial de órdenes' => 'Historique des ordres',
+    '📱 Celulares del dueño' => '📱 Portables du propriétaire',
+    'Todavía no hay órdenes.' => 'Pas encore d\'ordres.',
+    'Esperando tu aprobación' => 'En attente de ton accord',
 ];

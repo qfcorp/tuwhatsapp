@@ -803,14 +803,14 @@ get "/?r=chat&c=$C"; ok 'tiene "value=\"ganado\" selected"' "pagado: el embudo p
 
 echo "== Factura electrónica con TuFactura (extra facturacion, con TuFactura SIMULADO)"
 TFDIR="$(mktemp -d)"
-TF_SIM_DIR="$TFDIR" php -S 127.0.0.1:8291 tests/tufactura_simulado.php > /dev/null 2>&1 & TFSIM=$!
+TF_SIM_DIR="$TFDIR" php -S 127.0.0.1:${TF_PUERTO:-8291} tests/tufactura_simulado.php > /dev/null 2>&1 & TFSIM=$!
 sleep 0.4
 get "/?r=pedido&id=$PED"; ok 'tiene "Conoce TuFactura" && ! tiene "facturar_origen"' "pedido pagado con el extra apagado: solo el enlace para conocer TuFactura"
 get "/?r=tufactura"; ok '[ "$CODIGO" = 200 ] && tiene "TuFactura" && ! tiene "value=\"conectar\""' "pantalla apagada: explica TuFactura, sin conectar"
 get "/?r=mas"; ok 'tiene "r=tufactura" && tiene "Factura electrónica"' "Más: enlace a la factura electrónica"
 psql -qtAc "UPDATE empresas SET modulos = 'facturacion' WHERE id = 1" -d "${TUWA_DB_PRUEBA:-tuwhatsapp_prueba}" > /dev/null
 get "/?r=tufactura"; ok 'tiene "value=\"conectar\""' "encendido: el administrador puede conectar la clave"
-post "/?r=tufactura" --data-urlencode "tf_accion=conectar" --data-urlencode "clave=tf_$(printf 'd4%.0s' $(seq 20))" --data-urlencode "url=http://127.0.0.1:8291"
+post "/?r=tufactura" --data-urlencode "tf_accion=conectar" --data-urlencode "clave=tf_$(printf 'd4%.0s' $(seq 20))" --data-urlencode "url=http://127.0.0.1:${TF_PUERTO:-8291}"
 ok 'tiene "Conectado con TuFactura" && tiene "EMPRESA DE PRUEBA" && ! tiene "d4d4d4d4d4d4d4d4"' "conecta con TuFactura y la clave no se muestra"
 get "/?r=pedido&id=$PED"; ok 'tiene "facturar_origen"' "pedido pagado: botón Facturar"
 post "/?r=tufactura&volver=$PED" --data-urlencode "tf_accion=facturar_origen" --data-urlencode "origen=pedido" --data-urlencode "origen_id=$PED"
@@ -1224,7 +1224,7 @@ panel aprobar
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ESPERADO=$(sqlp "SELECT (date '$VENCE0' + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$ESPERADO\"" "$P" && grep -q "\"pago_id\":\"[0-9]*\"" "$P" && grep -q "\"monto\":20" "$P"' "registrar_pago del Panel: cuenta al día suma un mes a su vencimiento"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan,voz$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
 ok '[ "$(sqlp "SELECT count(*)||metodo||monto FROM pagos_plan WHERE empresa_id = $EMP GROUP BY metodo, monto")" = "1plux20.00" ]' "el pago queda guardado"
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ok 'grep -q "\"repetida\":true" "$P" && [ "$(sqlp "SELECT count(*) FROM pagos_plan WHERE empresa_id = $EMP")" = 1 ] && [ "$(sqlp "SELECT vence FROM empresas WHERE id = $EMP")" = "$ESPERADO" ]' "el mismo aviso dos veces no suma dos meses"
@@ -1469,6 +1469,21 @@ get "/?r=bandeja&lang=fr"; ok 'tiene "<html lang=\"fr\"" && tiene ">Boîte de r�
 get "/?r=bandeja&lang=es"; ok 'tiene "<html lang=\"es\"" && tiene ">Bandeja<" && ! tiene "window.TUKAN_TR={\""' "de vuelta en español, sin traducción"
 CODIGO=$(curl -s -o "$P" -w '%{http_code}' "$W/privacidad.php?lang=pt"); ok '[ "$CODIGO" = 200 ] && tiene "tukan-idioma" && tiene "<html lang=\"pt\""' "páginas públicas con el botón 🌐"
 CODIGO=$(curl -s -o "$P" -w '%{http_code}' "$W/?r=login&lang=it"); ok '[ "$CODIGO" = 200 ] || [ "$CODIGO" = 302 ]' "entrar con otro idioma no falla"
+
+# (6 dic 2026, voz) «Dímelo por voz»: pantalla, celulares del dueño, una pregunta y un borrador aprobado (IA simulada: «JSON:{...}» es lo que contesta)
+echo "== Dímelo por voz"
+get "/?r=voz"; ok '[ "$CODIGO" = 200 ] && tiene "Dímelo por voz" && tiene "Celulares del dueño" && tiene "Preparar borrador" && sin_notr_en_campos' "pantalla Dímelo por voz"
+get "/?r=mas"; ok 'tiene "r=voz"' "Más tiene Dímelo por voz"
+post "/?r=voz" --data-urlencode "accion=celulares" --data-urlencode "celulares=0991112233 Dueño"; ok 'tiene "Guardado: 1 celular del dueño" && tiene "+593991112233 Dueño"' "guardar el celular del dueño"
+post "/?r=voz" --data-urlencode "accion=celulares" --data-urlencode "celulares=123"; ok 'tiene "no es válido"' "celular inválido"
+post "/?r=voz" --data-urlencode "accion=orden" --data-urlencode "texto=¿Cuánto vendimos esta semana?"; ok 'tiene "Respondida" && tiene "Esta semana te escribieron" && tiene "Historial de órdenes"' "una pregunta se contesta en la pantalla"
+VLID=$(sqli "SELECT linea_id FROM voz_ordenes ORDER BY id DESC LIMIT 1")
+VNOM=$(sqli "SELECT nombre FROM contactos c WHERE linea_id = $VLID AND tipo <> 'personal' AND nombre <> '' AND (SELECT count(*) FROM contactos d WHERE d.linea_id = c.linea_id AND d.nombre = c.nombre) = 1 ORDER BY ultimo_entrante DESC NULLS LAST LIMIT 1")
+post "/?r=voz" --data-urlencode "accion=orden" --data-urlencode 'texto=JSON:{"accion":"mensaje_cliente","contacto":"'"$VNOM"'","texto":"Hola, te escribo desde Dímelo por voz"}'
+ok 'tiene "Esperando tu aprobación" && tiene "✅ Aprobar" && tiene "te escribo desde Dímelo por voz"' "borrador con Aprobar y Cancelar"
+VO=$(sqli "SELECT id FROM voz_ordenes ORDER BY id DESC LIMIT 1")
+post "/?r=voz" --data-urlencode "accion=aprobar" --data-urlencode "o=$VO"; ok '(tiene "Mensaje enviado a" || tiene "quedó en Pendientes") && tiene "Aprobada y hecha"' "aprobar el borrador desde el panel"
+post "/?r=voz" --data-urlencode "accion=aprobar" --data-urlencode "o=$VO"; ok 'tiene "ya se aprobó"' "no se aprueba dos veces"
 
 echo
 echo "Resultado: $BIEN bien, $MAL mal"

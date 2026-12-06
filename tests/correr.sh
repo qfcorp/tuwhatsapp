@@ -126,6 +126,10 @@ php -d display_errors=1 -d error_reporting=-1 tests/prueba_mcp.php || exit 1
 echo "######## Formularios de WhatsApp (Flows, Meta simulado)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_formularios.php || exit 1
+# (6 dic 2026, voz) «Dímelo por voz»: órdenes del dueño con Meta, IA y transcripción simulados
+echo "######## Dímelo por voz (Meta, IA y transcripción simulados)"
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_voz.php || exit 1
 
 echo "######## Pantallas"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1

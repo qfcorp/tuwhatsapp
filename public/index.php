@@ -18,6 +18,7 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico', 'transcripcion'];
 array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
+$rutas[] = 'voz';   // (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -36,6 +37,7 @@ $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
               'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones', 'transcripcion'];
 array_push($soloAdmin, 'formularios', 'formulario');
+$soloAdmin[] = 'voz';   // (6 dic 2026, voz)
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -292,6 +294,10 @@ if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat
 if ($linea === null && in_array($ruta, ['formularios', 'formulario'], true)) {
     aviso(es_admin() ? 'Primero conecta tu número de WhatsApp de Meta.' : 'El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
     redirigir(es_admin() ? 'linea' : 'cuenta');
+}
+if ($linea === null && $ruta === 'voz') {   // (6 dic 2026, voz)
+    aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
+    redirigir('linea');
 }
 $lid = $linea ? (int) $linea['id'] : 0;
 
@@ -2081,6 +2087,45 @@ try {
         $pinNuevo = $_SESSION['pin_mostrar'] ?? null;
         unset($_SESSION['pin_mostrar']);
         vista('linea', $editar ? 'Número: ' . $editar['nombre'] : 'Conectar número', ['editar' => $editar, 'prueba' => $prueba, 'pinNuevo' => $pinNuevo]);
+
+    case 'voz':   // (6 dic 2026, voz) «Dímelo por voz»: órdenes por voz o texto con borrador para aprobar, historial y celulares del dueño
+        $emp = empresa_actual();
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            $uid = (int) usuario()['id'];
+            if ($accion === 'celulares') {
+                $n = \TuWhatsApp\Voz::guardarCelulares(db(), (int) $emp['id'], (string) ($_POST['celulares'] ?? ''));
+                aviso($n ? 'Guardado: ' . count($n) . (count($n) === 1 ? ' celular del dueño.' : ' celulares del dueño.') : 'Sin celulares del dueño: las órdenes solo se dan desde el panel.');
+                redirigir('voz');
+            }
+            if ($accion === 'aprobar' || $accion === 'cancelar') {
+                $oid = (int) ($_POST['o'] ?? 0);
+                if ($accion === 'aprobar') {
+                    $r = \TuWhatsApp\Voz::aprobar(db(), $linea, $oid, $uid);
+                    aviso($r['texto'], $r['ok'] ? 'ok' : 'error');
+                } else {
+                    aviso(\TuWhatsApp\Voz::cancelar(db(), $linea, $oid) ? 'Cancelado: no se mandó nada.' : 'Esa orden ya no se puede cancelar.', 'info');
+                }
+                redirigir('voz', ['o' => $oid]);
+            }
+            $f = $_FILES['archivo'] ?? null;
+            if ($f && ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $f['tmp_name'])) {
+                    throw new RuntimeException('No llegó la nota de voz. Vuelve a grabarla.');
+                }
+                $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $f['tmp_name']);
+                $o = \TuWhatsApp\Voz::ordenarAudio(db(), $linea, (string) $f['tmp_name'], $mime, $uid);
+            } else {
+                $o = \TuWhatsApp\Voz::ordenar(db(), $linea, (string) ($_POST['texto'] ?? ''), $uid);
+            }
+            redirigir('voz', ['o' => (int) $o['id']]);
+        }
+        \TuWhatsApp\Voz::caducar(db());
+        vista('voz', 'Dímelo por voz', [
+            'estado' => \TuWhatsApp\Voz::estado($emp), 'orden' => isset($_GET['o']) ? \TuWhatsApp\Voz::buscar(db(), $lid, (int) $_GET['o']) : null,
+            'historial' => \TuWhatsApp\Voz::historial(db(), $lid), 'celulares' => \TuWhatsApp\Voz::celulares(db(), (int) $emp['id']),
+            'conAudio' => \TuWhatsApp\Transcripcion::configurado(),
+        ]);
     }
 } catch (\PDOException $e) {
     error_log('tuwhatsapp: ' . $e);
