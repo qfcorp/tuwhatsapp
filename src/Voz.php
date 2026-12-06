@@ -210,11 +210,17 @@ final class Voz
             self::terminar($db, $id, 'fallida', 'No se encontró la nota de voz.');
             return;
         }
+        // (revisión) Si mientras esperaba en la cola se apagó el módulo o la IA, o la cuenta quedó suspendida, no se pasa a texto (no gasta minutos) ni se contesta
+        $empresa = Empresas::buscar($db, (int) $linea['empresa_id']);
+        if (self::estado($empresa) !== 'listo' || !Empresas::alDia($empresa)) {
+            self::terminar($db, $id, 'fallida', '«Dímelo por voz» no está activo en esta cuenta.');
+            return;
+        }
         $ruta = Archivos::bajarDeMensaje($db, $msg, $linea);
         $archivo = $ruta !== null ? Archivos::ruta($ruta) : null;
         $mime = strtolower(trim(explode(';', (string) ($msg['media_mime'] ?: 'audio/ogg'))[0]));
         $t = $archivo === null ? ['ok' => false, 'error' => 'No se pudo bajar la nota de voz de WhatsApp.']
-                               : self::transcribir($db, Empresas::buscar($db, (int) $linea['empresa_id']), $archivo, $mime);
+                               : self::transcribir($db, $empresa, $archivo, $mime);
         if (!$t['ok']) {
             self::terminar($db, $id, 'fallida', $t['error']);
             self::responderOrden($db, $linea, self::buscar($db, (int) $linea['id'], $id), $ahora);

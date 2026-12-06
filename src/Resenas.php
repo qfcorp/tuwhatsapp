@@ -31,6 +31,8 @@ final class Resenas
                            'ambos' => 'En los dos casos', 'manual' => 'Solo a mano (botón en el chat)'];
     public const ORIGENES = ['pedido' => 'Pedido entregado', 'ganado' => 'Venta ganada', 'manual' => 'A mano'];
     private const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
+    /** Marca de un pedido que se está mandando (si el proceso se corta, queda así: «fallido»). */
+    private const EN_ENVIO = 'Se cortó al enviar';
     /** Dueños de enlaces que aceptamos como «de Google» */
     private const ID_LUGAR = '/^(ChIJ|GhIJ|Eh|Ei|Ek|El|Em)[A-Za-z0-9_-]{15,150}$/';
 
@@ -171,8 +173,10 @@ final class Resenas
         if (($contacto['marketing'] ?? '') === 'baja') {
             return 'Pidió no recibir más mensajes (stop/baja).';
         }
-        $st = $db->prepare("SELECT 1 FROM resenas_pedidos WHERE contacto_id = ? AND estado = 'programado' AND id <> ? LIMIT 1");
-        $st->execute([(int) $contacto['id'], $exceptoId ?? 0]);
+        // (revisión) también uno que se está mandando ahora mismo (botón tocado dos veces, o el botón mientras el cron lo manda)
+        $st = $db->prepare("SELECT 1 FROM resenas_pedidos WHERE contacto_id = ? AND id <> ?
+                            AND (estado = 'programado' OR (estado = 'fallido' AND resultado = ? AND hecho_en > ?)) LIMIT 1");
+        $st->execute([(int) $contacto['id'], $exceptoId ?? 0, self::EN_ENVIO, $ahora->modify('-15 minutes')->format('c')]);
         if ($st->fetchColumn()) {
             return 'Ya tiene un pedido de reseña programado.';
         }
@@ -211,24 +215,47 @@ final class Resenas
     public static function encolar(PDO $db, array $linea, array $contacto, string $origen, ?int $pedidoId = null, ?DateTimeImmutable $ahora = null, ?int $usuarioId = null, bool $ya = false): array
     {
         $ahora ??= new DateTimeImmutable();
-        $no = self::motivoApagado($db, $linea) ?? self::motivoNo($db, $linea, $contacto, $ahora);
+        $no = self::motivoApagado($db, $linea);
         if ($no !== null) {
             return ['ok' => false, 'motivo' => $no];
         }
-        $cuando = $ya ? $ahora : $ahora->modify('+' . self::config($linea)['horas'] . ' hours');
-        for ($i = 0; $i < 5; $i++) {
-            $token = '';
-            for ($j = 0; $j < 12; $j++) {
-                $token .= self::LETRAS[random_int(0, strlen(self::LETRAS) - 1)];
-            }
-            $st = $db->prepare('INSERT INTO resenas_pedidos (linea_id, contacto_id, pedido_id, usuario_id, token, origen, enviar_en, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                                ON CONFLICT (token) DO NOTHING RETURNING id');
-            $st->execute([(int) $linea['id'], (int) $contacto['id'], $pedidoId, $usuarioId, $token, $origen, $cuando->format('c'), $ahora->format('c')]);
-            if ($id = $st->fetchColumn()) {
-                return ['ok' => true, 'id' => (int) $id];
-            }
+        // (revisión) Revisar y anotar con el contacto bloqueado: dos pedidos a la vez (doble toque, pedido entregado y venta ganada juntos) no crean dos.
+        // Con $ya (botón del chat) se anota directo «en envío», para que nadie más lo tome mientras se manda.
+        $propia = !$db->inTransaction();
+        if ($propia) {
+            $db->beginTransaction();
         }
-        return ['ok' => false, 'motivo' => 'No se pudo crear el pedido. Intenta de nuevo.'];
+        try {
+            $db->prepare('SELECT id FROM contactos WHERE id = ? FOR UPDATE')->execute([(int) $contacto['id']]);
+            $no = self::motivoNo($db, $linea, $contacto, $ahora);
+            $id = null;
+            if ($no === null) {
+                $cuando = $ya ? $ahora : $ahora->modify('+' . self::config($linea)['horas'] . ' hours');
+                for ($i = 0; $i < 5 && !$id; $i++) {
+                    $token = '';
+                    for ($j = 0; $j < 12; $j++) {
+                        $token .= self::LETRAS[random_int(0, strlen(self::LETRAS) - 1)];
+                    }
+                    $st = $db->prepare('INSERT INTO resenas_pedidos (linea_id, contacto_id, pedido_id, usuario_id, token, origen, enviar_en, creado, estado, resultado, hecho_en)
+                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token) DO NOTHING RETURNING id');
+                    $st->execute([(int) $linea['id'], (int) $contacto['id'], $pedidoId, $usuarioId, $token, $origen, $cuando->format('c'), $ahora->format('c'),
+                                  $ya ? 'fallido' : 'programado', $ya ? self::EN_ENVIO : '', $ya ? $ahora->format('c') : null]);
+                    $id = $st->fetchColumn() ?: null;
+                }
+            }
+            if ($propia) {
+                $db->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($propia) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+        if ($no !== null) {
+            return ['ok' => false, 'motivo' => $no];
+        }
+        return $id ? ['ok' => true, 'id' => (int) $id] : ['ok' => false, 'motivo' => 'No se pudo crear el pedido. Intenta de nuevo.'];
     }
 
     /** Un pedido pasó a «Entregado» (Pedidos::cambiarEstado y Tiendas). Nunca rompe lo que lo llamó. */
@@ -279,8 +306,7 @@ final class Resenas
         if (!$r['ok']) {
             return ['ok' => false, 'error' => (string) $r['motivo']];
         }
-        $db->prepare("UPDATE resenas_pedidos SET estado = 'fallido', resultado = 'Se cortó al enviar', hecho_en = ? WHERE id = ?")->execute([$ahora->format('c'), $r['id']]);
-        $q = $db->prepare('SELECT * FROM resenas_pedidos WHERE id = ?');
+        $q = $db->prepare('SELECT * FROM resenas_pedidos WHERE id = ?');   // ya quedó «en envío» (encolar con $ya)
         $q->execute([$r['id']]);
         [$estado, $resultado] = self::mandar($db, $q->fetch(), $ahora);
         $db->prepare('UPDATE resenas_pedidos SET estado = ?, resultado = ?, hecho_en = ? WHERE id = ?')->execute([$estado, mb_substr($resultado, 0, 500), $ahora->format('c'), $r['id']]);
@@ -303,7 +329,7 @@ final class Resenas
                 $db->rollBack();
                 continue;
             }
-            $db->prepare("UPDATE resenas_pedidos SET estado = 'fallido', resultado = 'Se cortó al enviar', hecho_en = ? WHERE id = ?")->execute([$ahora->format('c'), $id]);
+            $db->prepare("UPDATE resenas_pedidos SET estado = 'fallido', resultado = ?, hecho_en = ? WHERE id = ?")->execute([self::EN_ENVIO, $ahora->format('c'), $id]);
             $db->commit();
             [$estado, $resultado] = self::mandar($db, $p, $ahora);
             $db->prepare('UPDATE resenas_pedidos SET estado = ?, resultado = ?, hecho_en = ? WHERE id = ?')->execute([$estado, mb_substr($resultado, 0, 500), $ahora->format('c'), $id]);

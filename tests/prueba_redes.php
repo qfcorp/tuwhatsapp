@@ -416,6 +416,29 @@ igual(Redes::buscar($db, $lid, $cron2)['estado'], 'programada', 'Y la deja progr
 Modulos::aplicarPlan($db, $e, 'todo_ia');
 igual(Redes::procesar($db, new DateTimeImmutable('+4 days')), ['publicadas' => 1, 'fallidas' => 0], 'Al volver a encender el módulo, se publica');
 ok(str_contains((string) file_get_contents(dirname(__DIR__) . '/bin/campanias.php'), 'Redes::procesar'), 'El cron existente (bin/campanias.php) llama a Redes::procesar');
+// (revisión) «Publicar ahora» mientras el cron (u otro toque) la está publicando: no sale dos veces
+$idDoble = $nueva('facebook', 'Publicación con doble toque.');
+$db->prepare("UPDATE redes_publicaciones SET bloqueada_hasta = now() + interval '5 minutes' WHERE id = ?")->execute([$idDoble]);
+$m = $marca();
+$r = Redes::publicarAhora($db, $linea(), $idDoble);
+ok(!$r['ok'] && str_contains($r['error'], 'ya se está publicando'), 'Revisión: «Publicar ahora» de una que ya se está publicando no la publica otra vez');
+igual(count(pedidosMeta($m)), 0, 'Revisión: y no llama a Meta');
+igual(Redes::buscar($db, $lid, $idDoble)['estado'], 'aprobada', 'Revisión: y no cambia su estado');
+Redes::aprobar($db, $linea(), $idDoble);
+igual(Redes::publicarAhora($db, $linea(), $idDoble)['ok'], false, 'Revisión: aprobarla de nuevo no suelta el bloqueo');
+$db->prepare('UPDATE redes_publicaciones SET bloqueada_hasta = NULL WHERE id = ?')->execute([$idDoble]);
+igual(Redes::publicarAhora($db, $linea(), $idDoble)['ok'], true, 'Revisión: sin bloqueo se publica');
+igual(count(pedidosMeta($m)), 1, 'Revisión: una sola vez');
+// (revisión) cuenta suspendida: el cron no publica lo programado
+$idSusp = $nueva('facebook', 'Programada de una cuenta suspendida.');
+Redes::aprobar($db, $linea(), $idSusp, (new DateTimeImmutable('+1 hour'))->format('Y-m-d\TH:i'));
+$db->prepare("UPDATE empresas SET estado = 'suspendida' WHERE id = ?")->execute([$e]);
+$m = $marca();
+igual(Redes::procesar($db, new DateTimeImmutable('+2 hours')), ['publicadas' => 0, 'fallidas' => 0], 'Revisión: con la cuenta suspendida el cron no publica');
+igual([count(pedidosMeta($m)), Redes::buscar($db, $lid, $idSusp)['estado']], [0, 'programada'], 'Revisión: ni llama a Meta y la deja programada');
+$db->prepare("UPDATE empresas SET estado = 'activa' WHERE id = ?")->execute([$e]);
+igual(Redes::procesar($db, new DateTimeImmutable('+2 hours')), ['publicadas' => 1, 'fallidas' => 0], 'Revisión: al reactivarla, se publica');
+
 
 echo "== Errores de Meta\n";
 $idMal = $nueva('facebook', 'Esto va a FALLAR_FB por permisos.');

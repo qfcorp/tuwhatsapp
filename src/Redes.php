@@ -368,7 +368,8 @@ final class Redes
             $hora = new DateTimeImmutable((string) $pub['programada']);
         }
         $estado = $hora !== null && self::conectada(self::config($db, (int) $linea['id']), (string) $pub['red']) ? 'programada' : 'aprobada';
-        $db->prepare('UPDATE redes_publicaciones SET estado = ?, programada = ?, error = \'\', bloqueada_hasta = NULL WHERE id = ?')
+        // (revisión) no se suelta bloqueada_hasta: si un cron o «Publicar ahora» la está publicando, aprobarla de nuevo no abre la puerta a otra publicación
+        $db->prepare('UPDATE redes_publicaciones SET estado = ?, programada = ?, error = \'\' WHERE id = ?')
            ->execute([$estado, $hora?->format('c') ?? $pub['programada'], $id]);
         return $estado;
     }
@@ -688,7 +689,7 @@ final class Redes
      * Publica ahora en las redes que faltan (lo que ya salió no se repite). Deja el estado: publicada o fallo (con el error en palabras simples).
      * @return array{ok:bool, error:string}
      */
-    public static function publicar(PDO $db, int $id, ?DateTimeImmutable $ahora = null): array
+    public static function publicar(PDO $db, int $id, ?DateTimeImmutable $ahora = null, bool $yaTomada = false): array
     {
         $ahora ??= new DateTimeImmutable();
         $st = $db->prepare('SELECT r.*, l.empresa_id FROM redes_publicaciones r JOIN lineas l ON l.id = r.linea_id WHERE r.id = ?');
@@ -699,6 +700,15 @@ final class Redes
         }
         if ($pub['estado'] === 'publicada') {
             return ['ok' => true, 'error' => ''];
+        }
+        // (revisión) Se toma con bloqueo, igual que el cron: dos toques a «Publicar ahora», o el botón mientras el cron la publica, no la publican dos veces
+        if (!$yaTomada) {
+            $t = $db->prepare("UPDATE redes_publicaciones SET bloqueada_hasta = now() + interval '10 minutes'
+                               WHERE id = ? AND estado <> 'publicada' AND (bloqueada_hasta IS NULL OR bloqueada_hasta < now()) RETURNING id");
+            $t->execute([$id]);
+            if ($t->fetchColumn() === false) {
+                return ['ok' => false, 'error' => 'Esa publicación ya se está publicando en este momento. Espera un minuto y recarga la página.'];
+            }
         }
         $cfg = self::config($db, (int) $pub['linea_id']);
         $token = Cifrado::descifrar((string) $cfg['token']);
@@ -810,11 +820,13 @@ final class Redes
         foreach ($st->fetchAll() as $x) {
             $e = $db->prepare('SELECT e.* FROM empresas e JOIN lineas l ON l.empresa_id = e.id WHERE l.id = ?');
             $e->execute([$x['linea_id']]);
-            if (!Modulos::activo($e->fetch() ?: null, 'redes')) {   // módulo apagado: se deja como estaba
+            $emp = $e->fetch() ?: null;
+            // módulo apagado o cuenta suspendida/vencida (revisión): no se publica y se deja como estaba
+            if (!Modulos::activo($emp, 'redes') || !$emp || !Empresas::alDia($emp)) {
                 $db->prepare('UPDATE redes_publicaciones SET bloqueada_hasta = NULL WHERE id = ?')->execute([$x['id']]);
                 continue;
             }
-            $p = self::publicar($db, (int) $x['id'], $ahora);
+            $p = self::publicar($db, (int) $x['id'], $ahora, true);
             $p['ok'] ? $r['publicadas']++ : $r['fallidas']++;
         }
         return $r;

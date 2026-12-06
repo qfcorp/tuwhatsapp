@@ -410,6 +410,27 @@ limpiarSim();
 $r = Resenas::sugerirRespuesta($db, Lineas::buscar($db, $lid), 'ROMPER esto', 3);
 ok(!$r['ok'] && $r['error'] !== '' && !preg_match('/l[ií]mite|cupo|saldo/i', $r['error']), 'Si la IA falla, mensaje neutro: ' . ($r['error'] ?? ''));
 
+echo "== (revisión) Un pedido que se está mandando bloquea otro al mismo contacto (doble toque o botón mientras el cron lo manda)\n";
+$lineaR = Lineas::buscar($db, $lid);
+Resenas::guardarConfig($db, $lid, ['activo' => '1', 'enlace' => $pid, 'cuando' => 'ambos', 'horas' => '2', 'dias' => '90']);
+$lineaR = Lineas::buscar($db, $lid);
+$doble = $contacto($lid, '593991119901', 'Doble Toque', 'cliente', $ahora->modify('-1 hour'));
+$db->prepare("INSERT INTO resenas_pedidos (linea_id, contacto_id, token, origen, estado, resultado, enviar_en, creado, hecho_en) VALUES (?, ?, ?, 'manual', 'fallido', 'Se cortó al enviar', ?, ?, ?)")
+   ->execute([$lid, $doble['id'], 'rev' . substr($tag, 0, 6) . 'zzz', $ahora->format('c'), $ahora->format('c'), $ahora->format('c')]);
+limpiarSim();
+$r = Resenas::pedirAhora($db, $lineaR, $doble, null, $ahora->modify('+5 seconds'));
+ok(!$r['ok'] && str_contains($r['error'], 'programado'), 'Revisión: segundo toque mientras el primero se manda: no sale otro (' . ($r['error'] ?? '') . ')');
+igual(enviosA('593991119901'), [], 'Revisión: y no se mandó nada a Meta');
+$r = Resenas::encolar($db, $lineaR, $doble, 'pedido', null, $ahora->modify('+1 minute'));
+ok(!$r['ok'], 'Revisión: ni se programa otro mientras uno se manda');
+$r = Resenas::encolar($db, $lineaR, $doble, 'pedido', null, $ahora->modify('+20 minutes'));
+ok($r['ok'], 'Revisión: uno que se cortó hace más de 15 minutos ya no bloquea');
+$st = $db->prepare('SELECT count(*) FROM resenas_pedidos WHERE contacto_id = ? AND estado = ?');
+$st->execute([$doble['id'], 'programado']);
+igual((int) $st->fetchColumn(), 1, 'Revisión: queda uno solo programado');
+$r = Resenas::pedirAhora($db, $lineaR, $doble, null, $ahora->modify('+21 minutes'));
+ok(!$r['ok'], 'Revisión: con uno programado el botón no manda otro');
+
 echo "== Schema: dos veces y sobre datos\n";
 $schema = dirname(__DIR__) . '/db/schema.sql';
 foreach ([1, 2] as $vez) {

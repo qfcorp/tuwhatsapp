@@ -356,6 +356,18 @@ $o = $ultima();
 igual([$o['estado'], str_contains($o['resultado'], 'tope de 0 minutos')], ['fallida', true], 'Sin minutos de transcripción: no se transcribe');
 ok(str_contains(textoDe(ultimoA($DUENO)), 'tope'), 'Y se le avisa al dueño');
 $db->prepare('UPDATE empresas SET stt_tope_min = NULL WHERE id = ?')->execute([$e]);
+// (revisión) se apaga el módulo mientras la nota de voz espera en la cola: no se pasa a texto ni gasta minutos
+$webhook($ent($DUENO, $audio('777200005')));
+$o = $ultima();
+igual($o['estado'], 'transcribiendo', 'Revisión: nota de voz anotada en la cola');
+$modsAntes = (string) $db->query("SELECT modulos FROM empresas WHERE id = $e")->fetchColumn();
+$db->prepare("UPDATE empresas SET modulos = 'ia' WHERE id = ?")->execute([$e]);
+file_put_contents($logStt, '');
+$uso0 = Transcripcion::uso($db, $empresa())['segundos'];
+Voz::procesarPendientes($db, 3);
+igual([Voz::buscar($db, $lid, (int) $o['id'])['estado'], count(lineasLog($logStt)), Transcripcion::uso($db, $empresa())['segundos'] - $uso0], ['fallida', 0, 0],
+      'Revisión: con el módulo apagado la cola no la transcribe ni cobra minutos');
+$db->prepare('UPDATE empresas SET modulos = ? WHERE id = ?')->execute([$modsAntes, $e]);
 // sin servicio de transcripción
 putenv('TUWA_STT_CLAVE=');
 $webhook($ent($DUENO, $audio('777200003')));
