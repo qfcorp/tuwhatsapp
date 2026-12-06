@@ -160,11 +160,13 @@ Tres extras nuevos (copiados de la idea de Empacer), cada uno se enciende o apag
 | **Dímelo por voz** | `voz` | Todo incluido + IA (necesita `ia`) | El dueño manda una nota de voz o texto desde su celular autorizado (hasta 4) al número del negocio, o usa el 🎤 del panel; recibe el borrador (pregunta, mensaje a un cliente, cotización PDF, recordatorio a los que deben, seguimiento) con Aprobar / Cancelar. Caduca a las 24 h | Más → Dímelo por voz · `src/Voz.php` |
 | **Reseñas de Google** | `resenas` | Los dos planes | Pide la reseña por WhatsApp al entregar un pedido o ganar una venta (espera y sin repetir en N días) o con ⭐ Pedir reseña del chat; enlace propio `r.php` que cuenta toques; la IA sugiere cómo contestar una reseña pegada | Más → Reseñas de Google · `src/Resenas.php` |
 | **Contenido para redes** | `redes` | Todo incluido + IA (necesita `ia`) | Plan semanal de publicaciones con IA (texto, hashtags, imagen 1080×1080 hecha con GD), aprobar y publicar solo en Facebook e Instagram (Graph API) o descargar y copiar | Más → Redes · `src/Redes.php`, `src/RedesImagen.php` |
+| **Recarga de IA** | `recarga_ia` | Todo incluido + IA (necesita `ia`) | Si la IA del mes se acaba, el administrador toca «Recargar IA» (Mi cuenta / Agente con IA → tarjeta «IA de este mes») y paga con tarjeta (Plux, por el Panel Tukán Central, plan `ia_recarga`); al aprobarse el pago la IA sigue ese mes. $5 + IVA por recarga, suma $5 de IA; hasta 10 al mes; historial con estado. Tukán puede anotar recargas por transferencia o cortesía (operación «Recarga de IA»). En Android/iPhone solo se ve el % usado | Mi cuenta · `src/RecargaIa.php` |
 
 - `schema.sql` enciende una sola vez `resenas` en todas las cuentas y `voz` y `redes` en las que ya tenían `ia` (marcas `migr_modulos_*`).
 - Redes necesita `TUWA_URL` pública (Instagram baja la imagen de `redes_imagen.php`) y la fuente `src/fuentes/DejaVuSans-Bold.ttf` en el servidor. Permisos de Meta: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish` (App Review para clientes).
 - Reseñas: la API de Google Business Profile (leer y contestar reseñas desde el programa) queda para después: pide verificación de Google.
-- Manual: capítulos 31 a 33 (`docs/nuevo/voz.md`, `resenas.md`, `redes.md`) y 3 diapositivas nuevas.
+- Recarga de IA: precio, paquete y tope editables en `ajustes`: `ia_recarga_precio` ($5), `ia_paquete_usd` ($5), `ia_recargas_max_mes` (10). La confirmación llega del Panel con la operación `confirmar_pago_ia`.
+- Manual: capítulos 31 a 34 (`docs/nuevo/voz.md`, `resenas.md`, `redes.md`, `recarga_ia.md`) y 4 diapositivas nuevas (el manual y la presentación no publican precios).
 
 ## Idiomas (botón 🌐)
 

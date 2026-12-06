@@ -16,7 +16,10 @@ use Throwable;
  *
  * Lectura: capacidades, clientes, cliente, planes, modulos (Anexo B) e ia_uso (Anexo C).
  * Escritura: ejecutar (crear_demo, extender_prueba, registrar_pago, suspender, reactivar, cambiar_plan, nueva_clave_dueno,
- *            nota_interna, cambiar_modulos e ia_tope).
+ *            nota_interna, cambiar_modulos, ia_tope, recarga_ia y confirmar_pago_ia).
+ * (6 dic 2026) Recarga de IA (src/RecargaIa.php): «recarga_ia» anota una recarga ya pagada (transferencia, cortesía) y
+ * «confirmar_pago_ia» es el aviso del Panel de que el cobro con tarjeta de una recarga se pagó (o no). El tope de ia_uso
+ * incluye las recargas pagadas del mes (RecargaIa::tope).
  * Los clientes son las empresas (la empresa 1, Tukán, no es un cliente). Las reglas son las mismas de "Clientes de Tukán"
  * (Empresas::crear, Empresas::guardar, Empresas::cambiarUsuario, Modulos): aquí solo se validan los datos, se arma la
  * respuesta y se garantiza que una operación repetida no se haga dos veces (tabla tukan_central_operaciones).
@@ -37,7 +40,7 @@ final class TukanCentralV2
     /** Las que WhatsApp Tukán contesta. Las demás pasan por toda la validación y terminan en 403 no_permitido. */
     public const ACCIONES = ['capacidades', 'clientes', 'cliente', 'planes', 'ejecutar', 'modulos', 'ia_uso'];
     public const OPERACIONES = ['crear_demo', 'extender_prueba', 'registrar_pago', 'suspender', 'reactivar', 'cambiar_plan', 'nueva_clave_dueno',
-                                'nota_interna', 'cambiar_modulos', 'ia_tope', 'soporte_responder'];
+                                'nota_interna', 'cambiar_modulos', 'ia_tope', 'recarga_ia', 'confirmar_pago_ia', 'soporte_responder'];
     /** Operaciones que no son sobre un cliente que ya existe. */
     public const SIN_CLIENTE = ['crear_demo', 'soporte_responder'];
     public const ESTADOS = ['prueba', 'activo', 'por_vencer', 'vencido', 'suspendido'];
@@ -50,6 +53,10 @@ final class TukanCentralV2
     public const PLAN_DEMO = 'todo_ia';   // la demo ve todo (incluida la IA) salvo que se elijan otros
     public const ID = '/^[A-Za-z0-9_.:-]{1,80}$/';
     /** Formas de pago del plan (registrar_pago). «plux» = tarjeta por el Panel (Tukán Pagos). */
+    /** Formas de una recarga de IA anotada por Tukán (recarga_ia); con tarjeta se confirma sola (confirmar_pago_ia). */
+    public const METODOS_RECARGA = ['transferencia' => 'Transferencia', 'cortesia' => 'Cortesía (sin cobro)', 'manual' => 'Otro'];
+    /** Estados del cobro que el Panel avisa en confirmar_pago_ia. */
+    public const ESTADOS_COBRO = ['pagado', 'rechazado', 'cancelado', 'vencido'];
     public const METODOS_PAGO = ['plux' => 'Tarjeta (Plux)', 'tarjeta' => 'Tarjeta', 'transferencia' => 'Transferencia', 'deposito' => 'Depósito',
                                  'efectivo' => 'Efectivo', 'otro' => 'Otro'];
 
@@ -246,6 +253,7 @@ final class TukanCentralV2
                 'crear_demo' => [],   // solo los campos comunes (§6.1); los módulos van en datos.modulos
                 'cambiar_modulos' => self::camposModulos(null),
                 'ia_tope' => self::camposIaTope(null),
+                'recarga_ia' => self::camposRecargaIa(),
             ],
             'limites' => ['por_pagina_max' => 200, 'meses_finanzas_max' => 24, 'dias_prueba_max' => self::DIAS_PRUEBA_MAX],
         ];
@@ -541,6 +549,11 @@ final class TukanCentralV2
         }
         $a[] = ['accion' => 'ia_tope', 'etiqueta' => 'Tope de IA', 'estilo' => 'normal', 'confirmar' => null, 'datos' => $datos,
                 'campos' => self::camposIaTope((float) $e['ia_tope'])];
+        if (Modulos::activo($e, 'ia')) {
+            $a[] = ['accion' => 'recarga_ia', 'etiqueta' => 'Recarga de IA', 'estilo' => 'normal',
+                    'confirmar' => '¿Sumar una recarga de IA (' . self::dinero(RecargaIa::paquete($this->db)) . ') a ' . $c['nombre'] . ' este mes?', 'datos' => $datos,
+                    'campos' => self::camposRecargaIa()];
+        }
         $a[] = ['accion' => 'nota_interna', 'etiqueta' => 'Nota interna', 'estilo' => 'normal', 'confirmar' => null, 'datos' => $datos,
                 'campos' => [['campo' => 'texto', 'etiqueta' => 'Notas de Tukán (el cliente no las ve)', 'tipo' => 'texto_largo', 'requerido' => false,
                               'valor' => (string) $e['notas'], 'max' => 4000]]];
@@ -583,6 +596,20 @@ final class TukanCentralV2
     {
         return [['campo' => 'tope_usd', 'etiqueta' => 'Tope del mes de la IA (USD)', 'tipo' => 'dinero', 'requerido' => false, 'valor' => $actual, 'min' => 0,
                  'ayuda' => 'Vacío = el del plan ($' . number_format((float) Modulos::PLANES[self::PLAN_DEMO][5], 2, ',', '.') . '). El cliente nunca lo ve.']];
+    }
+
+    /** Campos de "recarga_ia": una recarga YA PAGADA (transferencia o cortesía) que se activa al instante. */
+    public static function camposRecargaIa(): array
+    {
+        $op = [];
+        foreach (self::METODOS_RECARGA as $k => $n) {
+            $op[] = ['valor' => $k, 'etiqueta' => $n];
+        }
+        return [
+            ['campo' => 'metodo', 'etiqueta' => 'Cómo pagó', 'tipo' => 'opcion', 'requerido' => true, 'valor' => 'transferencia', 'opciones' => $op,
+             'ayuda' => 'Suma $' . number_format(RecargaIa::PAQUETE, 2, ',', '.') . ' de IA a este mes. Con tarjeta no hace falta: se suma sola cuando el pago se confirma.'],
+            ['campo' => 'nota', 'etiqueta' => 'Nota', 'tipo' => 'texto', 'requerido' => false, 'max' => 80, 'ayuda' => 'N° de transferencia, motivo de la cortesía…'],
+        ];
     }
 
     // ------------------------------------------------------------------
@@ -635,7 +662,30 @@ final class TukanCentralV2
         return ['plan' => ['codigo' => $x['plan'], 'nombre' => Modulos::PLANES[$x['plan']][0]],
                 'del_plan' => $x['del_plan'], 'extra' => $x['extra'], 'quitados' => $x['quitados'], 'activos' => $x['activos'],
                 'precio_plan' => $x['precio_plan'], 'precio_extra' => $x['precio_extra'], 'descuento' => $x['descuento'],
-                'precio_acordado' => null, 'mensual' => $x['mensual'], 'calculado' => $x['mensual']];
+                'precio_acordado' => null, 'mensual' => $x['mensual'], 'calculado' => $x['mensual'],
+                // (6 dic 2026) Recarga de IA: recargas pagadas este mes y cuánto sumaron al tope (USD)
+                'ia_recargas_mes' => $this->recargasPagadasMes((int) $e['id']), 'ia_recargado_usd' => $this->recargadoMes((int) $e['id'])];
+    }
+
+    /** Recargas de IA pagadas este mes (0 si la tabla aún no existe). */
+    private function recargasPagadasMes(int $empresaId): int
+    {
+        try {
+            $st = $this->db->prepare("SELECT count(*) FROM ia_recargas WHERE empresa_id = ? AND mes = ? AND estado = 'pagada'");
+            $st->execute([$empresaId, date('Y-m')]);
+            return (int) $st->fetchColumn();
+        } catch (PDOException) {
+            return 0;
+        }
+    }
+
+    private function recargadoMes(int $empresaId): float
+    {
+        try {
+            return round(RecargaIa::recargadoMes($empresaId, null, $this->db), 2);
+        } catch (PDOException) {
+            return 0.0;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -664,7 +714,7 @@ final class TukanCentralV2
             $st->execute($ids);
             $r = [];
             foreach ($st->fetchAll() as $e) {
-                $r[(string) $e['id']] = ['nombre' => (string) $e['nombre'], 'tope' => (float) $e['ia_tope'], 'modulo' => Modulos::activo($e, 'ia')];
+                $r[(string) $e['id']] = ['nombre' => (string) $e['nombre'], 'tope' => RecargaIa::tope($e, $this->db), 'modulo' => Modulos::activo($e, 'ia')];
             }
             return $r;
         };
@@ -834,6 +884,8 @@ final class TukanCentralV2
                 'nota_interna' => $this->opNota($id, $d),
                 'cambiar_modulos' => $this->opCambiarModulos($id, $d),
                 'ia_tope' => $this->opIaTope($id, $d),
+                'recarga_ia' => $this->opRecargaIa($id, $d),
+                'confirmar_pago_ia' => $this->opConfirmarPagoIa($id, $d),
                 'soporte_responder' => $this->opSoporteResponder($d),
             };
         } catch (TukanCentralError | PDOException $e) {
@@ -1193,6 +1245,105 @@ final class TukanCentralV2
         $this->db->prepare('UPDATE empresas SET ia_tope = ? WHERE id = ?')->execute([$nuevo, $id]);
         return ['mensaje' => 'Tope de IA del mes: ' . self::dinero($nuevo) . '.', 'resultado' => ['tope_usd' => $nuevo, 'modulo' => Modulos::activo($e, 'ia')],
                 'registro' => 'Tope de IA: ' . self::dinero((float) $e['ia_tope']) . ' → ' . self::dinero($nuevo)];
+    }
+
+    /**
+     * ejecutar recarga_ia: {"metodo": "transferencia|cortesia|manual", "nota": "…"}. Tukán anota una recarga de IA YA PAGADA:
+     * se activa al instante y suma al tope de este mes (RecargaIa::agregarManual, con el máximo de recargas del mes).
+     */
+    private function opRecargaIa(int $id, array $d): array
+    {
+        foreach (array_keys($d) as $k) {
+            if (!in_array($k, ['metodo', 'nota', 'cliente_id'], true)) {
+                throw TukanCentralError::campo('datos.' . $k, 'Campo desconocido: ' . mb_substr((string) $k, 0, 40) . '.');
+            }
+        }
+        $metodo = $d['metodo'] ?? null;
+        if (!is_string($metodo) || !isset(self::METODOS_RECARGA[$metodo])) {
+            throw TukanCentralError::campo('datos.metodo', 'La forma de pago es transferencia, cortesia o manual.');
+        }
+        $nota = $d['nota'] ?? '';
+        if ($nota === null) {
+            $nota = '';
+        }
+        if (!is_string($nota) || mb_strlen(trim($nota)) > 80) {
+            throw TukanCentralError::campo('datos.nota', 'La nota es un texto de hasta 80 letras.');
+        }
+        $nota = trim($nota);
+        $e = $this->fila($id);
+        if (!Modulos::activo($e, 'ia')) {
+            throw TukanCentralError::campo('cliente_id', 'Esta cuenta no tiene el extra de IA: enciéndelo primero.');
+        }
+        $r = RecargaIa::agregarManual($e, $metodo, $this->quien, $nota, $this->db);
+        $tope = RecargaIa::tope($e, $this->db);
+        $paquete = (float) $r['paquete_usd'];
+        return ['mensaje' => 'Recarga de IA sumada: ' . self::dinero($paquete) . ' más este mes.',
+                'resultado' => ['recarga_id' => (int) $r['id'], 'paquete_usd' => round($paquete, 2), 'metodo' => $metodo, 'tope_usd' => $tope],
+                'registro' => 'Recarga de IA N.º ' . (int) $r['id'] . ' (' . self::METODOS_RECARGA[$metodo] . ', ' . self::dinero($paquete) . ')' . ($nota !== '' ? " · $nota" : '')];
+    }
+
+    /**
+     * ejecutar confirmar_pago_ia: {"cobro_id": n | "recarga_id": n, "estado": "pagado|rechazado|cancelado|vencido"}. Aviso del Panel de que
+     * el cobro con tarjeta de una recarga cambió. «pagado» suma UNA sola vez (también un intento reemplazado que igual se pagó, si no pasa
+     * del máximo del mes); los otros estados cierran la recarga si seguía pendiente. Repetirlo no cambia nada (sin_cambios).
+     */
+    private function opConfirmarPagoIa(int $id, array $d): array
+    {
+        foreach (array_keys($d) as $k) {
+            if (!in_array($k, ['cobro_id', 'recarga_id', 'estado', 'cliente_id'], true)) {
+                throw TukanCentralError::campo('datos.' . $k, 'Campo desconocido: ' . mb_substr((string) $k, 0, 40) . '.');
+            }
+        }
+        $estado = $d['estado'] ?? null;
+        if (!is_string($estado) || !in_array($estado, self::ESTADOS_COBRO, true)) {
+            throw TukanCentralError::campo('datos.estado', 'El estado del pago es pagado, rechazado, cancelado o vencido.');
+        }
+        $num = function (string $k) use ($d): ?int {
+            $v = $d[$k] ?? null;
+            if ($v === null || $v === '') {
+                return null;
+            }
+            if (is_int($v) && $v > 0) {
+                return $v;
+            }
+            if (is_string($v) && preg_match('/^\d{1,12}$/', $v) && (int) $v > 0) {
+                return (int) $v;
+            }
+            throw TukanCentralError::campo('datos.' . $k, 'El número no es válido.');
+        };
+        $recargaId = $num('recarga_id');
+        $cobroId = $num('cobro_id');
+        if ($recargaId === null && $cobroId === null) {
+            throw TukanCentralError::campo('datos.cobro_id', 'Falta la recarga (cobro_id o recarga_id).');
+        }
+        $r = RecargaIa::deCobro($id, $cobroId, $recargaId, $this->db);
+        if (!$r) {
+            throw new TukanCentralError('no_encontrado', 'Esa recarga de IA no existe en este cliente.', 404);
+        }
+        if ($r['metodo'] !== 'plux') {
+            throw TukanCentralError::campo('datos.recarga_id', 'Solo las recargas con tarjeta se confirman con el aviso de pago.');
+        }
+        $rid = (int) $r['id'];
+        if ($estado === 'pagado') {
+            $hizo = RecargaIa::activar($rid, 'Panel: pago confirmado', $id, true, $this->db) !== null;
+        } else {
+            $motivo = $estado === 'rechazado' ? 'La tarjeta no fue aprobada' : ($estado === 'vencido' ? 'El enlace de pago venció' : 'El pago se canceló');
+            $hizo = RecargaIa::rechazar($rid, 'Panel: pago ' . $estado, $motivo, $id, $this->db) !== null;
+        }
+        $ahora = RecargaIa::deCobro($id, null, $rid, $this->db);
+        $quedo = (string) ($ahora['estado'] ?? $r['estado']);
+        $msg = match (true) {
+            $hizo && $estado === 'pagado' => 'Pago confirmado: recarga de IA sumada (' . self::dinero((float) $r['paquete_usd']) . ').',
+            $hizo => 'Pago no completado: la recarga se cerró sin sumar.',
+            $quedo === 'pagada' => 'Esa recarga ya estaba pagada: no se cambió nada.',
+            $estado === 'pagado' => 'El pago llegó, pero la recarga no se activó (se pasó del máximo del mes o ya no corresponde): revísala con el cliente.',
+            default => 'Esa recarga ya no estaba pendiente: no se cambió nada.',
+        };
+        $e = $this->fila($id);
+        return ['mensaje' => $msg, 'sin_cambios' => !$hizo,
+                'resultado' => ['recarga_id' => $rid, 'cobro_id' => $r['plux_cobro_id'] !== null ? (int) $r['plux_cobro_id'] : null, 'estado' => $quedo,
+                                'cambio' => $hizo, 'tope_usd' => RecargaIa::tope($e, $this->db)],
+                'registro' => "Recarga de IA N.º $rid: pago $estado"];
     }
 
     // ------------------------------------------------------------------

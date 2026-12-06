@@ -269,6 +269,40 @@ function accion_pago_tarjeta(array $e, string $accion, string $ruta): bool
     redirigir($ruta);
 }
 
+/** (6 dic 2026) «Recargar IA» (src/RecargaIa.php): manda a la página de pago con tarjeta. Solo administradores y fuera de las apps de tienda. */
+function accion_recargar_ia(array $e, string $volver): never
+{
+    if (!es_admin() || es_super()) {
+        throw new RuntimeException('Solo el administrador de la cuenta puede recargar la IA.');
+    }
+    if (en_app_tienda()) {   // apps de Android y de iPhone (reglas de Google y Apple): sin cobro dentro de la app
+        throw new RuntimeException(NO_EN_APP_IOS);
+    }
+    $r = \TuWhatsApp\RecargaIa::recargarConTarjeta($e, usuario(), \TuWhatsApp\TukanCentralV2::urlBase() . $volver);
+    header('Location: ' . $r['url']);   // la página segura donde se pone la tarjeta
+    exit;
+}
+
+/** (6 dic 2026) Al abrir Mi cuenta o el Agente con IA: revisa los pagos de recarga de IA que faltan y avisa. Nunca rompe la página. */
+function revisar_recargas_ia(array $e): void
+{
+    if (!\TuWhatsApp\RecargaIa::disponible($e)) {
+        return;
+    }
+    try {
+        $r = \TuWhatsApp\RecargaIa::confirmarPagos($e);
+        if ($r['activadas'] > 0) {
+            aviso('¡Recarga activada! La IA sigue funcionando este mes.');
+        } elseif (!empty($_GET['ia_recarga']) && $r['esperando'] > 0) {
+            aviso('Estamos confirmando tu pago…', 'info');
+        } elseif (!empty($_GET['ia_recarga']) && $r['fallidas'] > 0) {
+            aviso('El pago de la recarga no se completó. Puedes intentar otra vez.', 'error');
+        }
+    } catch (\Throwable $ex) {
+        error_log('tuwhatsapp recarga_ia confirmar: ' . $ex->getMessage());
+    }
+}
+
 /** Muestra una vista dentro del diseño. */
 function vista(string $nombre, string $titulo, array $datos = []): never
 {
@@ -466,6 +500,15 @@ try {
             'pasos' => \TuWhatsApp\Inicio::pasos(db(), $linea, empresa_actual(), 'modulo'),
             'resumen' => modulo('ia') ? \TuWhatsApp\Copiloto::resumenDeHoy(db(), $lid) : null,
             'recientes' => Contactos::bandeja(db(), $lid, 'todos', '', 5, (int) usuario()['id']),
+            'iaAgotada' => (function (): bool {   // (6 dic 2026) Recarga de IA: aviso arriba si se acabó la IA del mes (nunca rompe el inicio)
+                try {
+                    $em = empresa_actual();
+                    return es_admin() && \TuWhatsApp\RecargaIa::disponible($em) && \TuWhatsApp\RecargaIa::uso($em)['agotado'];
+                } catch (\Throwable $ex) {
+                    error_log('tuwhatsapp recarga_ia inicio: ' . $ex->getMessage());
+                    return false;
+                }
+            })(),
         ]);
 
     case 'bandeja':
@@ -883,6 +926,8 @@ try {
                 throw new RuntimeException('Solo el administrador de la cuenta puede cambiar eso.');
             } elseif (accion_pago_tarjeta($e, $accion, 'cuenta')) {
                 // (no llega aquí: manda a la página de pago o vuelve a Mi cuenta)
+            } elseif ($accion === 'recargar_ia') {   // (6 dic 2026) Recarga de IA con tarjeta
+                accion_recargar_ia($e, '/?r=cuenta&ia_recarga=1');
             } elseif ($accion === 'agregar_usuario') {
                 $clave = Empresas::agregarUsuario(db(), (int) $e['id'], (string) ($_POST['correo'] ?? ''), (string) ($_POST['nombre'] ?? ''), (string) ($_POST['rol'] ?? 'agente'));
                 $_SESSION['clave_mostrar'] = ['correo' => mb_strtolower(trim((string) $_POST['correo'])), 'clave' => $clave];
@@ -921,6 +966,7 @@ try {
             }
             redirigir('cuenta');
         }
+        revisar_recargas_ia($e);   // (6 dic 2026) Recarga de IA: activa la que ya se pagó
         $clave = $_SESSION['clave_mostrar'] ?? null;
         $token = $_SESSION['token_mostrar'] ?? null;
         unset($_SESSION['clave_mostrar'], $_SESSION['token_mostrar']);
@@ -1236,6 +1282,9 @@ try {
     case 'ia':
         $emp = empresa_actual();
         if ($post) {
+            if (($_POST['accion'] ?? '') === 'recargar_ia') {   // (6 dic 2026) Recarga de IA con tarjeta (la ruta ya es solo de administradores)
+                accion_recargar_ia($emp, '/?r=ia&ia_recarga=1');
+            }
             if (($_POST['accion'] ?? '') === 'probar') {
                 $hist = $_SESSION['ia_prueba'][$lid] ?? [];
                 $texto = (string) ($_POST['texto'] ?? '');
@@ -1268,8 +1317,9 @@ try {
             }
             redirigir('ia');
         }
+        revisar_recargas_ia($emp);   // (6 dic 2026) Recarga de IA: activa la que ya se pagó
         vista('ia', 'Agente con IA', [
-            'linea' => $linea, 'disponible' => \TuWhatsApp\Asistente::disponible(),
+            'linea' => $linea, 'empresa' => $emp, 'disponible' => \TuWhatsApp\Asistente::disponible(),
             'gastado' => \TuWhatsApp\Asistente::gastadoMes(db(), (int) $emp['id']), 'tope' => \TuWhatsApp\RecargaIa::tope($emp),
             'prueba' => $_SESSION['ia_prueba'][$lid] ?? [],
         ]);

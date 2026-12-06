@@ -63,7 +63,7 @@ final class RecargaIa
         if (!$empresa) {
             return 3.0;
         }
-        $base = \TuWhatsApp\RecargaIa::tope($empresa);
+        $base = (float) ($empresa['ia_tope'] ?? 3);
         try {
             return round($base + self::recargadoMes((int) $empresa['id'], null, $db), 4);
         } catch (\Throwable $e) {   // sin la tabla todavía (schema viejo): el tope de siempre
@@ -137,7 +137,10 @@ final class RecargaIa
     private static function reservar(PDO $db, array $empresa, ?array $usuario, string $metodo, string $quien = ''): int
     {
         $id = (int) $empresa['id'];
-        $db->beginTransaction();
+        $propia = !$db->inTransaction();   // dentro de una operación del Panel (TukanCentralV2) va en la transacción de esa operación
+        if ($propia) {
+            $db->beginTransaction();
+        }
         try {
             self::bloquear($db, $id);
             if (self::recargasDelMes($id, $db) >= self::maxMes($db)) {
@@ -147,10 +150,12 @@ final class RecargaIa
                                 VALUES (?, ?, ?, ?, ?, ?, 'pendiente', ?, ?) RETURNING id");
             $st->execute([$id, date('Y-m'), self::paquete($db), self::precio($db), $usuario['id'] ?? null, mb_substr((string) ($usuario['nombre'] ?? ''), 0, 160), $metodo, $quien !== '' ? mb_substr($quien, 0, 160) : null]);
             $rid = (int) $st->fetchColumn();
-            $db->commit();
+            if ($propia) {
+                $db->commit();
+            }
             return $rid;
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
+            if ($propia && $db->inTransaction()) {
                 $db->rollBack();
             }
             throw $e;
@@ -271,13 +276,18 @@ final class RecargaIa
     public static function activar(int $id, string $quien, ?int $empresaId = null, bool $revivir = false, ?PDO $db = null): ?array
     {
         $db = self::db($db);
-        $db->beginTransaction();
+        $propia = !$db->inTransaction();   // dentro de una operación del Panel (TukanCentralV2) va en la transacción de esa operación
+        if ($propia) {
+            $db->beginTransaction();
+        }
         try {
             $st = $db->prepare('SELECT empresa_id FROM ia_recargas WHERE id = ?' . ($empresaId !== null ? ' AND empresa_id = ?' : ''));
             $st->execute($empresaId !== null ? [$id, $empresaId] : [$id]);
             $eid = $st->fetchColumn();
             if ($eid === false) {
-                $db->rollBack();
+                if ($propia) {
+                    $db->rollBack();
+                }
                 return null;
             }
             self::bloquear($db, (int) $eid);
@@ -293,9 +303,11 @@ final class RecargaIa
                                 WHERE id = ? AND $cond RETURNING *");
             $up->execute($param);
             $f = $up->fetch(PDO::FETCH_ASSOC) ?: null;
-            $db->commit();
+            if ($propia) {
+                $db->commit();
+            }
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
+            if ($propia && $db->inTransaction()) {
                 $db->rollBack();
             }
             throw $e;

@@ -139,6 +139,10 @@ echo "######## Contenido para redes (IA, Meta y servidor de imágenes simulados)
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_redes.php || exit 1
 
+echo "######## Recarga de IA (Panel Tukán Central simulado) (6 dic 2026, recarga_ia)"
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_recarga_ia.php || exit 1
+
 echo "######## Pantallas"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 export WEB_URL="http://127.0.0.1:$WEB_PUERTO"

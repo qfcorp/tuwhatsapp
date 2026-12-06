@@ -1,3 +1,8 @@
+## 6 dic 2026 · Recarga de IA
+- [x] Módulo `recarga_ia` (`src/RecargaIa.php`, entrada en `src/Modulos.php`, dentro del plan «Todo incluido + IA», necesita `ia`). Si se acaba la IA del mes, el administrador recarga con tarjeta (Plux vía Panel Tukán Central) y la IA sigue ese mes. $5 + IVA por recarga, suma $5 de IA; máximo 10 al mes. Ajustes: `ia_recarga_precio`, `ia_paquete_usd`, `ia_recargas_max_mes`. Android/iPhone: solo % usado.
+- [x] Manual: capítulo 34 «Recarga de IA» (`docs/nuevo/recarga_ia.md`); presentación: diapositiva nueva; PDF regenerados. README con la fila nueva. Sin precios en manual ni presentación.
+- [ ] Pendiente: el Panel Tukán Central debe aceptar cobros con plan `ia_recarga` y avisar con la operación `confirmar_pago_ia`; instalar en el servidor (`git pull` + `psql -f db/schema.sql`).
+
 ## 6 dic 2026 — Hechos: 3 módulos copiados de Empacer (asistente del dueño)
 Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hacer los tres; los hicieron 3 auxiliares en paralelo (una rama cada uno) y un revisor final.
 - [x] **`voz` — Dímelo por voz** (`src/Voz.php`, `app/vistas/voz.php`, gancho en `src/Webhook.php` antes del soporte/agente/chatbots; tablas `voz_celulares`, `voz_ordenes`). Prueba `tests/prueba_voz.php`.

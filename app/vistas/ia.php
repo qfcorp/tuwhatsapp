@@ -1,11 +1,12 @@
 <?php
-/** @var array $linea @var bool $disponible @var float $gastado @var float $tope @var list<array> $prueba */
+/** @var array $linea @var array $empresa @var bool $disponible @var float $gastado @var float $tope @var list<array> $prueba */
 ?>
 <div class="cabeza tk-titulo-pagina"><h1>Agente con IA</h1></div>
 <?php if (es_super()): ?>
 <p class="aviso aviso-info pequeno">Solo lo ve Tukán: esta cuenta lleva <?= e(dinero($gastado, true)) ?> de IA este mes (tope <?= e(dinero($tope)) ?>).
 <?= $disponible ? 'Usa la IA compartida de Tukán.' : '<b>La IA compartida de Tukán no está encendida en el servidor</b> (cd /var/www/tukan-central && bash deploy/configurar_ia.sh --usar-clave-tuhospedaje).' ?></p>
 <?php endif; ?>
+<?php if (\TuWhatsApp\RecargaIa::disponible($empresa)) { require __DIR__ . '/_recarga_ia.php'; }   /* (6 dic 2026) Recarga de IA: % usado y recargar */ ?>
 <form method="post" class="tarjeta tk-tarjeta formulario">
     <?= csrf_campo() ?><input type="hidden" name="accion" value="bot">
     <h2>Agente que contesta solo</h2>

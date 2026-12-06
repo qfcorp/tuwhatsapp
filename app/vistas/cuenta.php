@@ -61,6 +61,8 @@ $activos = count(array_filter($usuarios, fn ($x) => $x['activo']));
 </section>
 <?php endif; ?>
 
+<?php if (\TuWhatsApp\RecargaIa::disponible($empresa)) { require __DIR__ . '/_recarga_ia.php'; }   /* (6 dic 2026) Recarga de IA */ ?>
+
 <section class="tarjeta tk-tarjeta" id="sesiones">
     <h2>Entrar sin escribir la contraseña</h2>
     <p class="suave">La app se queda abierta como WhatsApp: en los celulares de esta lista no se vuelve a pedir la contraseña. Si pierdes un celular, ciérralo aquí.</p>
