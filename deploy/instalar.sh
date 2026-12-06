@@ -23,7 +23,7 @@ if [ -z "${PHPV:-}" ]; then
 fi
 
 echo "== 1. Programas (PHP $PHPV, PostgreSQL, nginx)"
-sudo apt-get install -y "php$PHPV-fpm" "php$PHPV-pgsql" "php$PHPV-curl" "php$PHPV-mbstring" postgresql nginx git curl openssl ffmpeg < /dev/null > /dev/null \
+sudo apt-get install -y "php$PHPV-fpm" "php$PHPV-pgsql" "php$PHPV-curl" "php$PHPV-mbstring" "php$PHPV-gd" postgresql nginx git curl openssl ffmpeg < /dev/null > /dev/null \
   && echo "   listo" || echo "   AVISO: no se pudieron instalar algunos programas (revisa el mensaje de arriba)"
 
 echo "== 2. Bajar o actualizar el programa"
