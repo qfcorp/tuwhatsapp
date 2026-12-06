@@ -52,6 +52,12 @@ final class Modulos
         'redes' => ['Contenido para redes',
                  'La IA arma el plan de publicaciones de la semana (textos en el tono de tu marca, hashtags y una imagen cuadrada con tus productos). Tú las revisas y las apruebas; se publican solas en Facebook e Instagram a la hora elegida, o las descargas y las copias para publicarlas tú. Necesita el extra de IA.',
                  ['redes']],
+        // (6 dic 2026) Equipo de marketing (src/RedesEquipo.php): varias páginas, la semana se arma sola cada sábado con los temas que se turnan, se aprueba
+        // con un botón o diciendo «aprueba la semana», y se suman solos los programas o productos nuevos. Incluido en «Todo incluido + IA» (decisión de dimi);
+        // necesita «redes». Cuesta ~1 centavo de IA al mes por página (Haiku, una consulta por semana).
+        'marketing' => ['Equipo de marketing',
+                 'Cada sábado arma solo las publicaciones de la semana siguiente de tus páginas de Facebook e Instagram (puedes tener varias), turnando tus productos o servicios, con imagen, tus datos de contacto al final y sin precios. Te avisa para que las apruebes con un botón o diciendo «aprueba la semana» por WhatsApp o por voz, y se publican solas a su hora. Necesita «Contenido para redes».',
+                 []],
     ];
 
     /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
@@ -66,14 +72,14 @@ final class Modulos
      */
     public const PLANES = [
         'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan', 'resenas'], 3],      // (10 nov 2026) antes $20; (6 dic 2026) + resenas
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'voz', 'resenas', 'redes'], 3], // (10 nov 2026) antes $25; (6 dic 2026) + voz, resenas, redes
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'voz', 'resenas', 'redes', 'marketing'], 3], // (10 nov 2026) antes $25; (6 dic 2026) + voz, resenas, redes, marketing
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0];   // (6 dic 2026) voz, resenas, redes
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0, 'marketing' => 0];   // (6 dic 2026) voz, resenas, redes
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
     public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'],
-        'voz' => ['🎙️', 'Extras'], 'resenas' => ['⭐', 'Automático'], 'redes' => ['📣', 'Extras']];   // (6 dic 2026) voz, resenas, redes
+        'voz' => ['🎙️', 'Extras'], 'resenas' => ['⭐', 'Automático'], 'redes' => ['📣', 'Extras'], 'marketing' => ['📅', 'Extras']];   // (6 dic 2026) voz, resenas, redes
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',

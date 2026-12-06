@@ -1271,3 +1271,54 @@ CREATE INDEX IF NOT EXISTS redes_publicaciones_linea ON redes_publicaciones (lin
 UPDATE empresas SET modulos = modulos || ',redes'
     WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,redes,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_redes', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
+-- (6 dic 2026, equipo de marketing) Varias páginas por número (p. ej. Tukán Software con Facebook e Instagram y TuVocalía solo con Facebook), cada una con
+-- sus temas (los programas o productos que se van turnando), su calendario de la semana y su cierre fijo. El cron arma sola la semana siguiente (el sábado)
+-- y avisa para aprobarla; «sola» publica sin revisar, pero solo después de que una semana se aprobó a mano. Idempotente.
+CREATE TABLE IF NOT EXISTS redes_paginas (
+    id               serial PRIMARY KEY,
+    linea_id         integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    clave            text NOT NULL,                                   -- corto y sin espacios: tukan, tuvocalia
+    nombre           text NOT NULL,
+    redes            text NOT NULL DEFAULT 'ambas' CHECK (redes IN ('facebook', 'instagram', 'ambas')),
+    color            text NOT NULL DEFAULT '',
+    fb_pagina_id     text NOT NULL DEFAULT '',
+    ig_id            text NOT NULL DEFAULT '',
+    token            text NOT NULL DEFAULT '',                        -- token de ESTA página, cifrado; vacío = el de la conexión principal
+    conocimiento     text NOT NULL DEFAULT '',                        -- quién es la marca (para la IA)
+    cierre           text NOT NULL DEFAULT '',                        -- va al final de cada publicación (WhatsApp, web, «Pide tu demo»)
+    calendario       jsonb NOT NULL DEFAULT '[]',                     -- [{"dia":1..7,"hora":"10:00","tema":"nombre opcional"}]
+    activa           boolean NOT NULL DEFAULT true,
+    automatico       boolean NOT NULL DEFAULT true,                   -- el cron arma la semana siguiente solo
+    aprobacion       text NOT NULL DEFAULT 'revisar' CHECK (aprobacion IN ('revisar', 'sola')),
+    semanas_aprobadas integer NOT NULL DEFAULT 0,
+    ultima_semana    text NOT NULL DEFAULT '',                        -- «2026-W50»: la última semana que ya se armó
+    siguiente_tema   integer NOT NULL DEFAULT 0,                      -- por dónde va la rotación de temas
+    creado           timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (linea_id, clave)
+);
+CREATE TABLE IF NOT EXISTS redes_temas (
+    id         serial PRIMARY KEY,
+    pagina_id  integer NOT NULL REFERENCES redes_paginas(id) ON DELETE CASCADE,
+    nombre     text NOT NULL,
+    enlace     text NOT NULL DEFAULT '',
+    ficha      text NOT NULL DEFAULT '',                              -- lo que es verdad del programa o producto (la IA solo usa esto)
+    frases     text NOT NULL DEFAULT '',                              -- frases para la imagen, una por línea
+    hashtags   text NOT NULL DEFAULT '',
+    cierre     text NOT NULL DEFAULT '',                              -- vacío = el cierre de la página
+    orden      integer NOT NULL DEFAULT 0,
+    activo     boolean NOT NULL DEFAULT true,
+    UNIQUE (pagina_id, nombre)
+);
+ALTER TABLE redes_publicaciones ADD COLUMN IF NOT EXISTS pagina_id integer REFERENCES redes_paginas(id) ON DELETE CASCADE;
+ALTER TABLE redes_publicaciones ADD COLUMN IF NOT EXISTS tema_id integer REFERENCES redes_temas(id) ON DELETE SET NULL;
+ALTER TABLE redes_publicaciones ADD COLUMN IF NOT EXISTS semana text NOT NULL DEFAULT '';
+ALTER TABLE redes_publicaciones DROP CONSTRAINT IF EXISTS redes_publicaciones_origen_check;
+ALTER TABLE redes_publicaciones ADD CONSTRAINT redes_publicaciones_origen_check CHECK (origen IN ('plan', 'idea', 'mano', 'equipo'));
+CREATE INDEX IF NOT EXISTS redes_publicaciones_semana ON redes_publicaciones (linea_id, semana, pagina_id);
+-- (6 dic 2026, equipo de marketing) Módulo propio «marketing» (incluido en Todo incluido + IA): se agrega UNA sola vez a las cuentas que ya tenían «redes».
+-- «fuente»: dirección de una lista pública de programas o productos (JSON) de donde el equipo suma solo los temas nuevos (p. ej. https://tukansoftware.com/programas.json).
+UPDATE empresas SET modulos = modulos || ',marketing'
+    WHERE (',' || modulos || ',') LIKE '%,redes,%' AND (',' || modulos || ',') NOT LIKE '%,marketing,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_marketing');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_marketing', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_marketing');
+ALTER TABLE redes_paginas ADD COLUMN IF NOT EXISTS fuente text NOT NULL DEFAULT '';
+ALTER TABLE redes_paginas ADD COLUMN IF NOT EXISTS fuente_revisada timestamptz;
