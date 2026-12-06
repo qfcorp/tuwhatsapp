@@ -114,7 +114,7 @@ final class Copiloto
             . '- "contactos": lista de clientes que responden a la pregunta (solo si la pregunta pide personas o una campaña), cada uno {"id": número de [id:N], "motivo": frase corta}. Máximo 100. Usa solo ids que existen en los datos. No incluyas a quien "NO QUIERE PROMOCIONES" si es para una campaña.' . "\n"
             . '- "etiqueta": si hay contactos, un nombre corto en minúsculas para guardarlos como grupo (ejemplo "listos-para-comprar"); si no, null.' . "\n"
             . '- "campania": solo si piden una campaña o un mensaje para muchos: {"nombre": "en_minusculas_con_guion_bajo", "texto": "el mensaje de WhatsApp, máximo 600 letras, sin variables {{}}, con el tono de la marca", "categoria": "MARKETING" o "UTILITY"}; si no, null.';
-        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
+        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], \TuWhatsApp\RecargaIa::tope($empresa, $db));
         $r = tukan_ia_llamar([
             'sistema' => $sistema, 'texto' => tukan_ia_datos('datos_del_negocio', $datos) . "\n\nPregunta: " . $pregunta,
             'modelo' => 'rapido', 'max_tokens' => 1800, 'json' => true, 'temperatura' => 0.2,
@@ -275,7 +275,7 @@ final class Copiloto
         $conIa = false;
         $empresa = Empresas::buscar($db, (int) $linea['empresa_id']);
         if (Modulos::activo($empresa, 'ia') && tukan_ia_activa()) {
-            $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
+            $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], \TuWhatsApp\RecargaIa::tope($empresa, $db));
             $r = tukan_ia_llamar([
                 'sistema' => self::MARCA_RESUMEN . "\nEres el asistente del dueño del negocio \"" . $linea['nombre'] . '". Cada mañana le escribes un resumen corto en '
                     . self::idiomaPanel() . ': primero cómo fue ayer en 2 o 3 líneas, después "Para hoy:" con 3 acciones concretas (con nombres de clientes si ayudan). '

@@ -1271,3 +1271,29 @@ CREATE INDEX IF NOT EXISTS redes_publicaciones_linea ON redes_publicaciones (lin
 UPDATE empresas SET modulos = modulos || ',redes'
     WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,redes,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_redes', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
+
+-- (6 dic 2026, recarga_ia) RECARGA DE IA (src/RecargaIa.php): si se acaba la IA del mes, el administrador paga una recarga con tarjeta
+-- (Panel Tukán Central + Plux) y suma al tope de ESE mes. Solo las «pagada» suman. Idempotente.
+CREATE TABLE IF NOT EXISTS ia_recargas (
+    id             bigserial PRIMARY KEY,
+    empresa_id     integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    mes            char(7) NOT NULL,                                  -- 2026-12: el mes al que suma
+    paquete_usd    numeric(10,4) NOT NULL CHECK (paquete_usd > 0),    -- cuánto sube el tope (valor de ese día)
+    precio_usd     numeric(10,2) NOT NULL CHECK (precio_usd >= 0),    -- lo que se cobra (más IVA)
+    usuario_id     integer,
+    usuario_nombre text NOT NULL DEFAULT '',
+    estado         text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'pagada', 'rechazada')),
+    metodo         text NOT NULL DEFAULT 'plux' CHECK (metodo IN ('plux', 'transferencia', 'cortesia', 'manual')),
+    plux_cobro_id  integer,
+    referencia     text,
+    aprobada_por   text,
+    aprobada_en    timestamptz,
+    motivo_rechazo text,
+    creada_en      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ia_recargas_mes ON ia_recargas (empresa_id, mes, estado);
+INSERT INTO ajustes (clave, valor) VALUES ('ia_recarga_precio', '5.00'), ('ia_paquete_usd', '5.00'), ('ia_recargas_max_mes', '10') ON CONFLICT (clave) DO NOTHING;
+-- Va incluido en el plan con IA: se agrega UNA sola vez a las cuentas que ya tenían el extra de IA (la marca evita encenderlo otra vez si Tukán lo apaga)
+UPDATE empresas SET modulos = modulos || ',recarga_ia'
+    WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,recarga_ia,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_recarga_ia');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_recarga_ia', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_recarga_ia');

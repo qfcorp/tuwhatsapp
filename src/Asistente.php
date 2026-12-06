@@ -143,7 +143,7 @@ final class Asistente
         if (!Modulos::activo($empresa, 'ia')) {
             return ['ok' => false, 'error' => 'El asistente con IA no está incluido en tu plan.'];
         }
-        $guardian = new \TukanIaGuardianPdo($db, (string) $empresaId, (float) ($empresa['ia_tope'] ?? 3));
+        $guardian = new \TukanIaGuardianPdo($db, (string) $empresaId, \TuWhatsApp\RecargaIa::tope($empresa, $db));
         $r = tukan_ia_llamar(['sistema' => $sistema, 'texto' => $texto, 'modelo' => 'rapido', 'max_tokens' => $maxSalida],
                              ['guardian' => $guardian, 'programa' => self::PROGRAMA, 'funcion' => $funcion]);
         if (!$r['ok']) {

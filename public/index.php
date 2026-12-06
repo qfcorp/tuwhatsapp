@@ -1270,7 +1270,7 @@ try {
         }
         vista('ia', 'Agente con IA', [
             'linea' => $linea, 'disponible' => \TuWhatsApp\Asistente::disponible(),
-            'gastado' => \TuWhatsApp\Asistente::gastadoMes(db(), (int) $emp['id']), 'tope' => (float) ($emp['ia_tope'] ?? 3),
+            'gastado' => \TuWhatsApp\Asistente::gastadoMes(db(), (int) $emp['id']), 'tope' => \TuWhatsApp\RecargaIa::tope($emp),
             'prueba' => $_SESSION['ia_prueba'][$lid] ?? [],
         ]);
 
