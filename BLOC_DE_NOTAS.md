@@ -1,3 +1,11 @@
+## 6 dic 2026 — Plan: 3 módulos copiados de Empacer (asistente del dueño)
+Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hacer los tres. Cada uno es un extra de `Modulos::LISTA` que se enciende/apaga por cliente.
+- [ ] **`voz` — Dímelo por voz**: el dueño/administrador manda una nota de voz o texto (desde su celular autorizado al número del negocio, o con el 🎤 del panel) y recibe el borrador (cotización PDF, mensaje a un cliente, recordatorio a los que deben, seguimiento o respuesta sobre el negocio) con botones Aprobar / Cancelar. Reutiliza Transcripcion, Copiloto, Cotizacion, Seguimientos. Necesita el extra `ia`.
+- [ ] **`resenas` — Reseñas Google**: enlace de reseña por número; pedir reseña por WhatsApp sola (pedido entregado / venta ganada, con espera y sin repetir) o con un botón en el chat; enlace con conteo de toques; respuesta sugerida por la IA a una reseña pegada.
+- [ ] **`redes` — Contenido para redes**: plan semanal de publicaciones con textos en el tono de la marca e imagen con la línea gráfica (GD) desde el catálogo; aprobar y publicar en Facebook/Instagram (Graph API, simulado en pruebas) o descargar y copiar.
+- [ ] Pruebas en entorno simulado (`tests/correr.sh` + pruebas nuevas), revisión final, manual y presentación, PR.
+Estado de partida: `tests/correr.sh` 1270 bien (instalar `qpdf` en la máquina de pruebas).
+
 ## 4 dic 2026 — Avisos de Tukán conectados (ventana al entrar y campanita para administradores)
 - `src/tukan_avisos.php` (copia SIN cambios de tukan-central/compartido, v1). Bloque en `app/bootstrap.php` antes del idioma: `tukan_avisos_config()` + `tukan_avisos_iniciar()`; solo en la parte web (no corre donde se define `TUWA_SIN_SESION`: API, API v2, MCP, webhook, Plux, tienda, Telegram, FCM). Campanita en `.tk-usuario` de `app/vistas/_diseno.php` (no en `aceptar` ni `bloqueada`).
 - Módulo **`avisos_tukan`** (no `avisos`: ya hay avisos del celular/correo/Telegram): en `Modulos::LISTA`, dentro de `todo` y `todo_ia`, precio 0, grupo Extras. `Modulos::OCULTOS_AL_CLIENTE` lo esconde de «Qué incluye» (`cuenta.php`) y del texto del plan (`PagosCentral::planes`). `db/schema.sql` lo agrega UNA vez a las cuentas existentes (marca `migr_modulos_avisos_tukan` en `ajustes`). Se apaga por cliente y no cambia el precio.
