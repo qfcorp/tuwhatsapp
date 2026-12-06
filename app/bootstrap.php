@@ -607,6 +607,7 @@ function menu_mas_grupos(): array
             ['transcripcion', 'Transcripción de audios', 'Pasa a texto las notas de voz de tus clientes y muéstralas bajo el audio. Con tope de minutos al mes.', true],
             ['asistente', 'Pregúntale a la IA', 'Pide en palabras: quién está listo para comprar, arma una campaña, cómo te fue. Resumen cada mañana.', false],
             ['voz', 'Dímelo por voz', 'Da órdenes por nota de voz o texto (desde tu celular o aquí) y aprueba el borrador: cotizaciones, mensajes, cobros y seguimientos.', true],   // (6 dic 2026, voz)
+            ['resenas', 'Reseñas de Google', 'Pide la reseña de Google por WhatsApp (sola o con un botón en el chat), cuenta quién tocó el enlace y sugiere cómo contestar cada reseña.', true],   // (6 dic 2026, resenas)
         ],
         'Equipo' => [
             ['equipo', 'Equipo y reparto', 'Quién atiende qué, reparto automático y vista del supervisor.', true],
@@ -639,6 +640,7 @@ function icono_menu(string $ruta): string
         'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'conexiones' => '📡', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
         'clientes' => '🏢',
         'voz' => '🎤',   // (6 dic 2026, voz)
+        'clientes' => '🏢', 'resenas' => '⭐',   // (6 dic 2026, resenas)
     ][$ruta] ?? '•';
 }
 

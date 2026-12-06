@@ -1156,8 +1156,7 @@ UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = 
     WHERE modulos NOT LIKE '%avisos_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 
--- =====================================================================
--- (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): el dueño da órdenes por voz o texto y aprueba un borrador. Idempotente.
+-- ==============================================================-- (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): el dueño da órdenes por voz o texto y aprueba un borrador. Idempotente.
 --   voz_celulares: los «celulares del dueño» de cada cuenta (hasta 4): sus mensajes los toma el asistente, no el agente IA ni los chatbots
 --   voz_ordenes:   cada orden (texto o nota de voz), lo que entendió la IA, el borrador y lo que pasó al aprobar (caduca a las 24 horas)
 -- =====================================================================
@@ -1196,3 +1195,37 @@ CREATE INDEX IF NOT EXISTS voz_ordenes_cola ON voz_ordenes (id) WHERE estado IN 
 UPDATE empresas SET modulos = modulos || ',voz'
     WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,voz,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_voz');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_voz', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_voz');
+=======
+-- (6 dic 2026, resenas) Reseñas de Google: configuración por número y cola de pedidos con enlace propio que cuenta los toques. Idempotente.
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_activo    boolean NOT NULL DEFAULT false;
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_enlace    text NOT NULL DEFAULT '';          -- enlace de reseña de Google ya armado
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_cuando    text NOT NULL DEFAULT 'entregado'; -- entregado | ganado | ambos | manual
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_horas     integer NOT NULL DEFAULT 2;        -- espera antes de pedirla
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_dias      integer NOT NULL DEFAULT 90;       -- no volver a pedirla al mismo contacto antes de N días
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_plantilla text NOT NULL DEFAULT '';          -- "nombre|idioma" de la plantilla de utilidad para fuera de las 24 h
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_textos    text NOT NULL DEFAULT '';          -- JSON {es:..., en:...}: texto del pedido por idioma
+CREATE TABLE IF NOT EXISTS resenas_pedidos (
+    id            serial PRIMARY KEY,
+    linea_id      integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    contacto_id   integer NOT NULL REFERENCES contactos(id) ON DELETE CASCADE,
+    pedido_id     integer REFERENCES pedidos(id) ON DELETE SET NULL,
+    usuario_id    integer REFERENCES usuarios(id) ON DELETE SET NULL,
+    token         text NOT NULL UNIQUE,                   -- va en el enlace que recibe el cliente (r.php?t=…)
+    origen        text NOT NULL DEFAULT 'manual' CHECK (origen IN ('pedido', 'ganado', 'manual')),
+    estado        text NOT NULL DEFAULT 'programado'
+                  CHECK (estado IN ('programado', 'enviado', 'pendiente', 'omitido', 'cancelado', 'fallido')),
+    resultado     text NOT NULL DEFAULT '',
+    enviar_en     timestamptz NOT NULL,
+    creado        timestamptz NOT NULL DEFAULT now(),
+    hecho_en      timestamptz,
+    toques        integer NOT NULL DEFAULT 0,
+    primer_toque  timestamptz,
+    ultimo_toque  timestamptz
+);
+CREATE INDEX IF NOT EXISTS resenas_pedidos_por_mandar ON resenas_pedidos (enviar_en) WHERE estado = 'programado';
+CREATE INDEX IF NOT EXISTS resenas_pedidos_contacto ON resenas_pedidos (contacto_id, creado);
+CREATE INDEX IF NOT EXISTS resenas_pedidos_linea ON resenas_pedidos (linea_id, creado);
+-- El módulo `resenas` viene incluido en los dos planes: se les agrega UNA sola vez a las cuentas que ya existían (la marca evita volver a encenderlo si Tukán lo apaga).
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'resenas')
+    WHERE modulos NOT LIKE '%resenas%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_resenas');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_resenas', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_resenas');

@@ -36,6 +36,12 @@ final class Embudo
         if ($etapa !== '' && !isset(self::ETAPAS[$etapa])) {
             throw new RuntimeException('Esa etapa no existe.');
         }
+        $antes = null;
+        if ($etapa === 'ganado') {   // (6 dic 2026, resenas)
+            $q = $db->prepare('SELECT etapa FROM contactos WHERE id = ? AND linea_id = ?');
+            $q->execute([$contactoId, $lineaId]);
+            $antes = $q->fetchColumn();
+        }
         $sets = ['etapa = ?', 'etapa_cambio = CASE WHEN etapa IS DISTINCT FROM ? THEN now() ELSE etapa_cambio END'];
         $params = [$etapa === '' ? null : $etapa, $etapa === '' ? null : $etapa];
         if ($valor !== null) {
@@ -48,6 +54,9 @@ final class Embudo
         $st->execute($params);
         if ($st->rowCount() === 0) {
             throw new RuntimeException('Esa conversación no existe.');
+        }
+        if ($etapa === 'ganado' && $antes !== 'ganado') {
+            Resenas::alGanar($db, $lineaId, $contactoId);   // (6 dic 2026, resenas) pide la reseña de Google tras la espera
         }
     }
 
