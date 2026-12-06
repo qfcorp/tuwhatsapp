@@ -1,0 +1,421 @@
+{
+  "paginas": [
+    {
+      "clave": "tukan",
+      "nombre": "Tukán Software",
+      "redes": "ambas",
+      "color": "#F28C28",
+      "conocimiento": "Tukán Software crea programas para negocios pequeños de Ecuador y Latinoamérica. Cada programa se compra por módulos: enciendes solo lo que tu negocio usa, y apagar un módulo no borra datos. Los dueños y su equipo pueden usarlo desde el celular. Hay programas para salones, talleres, gimnasios, hoteles, clínicas, condominios, producción en vivo y deportes. Si tienes dudas, escribes por WhatsApp y te responden.",
+      "cierre": "📲 WhatsApp: 098 366 2181\n🌐 tukansoftware.com\n👉 Pide tu demo",
+      "calendario": [
+        {"dia": 1, "hora": "10:00"},
+        {"dia": 2, "hora": "18:30"},
+        {"dia": 3, "hora": "10:00"},
+        {"dia": 4, "hora": "18:30"},
+        {"dia": 5, "hora": "10:00"},
+        {"dia": 6, "hora": "11:00", "tema": "Tienda Tukán"}
+      ],
+      "temas": [
+        {
+          "nombre": "ERP para productoras",
+          "enlace": "https://tukansoftware.com/erp-productoras/",
+          "ficha": "Para productoras de eventos y transmisiones en vivo. Cotizas con propuesta firmada, con firma digital y código QR, y cuando el cliente aprueba la conviertes en evento con un toque. Organizas el día con call sheet y escaleta en vivo con cronómetro, y el crew recibe sus horarios por WhatsApp. Controlas los gastos de cada evento y ves cuánto ganaste en cada producción. Las liquidaciones del personal salen con sus abonos y en pago masivo.",
+          "frases": [
+            "Cotiza, produce y liquida desde un solo sistema",
+            "Propuesta con firma digital y código QR",
+            "Sabes cuánto ganaste en cada evento"
+          ],
+          "hashtags": "#ERPparaProductoras #ProductoraDeEventos #TransmisiónEnVivo #Eventos #Streaming #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuAcademia",
+          "enlace": "https://tukansoftware.com/tuacademia/",
+          "ficha": "Para academias de baile, música, deportes y natación. Maneja alumnos, cursos, asistencia y pensiones desde el celular, sin cuadernos ni Excel. Cada mes se crean las pensiones solas, con becas y reglas para hermanos, y queda listo el mensaje de WhatsApp de cobro para cada familia. Tomas lista con un toque y los padres ven asistencia y pagos en su portal. La página de la academia muestra grupos y horarios por sede, con botón de WhatsApp.",
+          "frases": [
+            "Pensiones, asistencia y pagos sin cuadernos",
+            "Los padres ven asistencia y pagos en su portal",
+            "Tu academia ordenada desde el celular"
+          ],
+          "hashtags": "#TuAcademia #AcademiaDeBaile #EscuelaDeNatación #EscuelaDeFútbol #Academias #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuBroadcast",
+          "enlace": "https://tukansoftware.com/tubroadcast/",
+          "ficha": "Para productoras, camarógrafos y quien transmite en vivo. Convierte tu celular Android en cámara de transmisión: sales a YouTube, Facebook, Twitch, vMix u OBS por SRT o RTMP, y la señal va directo de tu celular al destino. Si baja el internet, la calidad se ajusta sola. Puedes poner logo, texto, hora y GPS sobre el video, y el modo espera te deja listo en negro hasta entrar al aire. Con el panel Tuner manejas tus celulares a distancia.",
+          "frases": [
+            "Tu celular como cámara de transmisión en vivo",
+            "La señal sale directo de tu celular al destino",
+            "Si baja el internet, la calidad se ajusta sola"
+          ],
+          "hashtags": "#TuBroadcast #TransmisiónEnVivo #Streaming #vMix #OBS #Camarógrafos",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuCondominio",
+          "enlace": "https://tukansoftware.com/tucondominio/",
+          "ficha": "Para conjuntos, condominios, urbanizaciones y edificios. Ordena las unidades con sus alícuotas, las cuotas, los pagos y la mora. Cada vecino ve su estado de cuenta, y tú sabes quién debe, cuánto y desde cuándo. Además maneja la portería con visitantes con QR, paquetería, reserva de áreas comunes y asambleas con votaciones. Los avisos llegan por WhatsApp y Telegram.",
+          "frases": [
+            "Cuotas y pagos claros para todos los vecinos",
+            "Cada vecino ve su estado de cuenta",
+            "Portería, reservas y avisos en un solo programa"
+          ],
+          "hashtags": "#TuCondominio #Condominios #Conjuntos #Urbanizaciones #Administración #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuConsultorio",
+          "enlace": "https://tukansoftware.com/tuconsultorio/",
+          "ficha": "Para consultorios y clínicas, de medicina general y especialidades. Junta la agenda, las historias clínicas, las recetas y los cobros. Los datos de salud se cuidan con consentimiento del paciente, bitácora de cada acceso y cifrado de lo clínico. Tiene recordatorios de citas, portal del paciente, certificados y cobros con recibo y caja. Tú atiendes y el programa ordena el resto.",
+          "frases": [
+            "Agenda, historia clínica y cobros en un lugar",
+            "Datos de salud con consentimiento y cifrado",
+            "Recordatorios de citas y portal del paciente"
+          ],
+          "hashtags": "#TuConsultorio #Consultorio #Clínica #Salud #HistoriaClínica #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuDron",
+          "enlace": "https://tukansoftware.com/tudron/",
+          "ficha": "Para operadores de drones. Es la bitácora de tu operación: subes los registros de vuelo y ves el recorrido en el mapa, con gráficos del vuelo. Controlas la salud de las baterías, el mantenimiento, los chequeos antes y después de volar, el clima y los vencimientos de tus pilotos. También planificas vuelos de mapa, procesas topografía y manejas órdenes de aplicación, clientes y cotizaciones.",
+          "frases": [
+            "Bitácora de vuelos con mapa y gráficos",
+            "Salud de baterías y mantenimiento al día",
+            "Mapas, topografía y aplicaciones en un programa"
+          ],
+          "hashtags": "#TuDron #Drones #OperadorDeDrones #Topografía #Agricultura #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuEvento",
+          "enlace": "https://tukansoftware.com/tuevento/",
+          "ficha": "Para salones de eventos, quintas y haciendas. Lleva el calendario sin doble reserva, las cotizaciones, los contratos firmados, los cobros y el día del evento en un solo lugar. Tu cliente sube sus comprobantes y tú los apruebas con su plan de pagos. El día del evento manejas invitados con QR, plano del salón y transmisión en vivo. Se acabaron el cuaderno, el Excel y las fechas vendidas dos veces.",
+          "frases": [
+            "Tu salón sin fechas vendidas dos veces",
+            "Calendario, contratos y cobros en un solo lugar",
+            "Invitados con QR el día del evento"
+          ],
+          "hashtags": "#TuEvento #SalónDeEventos #Quintas #Haciendas #Bodas #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "Flota Tukán",
+          "enlace": "https://tukansoftware.com/tuflota/",
+          "ficha": "Para dueños de vehículos y pequeñas flotas. Controla combustible, gastos, mantenimientos, viajes e ingresos desde el celular o la computadora. Te dice cuánto cuesta cada kilómetro y te avisa antes de que venza la matrícula, el seguro o el aceite. Tus conductores registran desde su propio celular, y también puedes registrar sin internet. Funciona en 5 idiomas.",
+          "frases": [
+            "Sabe cuánto cuesta cada kilómetro de tu flota",
+            "Avisos antes de que venza la matrícula",
+            "Tus conductores registran desde su celular"
+          ],
+          "hashtags": "#FlotaTukán #Flotas #Vehículos #Conductores #Mantenimiento #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuGroomer",
+          "enlace": "https://tukansoftware.com/tugroomer/",
+          "ficha": "Para peluquerías y spas de perros y gatos. Agenda por groomer y por estación (tina, secadora, mesa) y guarda la ficha y el carnet de vacunas de cada mascota. Avisa al dueño cuando su mascota está lista, y tiene placa QR para mascota perdida. Se conecta con TuGuardería Canina para recibir perros de guarderías. También tiene reservas en línea y anticipo.",
+          "frases": [
+            "Baños y cortes sin choques en tu agenda",
+            "Ficha y carnet de vacunas de cada mascota",
+            "Avisa al dueño cuando su mascota está lista"
+          ],
+          "hashtags": "#TuGroomer #Peluquería #Mascotas #PeluqueríaCanina #Groomer #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuGuardería Canina",
+          "enlace": "https://tukansoftware.com/tuguarderia/",
+          "ficha": "Para guarderías, hoteles y spa de perros. Controla llegadas y salidas con la placa QR, los planes de días, los cobros y los recibos. Tiene hotel y estadías, fotos y videos del día, y rutas con GPS y chofer. Cada guardería lleva su nombre, su logo y sus colores, y puedes manejar varias sedes. Los dueños de los perros tienen su portal y reciben avisos por WhatsApp.",
+          "frases": [
+            "Llegadas y salidas con placa QR",
+            "Hotel, rutas con GPS y fotos del día",
+            "Tu guardería con su propio logo y colores"
+          ],
+          "hashtags": "#TuGuarderíaCanina #GuarderíaCanina #HotelParaPerros #Mascotas #Perros #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuGym",
+          "enlace": "https://tukansoftware.com/tugym/",
+          "ficha": "Para gimnasios, crossfit y estudios de yoga, pilates y artes marciales. Lleva socios, membresías, cobros, clases y entrada. Con acceso por QR o lector, quien está vencido o con deuda no entra, y al pagar vuelve a entrar solo. Congelas, transfieres o prorrateas membresías, y manejas clases con cupos, reservas, rutinas y mediciones. El socio tiene su portal y recibe avisos.",
+          "frases": [
+            "Socios, cobros y acceso en un solo lugar",
+            "Quien debe no entra y al pagar vuelve solo",
+            "Clases, cupos y rutinas desde el celular"
+          ],
+          "hashtags": "#TuGym #Gimnasio #Crossfit #Pilates #Yoga #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuHospedaje",
+          "enlace": "https://tukansoftware.com/tuhospedaje/",
+          "ficha": "Para hoteles pequeños, hostales y hosterías. Lee los correos de Airbnb, Booking y Expedia y pasa las reservas solas al calendario en vivo. Tiene check-in y registro de huéspedes, lista de limpieza del día, restaurante y caja por turno. También tiene página de reservas con bot, y el tablero del dueño muestra las ganancias. Funciona en el celular y la computadora, y tiene modo sin internet.",
+          "frases": [
+            "Reservas de Airbnb, Booking y Expedia al calendario",
+            "Limpieza, recepción y caja desde el celular",
+            "Tu hotel con su propia página de reservas"
+          ],
+          "hashtags": "#TuHospedaje #Hostal #Hotel #Hostería #Turismo #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuLavadora",
+          "enlace": "https://tukansoftware.com/tulavadora/",
+          "ficha": "Para lavadoras y lubricadoras de autos. Cada vehículo entra a la cola del día con su turno, su hora de entrega y fotos de entrada y salida. Nada se entrega sin pagar, y el cliente sigue su auto desde el celular. Tienes caja del día, bahías, agenda por lavador y avisos automáticos por WhatsApp. Así se acaban los autos olvidados y las discusiones por rayones.",
+          "frases": [
+            "Cada auto con su turno, foto y cobro",
+            "Nada se entrega sin pagar",
+            "Tu cliente sigue su auto desde el celular"
+          ],
+          "hashtags": "#TuLavadora #Lavadora #Lubricadora #Autos #Lavado #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuMecánica",
+          "enlace": "https://tukansoftware.com/tumecanica/",
+          "ficha": "Para mecánicas y talleres automotrices. Recibes el vehículo con fotos y firma, armas la orden de trabajo y el presupuesto en PDF, y el cliente lo aprueba desde su celular. Llevas el inventario con kárdex y sabes qué repuesto falta. Cobras con abonos y caja, y cada orden te muestra cuánto ganó. También tienes garantías y recordatorios por kilometraje y fecha.",
+          "frases": [
+            "Del vehículo recibido al cobro, todo registrado",
+            "Presupuesto aprobado desde el celular",
+            "Fotos, firmas y garantías en cada orden"
+          ],
+          "hashtags": "#TuMecánica #Mecánica #Taller #Automotriz #Autos #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuPlanner",
+          "enlace": "https://tukansoftware.com/tuplanner/",
+          "ficha": "Para wedding planners y organizadores de eventos que trabajan en lugares de otros. Lleva la planificación mes a mes, el presupuesto por proveedor, tus honorarios y tus comisiones. Manejas contratos con firma, plan de pagos y un portal donde tu cliente ve su avance desde el celular. Así sabes cuánto te queda de verdad en cada evento.",
+          "frases": [
+            "Planifica cada evento con tu cliente, paso a paso",
+            "Presupuesto por proveedor y tus honorarios",
+            "Tu cliente ve su avance desde el celular"
+          ],
+          "hashtags": "#TuPlanner #WeddingPlanner #Bodas #Organizadores #Eventos #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuSalón",
+          "enlace": "https://tukansoftware.com/tusalon/",
+          "ficha": "Para peluquerías y barberías. Lleva la agenda por peluquero, las citas, los cobros y la caja del día. Calcula lo que le toca a cada peluquero, sea dueño, empleado, por porcentaje o de alquiler de puesto. Tienes reservas en línea, fichas de clientes, ficha técnica de color y WhatsApp de un toque. Tú ves cuánto gana el local sin hacer cuentas a mano.",
+          "frases": [
+            "Agenda, cobros y comisiones en un solo lugar",
+            "Cada peluquero con su forma de cobrar",
+            "Sabe cuánto gana el local sin cuentas a mano"
+          ],
+          "hashtags": "#TuSalón #Peluquería #Barbería #Salón #Barberos #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuSpa",
+          "enlace": "https://tukansoftware.com/tuspa/",
+          "ficha": "Para spas, masajes y tratamientos. Agenda por terapeuta y por cabina sin choques, con tiempo de preparación entre citas. Guarda la ficha de salud firmada de cada cliente y calcula lo que le toca a cada terapeuta. Tiene bonos de sesiones, membresías mensuales, tarjetas de regalo y enlace de la cita para el cliente. Tú atiendes mejor y sabes cuánto gana el spa.",
+          "frases": [
+            "Agenda por terapeuta y cabina sin choques",
+            "Ficha de salud firmada de cada cliente",
+            "Bonos, membresías y tarjetas de regalo"
+          ],
+          "hashtags": "#TuSpa #Spa #Masajes #Terapias #Bienestar #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "TuVocalía",
+          "enlace": "https://tukansoftware.com/tuvocalia/",
+          "ficha": "Para ligas, escuelas deportivas y federaciones de muchos deportes. El vocal registra el partido desde el celular y el público lo sigue en vivo. Sortea el fixture, arma la tabla y los goleadores se actualizan solos. Tiene carnets con QR, cobros con recibo y una página pública del torneo. Funciona aunque se caiga el internet en la cancha.",
+          "frases": [
+            "Liga, escuela o federación en un solo sistema",
+            "Vocalía en vivo desde el celular de la cancha",
+            "Tabla y goleadores se actualizan solos"
+          ],
+          "hashtags": "#TuVocalía #Ligas #Fútbol #Federaciones #Deporte #TukánSoftware",
+          "cierre": ""
+        },
+        {
+          "nombre": "WhatsApp Tukán",
+          "enlace": "https://tukansoftware.com/tuwhatsapp/",
+          "ficha": "Para negocios que venden y atienden por WhatsApp. Es una bandeja con la API oficial de Meta para que varios agentes atiendan desde un solo número. Trae chatbots por pasos, un agente con IA, catálogo con carrito y pedidos, y cotización en PDF. Los agentes ven el chat con la ficha del cliente, y los chats se reparten solos entre el equipo. También hay campañas masivas.",
+          "frases": [
+            "Un solo número de WhatsApp para todo tu equipo",
+            "Chatbots, catálogo y pedidos en el mismo chat",
+            "Campañas y reparto automático de chats"
+          ],
+          "hashtags": "#WhatsAppTukán #WhatsAppBusiness #Ventas #Atención #Chatbot #TukánSoftware",
+          "cierre": "📲 WhatsApp: 098 366 2181\n🌐 tukansoftware.com/tuwhatsapp/"
+        },
+        {
+          "nombre": "Tienda Tukán",
+          "enlace": "https://tienda.tukansoftware.com",
+          "ficha": "La tienda de Tukán Software tiene gráficos para vMix y OBS para transmitir deportes. Cada estilo y deporte es un producto: 8 estilos para 14 deportes, como fútbol, futsal, vóley, básquet, tenis, pádel, béisbol y rugby. Todos traen títulos de liga: tabla, resultados de la fecha, próximo partido, líderes, comentaristas y patrocinador. Hay también cintillos listos para usar y títulos para OBS. La descarga sale sola al pagar y queda en tu cuenta.",
+          "frases": [
+            "Gráficos para vMix y OBS para tus transmisiones",
+            "8 estilos y 14 deportes, listos para usar",
+            "Títulos de liga: tabla, resultados y próximo partido"
+          ],
+          "hashtags": "#TiendaTukán #vMix #OBS #GráficosParaTV #TransmisiónDeportiva #Deportes",
+          "cierre": "🛒 tienda.tukansoftware.com\n📲 WhatsApp: 098 366 2181"
+        }
+      ]
+    },
+    {
+      "clave": "tuvocalia",
+      "nombre": "TuVocalía",
+      "redes": "facebook",
+      "color": "#1E88E5",
+      "conocimiento": "TuVocalía es el sistema para ligas, escuelas deportivas y federaciones de muchos deportes. Desde el celular, el vocal registra el partido y el público lo sigue en vivo. Lleva inscripciones, fixture, tabla, goleadores, árbitros, carnets y cobros con recibo. Las escuelas también manejan alumnos, mensualidades y portal de padres. Funciona aunque se caiga el internet en la cancha.",
+      "cierre": "📲 WhatsApp: 098 366 2181\n🌐 tuvocalia.com\n👉 Pide tu demo",
+      "calendario": [
+        {"dia": 1, "hora": "19:00"},
+        {"dia": 3, "hora": "19:00"},
+        {"dia": 5, "hora": "19:00"}
+      ],
+      "temas": [
+        {
+          "nombre": "Ligas",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para ligas barriales, cantonales y organizadores de torneos. Inscribes equipos y jugadores con foto, sorteas y armas el fixture: todos contra todos, grupos, ida y vuelta y llaves eliminatorias. La tabla, los goleadores y las tarjetas se actualizan solos, y las suspensiones se aplican automáticamente. Sacas el fixture en PDF y el boletín oficial de la fecha. Los equipos se inscriben por internet y su delegado ve su estado de cuenta.",
+          "frases": [
+            "Torneos con fixture, tabla y goleadores solos",
+            "Fixture todos contra todos, grupos o llaves",
+            "Los equipos se inscriben por internet"
+          ],
+          "hashtags": "#TuVocalía #Ligas #Campeonatos #Fútbol #Torneos #Vocalía",
+          "cierre": ""
+        },
+        {
+          "nombre": "Escuelas y academias",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para escuelas deportivas, academias de formación y clubes. Cada alumno tiene su ficha con foto, ficha médica, representante y categoría por edad. Tomas lista en cada entrenamiento desde el celular y mides tests por edad, con gráficos de desarrollo. Los padres inscriben a sus hijos por internet y ven asistencia, pagos y evaluaciones en su celular. Las mensualidades salen con vencimiento y recibo, y un semáforo te muestra quién debe.",
+          "frases": [
+            "Alumnos, asistencia y pagos en un solo lugar",
+            "Los padres ven asistencia y pagos en su celular",
+            "Un semáforo te muestra quién debe"
+          ],
+          "hashtags": "#TuVocalía #EscuelasDeportivas #Academias #Formativas #Fútbol #Deporte",
+          "cierre": ""
+        },
+        {
+          "nombre": "Federaciones",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para federaciones y asociaciones que reúnen ligas y escuelas. Afilias ligas y escuelas con un código, y ves los números de todas juntas: equipos, jugadores, alumnos y partidos. Registras una sanción y la persona queda suspendida en todas las ligas afiliadas. Creas campeonatos federativos de cualquier deporte, y todo se muestra en la página pública de la federación.",
+          "frases": [
+            "Ligas y escuelas afiliadas en un solo panel",
+            "Una sanción suspende en todas las ligas",
+            "Campeonatos federativos con página pública"
+          ],
+          "hashtags": "#TuVocalía #Federaciones #Deporte #Ligas #Asociaciones #Campeonatos",
+          "cierre": ""
+        },
+        {
+          "nombre": "Vocalía en vivo en la cancha",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "El vocal registra el partido desde el celular: goles, tarjetas, cambios y reloj. Funciona aunque se caiga el internet, y se sincroniza cuando vuelve la señal. El público ve el marcador al instante. Al final sacas la hoja de vocalía en PDF y los enlaces de cada fecha. El asistente con IA lee la foto de la hoja y te ayuda a escribir la crónica para redes, y tú revisas antes de enviar.",
+          "frases": [
+            "Goles, tarjetas y reloj desde el celular",
+            "Marcador al instante para el público",
+            "Sigue funcionando si se cae el internet"
+          ],
+          "hashtags": "#TuVocalía #Vocalía #FútbolEnVivo #Marcador #Partidos #Deporte",
+          "cierre": ""
+        },
+        {
+          "nombre": "Tabla y goleadores al instante",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Cada vez que se registra un partido, la tabla se actualiza sola. Los goleadores y las tarjetas también, y las suspensiones se aplican automáticamente. Programas fechas, horas y canchas, y sacas el boletín oficial con la tabla acumulada. Las imágenes con resultados, tabla, goleadores y figura de la fecha salen listas para Facebook e Instagram, con tu patrocinador.",
+          "frases": [
+            "Tabla y goleadores se actualizan solos",
+            "Boletín oficial con la tabla de la fecha",
+            "Imágenes listas para Facebook e Instagram"
+          ],
+          "hashtags": "#TuVocalía #Tabla #Goleadores #Resultados #Fútbol #Torneos",
+          "cierre": ""
+        },
+        {
+          "nombre": "Fútbol 5, 6, 7, 8, 9 y 11",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para ligas y escuelas de fútbol en todos sus formatos: 5, 6, 7, 8, 9 y 11, fútbol indor y formato personalizado. Cada torneo tiene su vocalía en vivo, su tabla y sus goleadores. Puedes sacar el fixture imprimible en PDF, con resultados o en blanco, y el esquema completo del torneo. Enciendes el módulo que necesitas, y apagarlo no borra datos.",
+          "frases": [
+            "Fútbol 5, 6, 7, 8, 9 y 11, indor incluido",
+            "Vocalía, tabla y goleadores por cada torneo",
+            "Fixture imprimible en PDF, con o sin resultados"
+          ],
+          "hashtags": "#TuVocalía #Fútbol #Fútbol5 #Fútbol11 #Indor #Torneos",
+          "cierre": ""
+        },
+        {
+          "nombre": "Ciclismo",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para carreras de ciclismo de ruta, MTB, pista y BMX, y autocross por mangas. Lleva los tiempos, los puntos y la clasificación, y el público la sigue en su celular. Cada deporte es un módulo: enciendes solo el que necesitas, y apagarlo no borra datos. Así cada carrera queda ordenada desde la salida hasta la clasificación final.",
+          "frases": [
+            "Ciclismo de ruta, MTB, pista y BMX",
+            "Tiempos, puntos y clasificación para el público",
+            "Enciende solo el módulo que necesitas"
+          ],
+          "hashtags": "#TuVocalía #Ciclismo #MTB #BMX #Carreras #Deporte",
+          "cierre": ""
+        },
+        {
+          "nombre": "Deportes de combate",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para torneos de boxeo, karate, judo, taekwondo, tenis, pádel, tenis de mesa y squash. Organiza categorías, llaves y ranking, y cada deporte tiene sus reglas. Los cinturones, exámenes de grado y certificados con código QR se manejan en el mismo sistema. El público sigue el torneo en la página pública.",
+          "frases": [
+            "Boxeo, karate, judo, taekwondo y más",
+            "Categorías, llaves y ranking del torneo",
+            "Cinturones y exámenes con certificado QR"
+          ],
+          "hashtags": "#TuVocalía #DeportesDeCombate #Boxeo #Taekwondo #Karate #Pádel",
+          "cierre": ""
+        },
+        {
+          "nombre": "Natación y atletismo",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Para torneos de natación, atletismo y triatlón. Registra las pruebas por estilo, distancia y edad, con tiempos y marcas. Sale el medallero y los puntos por club. Cada competencia queda ordenada desde el primer tiempo hasta la premiación.",
+          "frases": [
+            "Pruebas por estilo, distancia y edad",
+            "Tiempos, marcas y medallero del evento",
+            "Puntos por club en cada competencia"
+          ],
+          "hashtags": "#TuVocalía #Natación #Atletismo #Triatlón #Competencias #Deporte",
+          "cierre": ""
+        },
+        {
+          "nombre": "Olimpiadas y juegos multideportivos",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Juegos con varios deportes en un mismo evento. Cada delegación inscribe a su gente con su propio enlace, y tienes un medallero general de todo el evento. Puedes combinar los deportes que necesites, y cada uno tiene su vocalía y su tabla.",
+          "frases": [
+            "Varios deportes en un solo evento",
+            "Cada delegación inscribe a su gente",
+            "Medallero general de todo el evento"
+          ],
+          "hashtags": "#TuVocalía #Olimpiadas #JuegosDeportivos #Medallero #Deporte #Eventos",
+          "cierre": ""
+        },
+        {
+          "nombre": "Carnés con QR y jugadores",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Inscribe equipos y jugadores con foto, y cada uno tiene su carnet con código QR, también digital en el celular. El vocal lo escanea y verifica a la persona en la cancha. El sistema lee la foto de la cédula y llena los datos para que tú los revises. Así evitas carnets falsos y datos incompletos.",
+          "frases": [
+            "Carnet con QR, también digital en el celular",
+            "El vocal verifica al jugador en la cancha",
+            "Datos de la cédula listos para revisar"
+          ],
+          "hashtags": "#TuVocalía #Carnets #Jugadores #QR #Fútbol #Deporte",
+          "cierre": ""
+        },
+        {
+          "nombre": "Desde el celular",
+          "enlace": "https://tuvocalia.com",
+          "ficha": "Vocalía, tabla y pagos desde el celular, en iPhone y Android. Los jugadores y padres entran con su enlace o carnet, sin instalar nada. Los delegados piden pases y reprogramaciones y ven su estado de cuenta. Los árbitros ven sus partidos en su celular, y los avisos de programación, resultados y pagos llegan por Telegram.",
+          "frases": [
+            "Vocalía desde el celular, en iPhone y Android",
+            "Sin instalar nada: entran con su enlace o carnet",
+            "Avisos por Telegram a delegados y árbitros"
+          ],
+          "hashtags": "#TuVocalía #Celular #Ligas #Fútbol #Deporte #Vocalía",
+          "cierre": ""
+        }
+      ]
+    }
+  ]
+}

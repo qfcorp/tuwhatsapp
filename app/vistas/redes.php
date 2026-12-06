@@ -1,6 +1,7 @@
 <?php
-/** @var array $linea @var list<array> $pubs @var array $cfg @var bool $iaActiva @var bool $iaDisponible @var list<array> $productos */
+/** @var array $linea @var list<array> $pubs @var array $cfg @var bool $iaActiva @var bool $iaDisponible @var list<array> $productos @var string $semanaEq @var list<array> $paginasEq @var array $temasEq @var list<array> $pubsEq @var string $resumenEq */
 use TuWhatsApp\Redes;
+use TuWhatsApp\RedesEquipo;
 
 $conFb = Redes::conectada($cfg, 'facebook');
 $conIg = Redes::conectada($cfg, 'instagram');
@@ -13,6 +14,7 @@ $bonito = function (?string $v): string {
 $chipsEstado = ['borrador' => 'chip', 'aprobada' => 'chip chip-cliente', 'programada' => 'chip chip-cliente', 'publicada' => 'chip chip-cliente', 'fallo' => 'chip'];
 ?>
 <div class="cabeza tk-titulo-pagina"><h1>Redes</h1></div>
+<?php require __DIR__ . '/redes_equipo.php'; ?>
 <p class="suave">La IA arma tus publicaciones de la semana para Facebook e Instagram con lo que sabe de tu negocio, el tono de tu marca y tu catálogo, con una imagen cuadrada lista.
 Tú las revisas y las apruebas. Si conectas tu página y tu Instagram (abajo, en «Conexión») se publican solas a la hora elegida; si no, descargas la imagen, copias el texto y publicas tú.</p>
 
@@ -64,7 +66,9 @@ Tú las revisas y las apruebas. Si conectas tu página y tu Instagram (abajo, en
     <article class="tarjeta tk-tarjeta" id="pub<?= $id ?>">
         <p><span class="<?= e($chipsEstado[$p['estado']] ?? 'chip') ?>"><?= e(Redes::ESTADOS[$p['estado']] ?? $p['estado']) ?></span>
             <b><?= e(Redes::REDES[$p['red']] ?? $p['red']) ?></b> · <?= e($bonito($p['programada'])) ?>
-            <?= $p['producto_nombre'] ? ' · ' . e($p['producto_nombre']) : '' ?></p>
+            <?= $p['producto_nombre'] ? ' · ' . e($p['producto_nombre']) : '' ?>
+            <?= !empty($p['pagina_nombre']) ? '<span class="chip">' . e($p['pagina_nombre']) . '</span>' : '' ?>
+            <?= !empty($p['tema_nombre']) ? '<span class="chip">' . e($p['tema_nombre']) . '</span>' : '' ?></p>
         <?php if ($p['estado'] === 'fallo' && $p['error'] !== ''): ?><p class="aviso aviso-error pequeno"><?= e($p['error']) ?></p><?php endif; ?>
         <?php if ($p['estado'] === 'publicada'): ?><p class="suave pequeno"><?= $p['publicado_en'] ? 'Publicada el ' . e($bonito($p['publicado_en'])) . '.' : 'Publicada.' ?>
             <?php if ($p['fb_post_id'] !== ''): ?><span class="chip">Facebook</span><?php endif; ?> <?php if ($p['ig_post_id'] !== ''): ?><span class="chip">Instagram</span><?php endif; ?></p><?php endif; ?>

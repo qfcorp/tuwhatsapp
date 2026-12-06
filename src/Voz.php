@@ -42,6 +42,7 @@ final class Voz
     public const ACCIONES = [
         'pregunta' => 'Pregunta sobre el negocio', 'mensaje_cliente' => 'Mensaje a un cliente', 'cotizacion' => 'Cotización en PDF',
         'cobro_pendientes' => 'Recordatorio de cobro', 'seguimiento' => 'Seguimiento programado',
+        'redes_semana' => 'Publicaciones de redes de la semana',   // (6 dic 2026) Equipo de marketing: órdenes cortas sin IA (RedesEquipo::ordenCorta)
     ];
     public const ESTADOS = [
         'transcribiendo' => 'Pasando a texto', 'procesando' => 'Pasando a texto', 'borrador' => 'Esperando tu aprobación', 'aclarar' => 'Falta un dato',
@@ -319,6 +320,22 @@ final class Voz
         if (self::estado($empresa) !== 'listo') {
             return self::terminar($db, $id, 'fallida', '«Dímelo por voz» necesita el extra de IA.');
         }
+        // (6 dic 2026) Equipo de marketing: «arma la semana», «aprueba la semana», «cómo va la semana» se entienden sin gastar IA
+        $corta = Modulos::activo($empresa, 'redes') ? RedesEquipo::ordenCorta($texto) : null;
+        if ($corta !== null && RedesEquipo::paginas($db, (int) $linea['id'], true)) {
+            try {
+                $h = RedesEquipo::hacerOrden($db, $linea, $corta, $ahora);
+            } catch (RuntimeException $e) {
+                $h = ['tipo' => 'fallida', 'texto' => $e->getMessage()];
+            }
+            $estado = $h['tipo'] === 'borrador' ? 'borrador' : ($h['tipo'] === 'respondida' ? 'respondida' : 'fallida');
+            $db->prepare('UPDATE voz_ordenes SET estado = ?, accion = ?, datos = ?, resumen = ?, resultado = ?, caduca = ?, hecho_en = ? WHERE id = ?')
+               ->execute([$estado, 'redes_semana', json_encode($h['datos'] ?? [], JSON_UNESCAPED_UNICODE), mb_substr($h['texto'], 0, 4000),
+                          $estado === 'borrador' ? '' : mb_substr($h['texto'], 0, 2000),
+                          $estado === 'borrador' ? $ahora->modify('+' . self::HORAS_CADUCA . ' hours')->format('c') : null,
+                          $estado === 'borrador' ? null : $ahora->format('c'), $id]);
+            return self::buscar($db, (int) $linea['id'], $id);
+        }
         if (!tukan_ia_activa()) {
             return self::terminar($db, $id, 'fallida', 'La IA no está disponible en este momento. Intenta más tarde.');
         }
@@ -549,6 +566,7 @@ final class Voz
                 'cotizacion' => self::hacerCotizacion($db, $linea, $datos, $usuarioId, $ahora),
                 'cobro_pendientes' => self::hacerCobros($db, $linea, $datos, $usuarioId, $ahora),
                 'seguimiento' => self::hacerSeguimiento($db, $linea, $datos, $usuarioId, $ahora),
+                'redes_semana' => self::hacerRedes($db, $linea, $datos, $ahora),
                 default => throw new RuntimeException('Esa orden no tiene nada para aprobar.'),
             };
         } catch (RuntimeException $e) {
@@ -574,6 +592,24 @@ final class Voz
                             WHERE estado = 'borrador' AND caduca <= ?");
         $st->execute([($ahora ?? new DateTimeImmutable())->format('c')]);
         return $st->rowCount();
+    }
+
+    /** (6 dic 2026) Equipo de marketing: aprueba (y programa) las publicaciones de la semana. */
+    private static function hacerRedes(PDO $db, array $linea, array $datos, DateTimeImmutable $ahora): string
+    {
+        if (!Modulos::activo(Empresas::buscar($db, (int) $linea['empresa_id']), 'redes')) {
+            throw new RuntimeException('Contenido para redes no está activo.');
+        }
+        $semana = (string) ($datos['semana'] ?? '');
+        if (!preg_match('/^\d{4}-W\d{2}$/', $semana)) {
+            throw new RuntimeException('No sé qué semana aprobar.');
+        }
+        $pid = isset($datos['pagina_id']) && $datos['pagina_id'] !== null ? (int) $datos['pagina_id'] : null;
+        $r = RedesEquipo::aprobarSemana($db, $linea, $semana, $pid, $ahora);
+        $t = 'Aprobadas ' . $r['aprobadas'] . ' publicaciones de la semana ' . RedesEquipo::semanaBonita($semana) . '. '
+           . ($r['programadas'] > 0 ? $r['programadas'] . ' se publican solas a su hora. ' : '')
+           . ($r['aprobadas'] > $r['programadas'] ? ($r['aprobadas'] - $r['programadas']) . ' no tienen la página conectada: descárgalas en Redes y publícalas tú. ' : '');
+        return trim($t . ($r['fallas'] ? 'No se pudieron aprobar: ' . implode('; ', $r['fallas']) : ''));
     }
 
     /** Contacto del borrador, de nuevo desde la base: tiene que seguir siendo de este número y no personal. */

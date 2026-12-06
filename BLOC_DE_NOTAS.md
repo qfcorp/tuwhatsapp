@@ -1,3 +1,11 @@
+## 6 dic 2026 — Equipo de marketing (redes de Tukán, TuVocalía y Tienda)
+- [x] Función «Equipo de marketing» en Contenido para redes: `src/RedesEquipo.php`, tablas `redes_paginas` y `redes_temas` (+ columnas `pagina_id`, `tema_id`, `semana` en `redes_publicaciones`, origen `equipo`) en `db/schema.sql`, cron del sábado 9:00 en `bin/campanias.php`, órdenes cortas por WhatsApp/voz (`ordenCorta()`, las usa `Voz`), pantalla Redes → «Equipo de marketing». Datos de Tukán: `deploy/equipo_marketing.php` + `deploy/equipo_marketing/temas.json` (20 temas de Tukán incl. Tienda Tukán con tema fijo el sábado 11:00; 12 de TuVocalía).
+- [x] Manual: capítulo 34 `docs/nuevo/equipo_marketing.md` (incluye «Cómo pedirlo en una frase» y «Primera vez: conectar la página de TuVocalía»); `integrar_manual.py` (ORDEN) lo conoce. Manual 53 a 56 páginas. Presentación: 1 diapositiva «Equipo de marketing automático» en `docs/nuevo/diapositivas.json` (21 a 22 páginas). PDF regenerados con venv `/tmp/pwenv` (playwright 1.63.0 y Chromium de `PLAYWRIGHT_BROWSERS_PATH`).
+- [x] README (párrafo en la parte de Contenido para redes) y guía del dueño `/mnt/project-files/marketing/COMO_PEDIR_PUBLICACIONES.md`.
+- [ ] Pendiente: desplegar (`git pull` + `psql -f db/schema.sql` + `sudo -u www-data php deploy/equipo_marketing.php <id de la línea>`).
+- [ ] Pendiente: conectar el token de la página de TuVocalía (ID de la página + token de página en Redes → Equipo de marketing → TuVocalía).
+- [ ] Pendiente: aprobar a mano la primera semana (hasta entonces «se publica sola» no funciona).
+
 ## 6 dic 2026 — Hechos: 3 módulos copiados de Empacer (asistente del dueño)
 Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hacer los tres; los hicieron 3 auxiliares en paralelo (una rama cada uno) y un revisor final.
 - [x] **`voz` — Dímelo por voz** (`src/Voz.php`, `app/vistas/voz.php`, gancho en `src/Webhook.php` antes del soporte/agente/chatbots; tablas `voz_celulares`, `voz_ordenes`). Prueba `tests/prueba_voz.php`.
