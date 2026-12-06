@@ -39,7 +39,8 @@ final class RedesEquipo
     public const APROBACION = ['revisar' => 'Yo reviso y apruebo cada semana', 'sola' => 'Se aprueba y publica sola (después de la primera semana)'];
 
     /** Palabras que no pueden salir nunca (regla de ventas de Tukán: sin precios y nada gratis). */
-    private const PROHIBIDO = '/(\$|\bus?d\b|d[óo]lar|\bprecios?\b|\bdescuentos?\b|\bofertas?\b|\bpromo(ci[óo]n|ciones)?\b|\bgratis\b|\bgratuit[oa]s?\b|\bsin\s+costo|\bde\s+regalo\b(?<!tarjetas de regalo)|\bregalamos\b|\d+\s*%)/iu';
+    // (revisión) «usd» ya no atrapa «Ud.» (usted); «tarjeta de regalo» en singular también pasa; se agregan rebajas, 2x1, obsequios y «free»
+    private const PROHIBIDO = '/(\$|\busd\b|d[óo]lar|\bprecios?\b|\bdescuentos?\b|\bofertas?\b|\bpromo(ci[óo]n|ciones)?\b|\bgratis\b|\bgratuit[oa]s?\b|\bsin\s+costo|\bde\s+regalo\b(?<!tarjetas de regalo)(?<!tarjeta de regalo)|\bregalamos\b|\brebajas?\b|\b(?:2\s*x\s*1|3\s*x\s*2)\b|\bobsequi\w*|\bfree\b|\d+\s*%)/iu';
 
     // ---------------------------------------------------------------- páginas y temas
 
@@ -169,9 +170,21 @@ final class RedesEquipo
     public static function borrarPagina(PDO $db, int $lineaId, int $id): void
     {
         // las publicaciones ya publicadas se quedan (sin página); las que no salieron se borran con la página
-        $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND estado <> 'publicada'")->execute([$id, $lineaId]);
+        // (revisión) con sus imágenes (antes quedaban los archivos huérfanos en el disco)
+        $st = $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND estado <> 'publicada' RETURNING imagen_ruta");
+        $st->execute([$id, $lineaId]);
+        $rutas = array_filter($st->fetchAll(PDO::FETCH_COLUMN));
         $db->prepare('UPDATE redes_publicaciones SET pagina_id = NULL WHERE pagina_id = ? AND linea_id = ?')->execute([$id, $lineaId]);
         $db->prepare('DELETE FROM redes_paginas WHERE id = ? AND linea_id = ?')->execute([$id, $lineaId]);
+        array_map([self::class, 'quitarArchivo'], $rutas);
+    }
+
+    private static function quitarArchivo(?string $ruta): void
+    {
+        $p = $ruta ? Archivos::ruta($ruta) : null;
+        if ($p !== null) {
+            @unlink($p);
+        }
     }
 
     /** Crea o cambia un tema de una página de esta línea. @return int id */
@@ -183,6 +196,9 @@ final class RedesEquipo
         $nombre = trim((string) ($d['nombre'] ?? ''));
         if ($nombre === '' || mb_strlen($nombre) > 60) {
             throw new RuntimeException('Escribe el nombre del tema (máximo 60 letras).');
+        }
+        if ($err = self::revisarReglas($nombre)) {   // (revisión) el nombre sale en el texto de la plantilla y en la imagen
+            throw new RuntimeException('El nombre: ' . $err);
         }
         $ficha = mb_substr(trim((string) ($d['ficha'] ?? '')), 0, 2000);
         if (mb_strlen($ficha) < 30) {
@@ -202,10 +218,19 @@ final class RedesEquipo
                 throw new RuntimeException('Las frases: ' . $err);
             }
         }
-        $hashtags = implode(' ', array_slice(Redes::listaHashtags($d['hashtags'] ?? ''), 0, self::MAX_HASHTAGS));
+        $hashtags = implode(' ', array_slice(Redes::listaHashtags(is_array($d['hashtags'] ?? null) ? array_filter($d['hashtags'], 'is_string') : (string) ($d['hashtags'] ?? '')), 0, self::MAX_HASHTAGS));
+        if ($err = self::revisarReglas($hashtags)) {   // (revisión) los hashtags del tema van en cada publicación: tampoco #Oferta ni #Gratis
+            throw new RuntimeException('Los hashtags: ' . $err);
+        }
         $cierre = mb_substr(trim(str_replace("\r", '', (string) ($d['cierre'] ?? ''))), 0, 300);
         if ($cierre !== '' && ($err = self::revisarReglas($cierre))) {
             throw new RuntimeException('El cierre: ' . $err);
+        }
+        if (!array_key_exists('activo', $d) && $id) {   // (revisión) volver a cargar el JSON no prende los temas que se apagaron a mano
+            $st = $db->prepare('SELECT activo FROM redes_temas WHERE id = ? AND pagina_id = ?');
+            $st->execute([$id, $paginaId]);
+            $f0 = $st->fetch();   // (fetchColumn no sirve: un boolean false se confunde con «no hay fila»)
+            $d['activo'] = $f0 ? (bool) $f0['activo'] : true;
         }
         $activo = !array_key_exists('activo', $d) || ((bool) $d['activo'] && $d['activo'] !== '0');
         $orden = (int) ($d['orden'] ?? 0);
@@ -254,7 +279,8 @@ final class RedesEquipo
             $st = $db->prepare('SELECT id FROM redes_paginas WHERE linea_id = ? AND clave = ?');
             $st->execute([$lineaId, (string) ($p['clave'] ?? '')]);
             $existe = $st->fetchColumn();
-            $d = array_intersect_key($p, array_flip(['clave', 'nombre', 'redes', 'color', 'conocimiento', 'cierre', 'calendario', 'fb_pagina_id', 'ig_id']));
+            // (revisión) los IDs de Meta solo se ponen al crear la página: a una que ya existía no se le cambia la conexión
+            $d = array_intersect_key($p, array_flip(['clave', 'nombre', 'redes', 'color', 'conocimiento', 'cierre', 'calendario', ...($existe === false ? ['fb_pagina_id', 'ig_id'] : [])]));
             $pid = self::guardarPagina($db, $lineaId, $d, $existe !== false ? (int) $existe : null);
             $n = 0;
             foreach ((array) ($p['temas'] ?? []) as $i => $t) {
@@ -437,14 +463,25 @@ final class RedesEquipo
         return implode("\n\n", $partes);
     }
 
+    /**
+     * (revisión) ¿El tema ofrece demo? Solo si su cierre (o el de la página, si el tema no tiene) habla de demo.
+     * WhatsApp Tukán y la Tienda Tukán tienen su propio cierre SIN «Pide tu demo»: ni la plantilla ni la IA pueden ofrecer una demo ahí.
+     */
+    public static function conDemo(array $tema, array $pagina): bool
+    {
+        return (bool) preg_match('/\bdemos?\b/iu', trim((string) ($tema['cierre'] ?? '')) !== '' ? (string) $tema['cierre'] : (string) ($pagina['cierre'] ?? ''));
+    }
+
     /** Publicación de respaldo (sin IA) con la ficha del tema. @return array{cuerpo:string, frase:string} */
-    public static function plantilla(array $tema, int $vuelta): array
+    public static function plantilla(array $tema, int $vuelta, bool $demo = true): array
     {
         $frases = array_values(array_filter(explode("\n", (string) $tema['frases'])));
         $frase = $frases ? $frases[$vuelta % count($frases)] : (string) $tema['nombre'];
         $ganchos = ['✨ ', '💡 ', '🚀 ', '📌 '];
-        $preguntas = ['¿Quieres verlo funcionando con los datos de tu negocio?', '¿Te gustaría probarlo con tu propio negocio?',
-                      'Escríbenos y te mostramos cómo funciona.', '¿Lo vemos juntos? Te lo mostramos en una demo.'];
+        $preguntas = $demo ? ['¿Quieres verlo funcionando con los datos de tu negocio?', '¿Te gustaría probarlo con tu propio negocio?',
+                              'Escríbenos y te mostramos cómo funciona.', '¿Lo vemos juntos? Te lo mostramos en una demo.']
+                           : ['¿Quieres saber más? Escríbenos por WhatsApp.', '¿Te interesa? Escríbenos y te contamos.',
+                              'Escríbenos y te contamos cómo funciona.', '¿Tienes preguntas? Escríbenos por WhatsApp.'];
         $cuerpo = $ganchos[$vuelta % 4] . '*' . $tema['nombre'] . '*: ' . $frase . "\n\n" . trim((string) $tema['ficha']) . "\n\n" . $preguntas[$vuelta % 4];
         return ['cuerpo' => mb_substr($cuerpo, 0, self::MAX_CUERPO), 'frase' => $frase];
     }
@@ -464,21 +501,31 @@ final class RedesEquipo
         $semana = self::etiquetaSemana($lunes);
         $base = ['pagina' => (string) $pag['nombre'], 'semana' => $semana, 'ids' => [], 'con_ia' => 0, 'plantilla' => 0, 'ya' => false, 'sola' => false, 'aviso' => ''];
         // se toma la página con bloqueo: el cron y el botón (o dos crons) no arman la misma semana dos veces
+        // (revisión) los archivos de imagen se borran DESPUÉS del commit: si algo falla y se hace rollback, los borradores viejos vuelven con su imagen,
+        // y las imágenes nuevas de una semana que no se guardó se borran
+        $viejas = [];
+        $nuevas = [];
         $db->beginTransaction();
         try {
-            $st = $db->prepare('SELECT ultima_semana, siguiente_tema FROM redes_paginas WHERE id = ? FOR UPDATE');
-            $st->execute([$paginaId]);
+            $st = $db->prepare('SELECT ultima_semana, siguiente_tema FROM redes_paginas WHERE id = ? AND linea_id = ? FOR UPDATE');
+            $st->execute([$paginaId, $lid]);
             $fila = $st->fetch();
+            if (!$fila) {
+                throw new RuntimeException('Esa página no existe.');
+            }
             if (!$otraVez && (string) $fila['ultima_semana'] === $semana) {
-                $db->commit();
-                return ['ya' => true] + $base;
+                // (revisión) si el cron la marcó porque falló (sin temas, sin calendario...) no hay publicaciones: a mano sí se puede armar
+                $hay = $db->prepare('SELECT 1 FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND semana = ? LIMIT 1');
+                $hay->execute([$paginaId, $lid, $semana]);
+                if ($hay->fetchColumn() !== false) {
+                    $db->commit();
+                    return ['ya' => true] + $base;
+                }
             }
             if ($otraVez) {   // «armar otra vez»: se borran los borradores de esa semana (lo aprobado o publicado se queda)
-                $b = $db->prepare("SELECT id, imagen_ruta FROM redes_publicaciones WHERE pagina_id = ? AND semana = ? AND estado = 'borrador'");
-                $b->execute([$paginaId, $semana]);
-                foreach ($b->fetchAll() as $x) {
-                    Redes::borrar($db, $linea, (int) $x['id']);
-                }
+                $b = $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND semana = ? AND estado = 'borrador' RETURNING imagen_ruta");
+                $b->execute([$paginaId, $lid, $semana]);
+                $viejas = array_filter($b->fetchAll(PDO::FETCH_COLUMN));
             }
             $temas = self::temas($db, $paginaId);
             if (!$temas) {
@@ -496,11 +543,12 @@ final class RedesEquipo
                 $ia = $textos[$i] ?? null;
                 if ($ia) {
                     $cuerpo = $ia['cuerpo'];
-                    $frase = $ia['frase'] !== '' ? $ia['frase'] : (string) (explode("\n", (string) $t['frases'])[0] ?? $t['nombre']);
+                    $frase = $ia['frase'] !== '' ? $ia['frase'] : trim((string) explode("\n", (string) $t['frases'])[0]);
+                    $frase = $frase !== '' ? $frase : (string) $t['nombre'];
                     $hash = Redes::listaHashtags(array_merge(Redes::listaHashtags((string) $t['hashtags']), $ia['hashtags']));
                     $base['con_ia']++;
                 } else {
-                    ['cuerpo' => $cuerpo, 'frase' => $frase] = self::plantilla($t, $vuelta + $i);
+                    ['cuerpo' => $cuerpo, 'frase' => $frase] = self::plantilla($t, $vuelta + $i, self::conDemo($t, $pag));
                     $hash = Redes::listaHashtags((string) $t['hashtags']);
                     $base['plantilla']++;
                 }
@@ -509,10 +557,12 @@ final class RedesEquipo
                 while ($hash && Redes::revisarLimites((string) $pag['redes'], $texto, implode(' ', $hash)) !== null) {
                     array_pop($hash);
                 }
-                $base['ids'][] = Redes::crear($db, $linea, [
+                $nuevo = Redes::crear($db, $linea, [
                     'red' => (string) $pag['redes'], 'texto' => $texto, 'hashtags' => implode(' ', $hash), 'frase' => $frase,
                     'programada' => $e['cuando']->format('c'), 'pagina_id' => $paginaId, 'tema_id' => (int) $t['id'], 'semana' => $semana,
                 ], 'equipo');
+                $base['ids'][] = $nuevo;
+                $nuevas[] = (string) (Redes::buscar($db, $lid, $nuevo)['imagen_ruta'] ?? '');
             }
             $db->prepare('UPDATE redes_paginas SET ultima_semana = ?, siguiente_tema = ? WHERE id = ?')->execute([$semana, $rep['siguiente'], $paginaId]);
             $db->commit();
@@ -520,8 +570,10 @@ final class RedesEquipo
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
+            array_map([self::class, 'quitarArchivo'], $nuevas);
             throw $e;
         }
+        array_map([self::class, 'quitarArchivo'], $viejas);
         // «se publica sola»: solo si ya se aprobó a mano al menos una semana (la primera la revisa siempre una persona)
         if ($pag['aprobacion'] === 'sola' && (int) $pag['semanas_aprobadas'] >= 1) {
             foreach ($base['ids'] as $id) {
@@ -571,7 +623,8 @@ final class RedesEquipo
         foreach ($espacios as $i => $e) {
             $t = $e['tema'];
             $datos .= '[espacio:' . ($i + 1) . '] ' . self::DIAS[(int) $e['cuando']->format('N')] . ' ' . $e['cuando']->format('H:i') . ' · tema: ' . $limpio((string) $t['nombre'])
-                    . ' · ficha: ' . $limpio((string) $t['ficha']) . ' · frases: ' . $limpio(str_replace("\n", ' | ', (string) $t['frases'])) . "\n";
+                    . ' · ficha: ' . $limpio((string) $t['ficha']) . ' · frases: ' . $limpio(str_replace("\n", ' | ', (string) $t['frases']))
+                    . ' · demo: ' . (self::conDemo($t, $pag) ? 'sí' : 'no') . "\n";
         }
         $st = $db->prepare("SELECT frase FROM redes_publicaciones WHERE pagina_id = ? AND frase <> '' ORDER BY id DESC LIMIT 12");
         $st->execute([(int) $pag['id']]);
@@ -585,7 +638,8 @@ final class RedesEquipo
             . "- NO pongas teléfonos, enlaces ni direcciones web: se agregan solos al final.\n"
             . "- No inventes funciones, clientes, cifras ni testimonios que no estén en la ficha.\n"
             . "- Español sencillo de Ecuador, de tú, cercano y profesional; emojis con medida (2 a 4).\n"
-            . '- Cada texto: entre 250 y 900 letras, con un gancho en la primera línea (una pregunta o un problema del negocio), 2 o 3 beneficios concretos de la ficha y una invitación a escribir por WhatsApp para ver una demo. Que no se parezcan entre sí.' . "\n"
+            . '- Cada texto: entre 250 y 900 letras, con un gancho en la primera línea (una pregunta o un problema del negocio), 2 o 3 beneficios concretos de la ficha y una invitación a escribir por WhatsApp. Que no se parezcan entre sí.' . "\n"
+            . '- Ofrece una demo SOLO si el espacio dice «demo: sí». Si dice «demo: no», NO menciones demos (por ejemplo WhatsApp Tukán o la tienda).' . "\n"
             . 'Responde SOLO con un objeto JSON: {"publicaciones": [{"espacio": N, "texto": "...", "frase_imagen": "frase corta sin emojis, máximo 60 letras", "hashtags": ["#uno", "#dos"]}]} con hasta 6 hashtags cada una.';
         $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
         $r = tukan_ia_llamar([
@@ -606,14 +660,15 @@ final class RedesEquipo
                 continue;
             }
             $cuerpo = trim((string) preg_replace(['/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/u', '/\n{3,}/'], ['', "\n\n"], is_string($p['texto'] ?? null) ? $p['texto'] : ''));
-            if (self::revisarCuerpo($cuerpo) !== null) {
-                continue;   // no cumple: ese espacio sale de la plantilla
+            if (self::revisarCuerpo($cuerpo) !== null || (!self::conDemo($espacios[$i]['tema'], $pag) && preg_match('/\bdemos?\b/iu', $cuerpo))) {
+                continue;   // no cumple (o ofrece una demo en un tema que no la tiene): ese espacio sale de la plantilla
             }
             $frase = mb_substr(RedesImagen::limpiarFrase(is_string($p['frase_imagen'] ?? null) ? $p['frase_imagen'] : ''), 0, Redes::LIMITE_FRASE);
             if ($frase !== '' && self::revisarReglas($frase) !== null) {
                 $frase = '';
             }
-            $hash = Redes::listaHashtags(is_array($p['hashtags'] ?? null) || is_string($p['hashtags'] ?? null) ? $p['hashtags'] : []);
+            // (revisión) solo textos: un hashtag que venga como lista u objeto no rompe la semana entera
+            $hash = Redes::listaHashtags(is_array($p['hashtags'] ?? null) ? array_values(array_filter($p['hashtags'], 'is_string')) : (is_string($p['hashtags'] ?? null) ? $p['hashtags'] : []));
             $hash = array_values(array_filter($hash, fn ($h) => self::revisarReglas($h) === null));
             $res[$i] = ['cuerpo' => $cuerpo, 'frase' => $frase, 'hashtags' => array_slice($hash, 0, 6)];
         }
@@ -681,8 +736,8 @@ final class RedesEquipo
         $porEstado = [];
         $t = '📅 Publicaciones de la semana ' . self::semanaBonita($semana) . ":\n";
         foreach ($pubs as $p) {
-            $f = new DateTimeImmutable((string) $p['programada']);
-            $t .= '• ' . ucfirst(self::DIAS[(int) $f->format('N')]) . ' ' . $f->format('H:i') . ' — ' . $p['pagina_nombre'] . ': ' . ($p['tema_nombre'] ?? 'publicación')
+            $f = $p['programada'] ? new DateTimeImmutable((string) $p['programada']) : null;   // (revisión) sin hora (se la quitaron a mano) no es «ahora»
+            $t .= '• ' . ($f ? ucfirst(self::DIAS[(int) $f->format('N')]) . ' ' . $f->format('H:i') : 'Sin hora') . ' — ' . $p['pagina_nombre'] . ': ' . ($p['tema_nombre'] ?? 'publicación')
                 . ' (' . mb_strtolower(Redes::ESTADOS[$p['estado']] ?? $p['estado']) . ")\n";
             $porEstado[$p['estado']] = ($porEstado[$p['estado']] ?? 0) + 1;
         }
@@ -700,23 +755,40 @@ final class RedesEquipo
     public static function ordenCorta(string $texto): ?array
     {
         $t = self::plano($texto);
-        if (mb_strlen($t) > 100 || !preg_match('/\b(semana|redes|publicaciones|posts?|marketing|facebook|instagram)\b/u', $t)
-            || preg_match('/\b(dile|dige|mandale|mandales|escribele|escribeles|cotiza\w*|recuerda\w*|cliente|clientes|pedido|pedidos|seguimiento)\b/u', $t)) {
+        // (revisión) antes bastaba «semana» + un verbo suelto: «haz un resumen de la semana», «genera el reporte de la semana» armaban la semana
+        // (y gastaban IA) y «cuántas citas hay esta semana» respondía con las publicaciones. Ahora: con una palabra de redes, la orden necesita
+        // «semana» o «publicaciones»; con solo «semana», tiene que ser justo la orden corta («arma / aprueba / cómo va la semana [de <página>]»).
+        if ($t === '' || mb_strlen($t) > 100
+            || preg_match('/\b(dile|dige|mandale|mandales|escribele|escribeles|cotiza\w*|recuerda\w*|recordatorios?|cliente|clientes|pedido|pedidos|seguimiento|citas?|ventas?|vend\w*|factura\w*|cobr\w*|reportes?|informes?)\b/u', $t)) {
+            return null;
+        }
+        $otraVez = (bool) preg_match('/\b(otra vez|de nuevo|rehaz\w*|rehacer|vuelve a armar\w*)\b/u', $t);
+        $sin = trim((string) preg_replace(['/\b(otra vez|de nuevo)\b/u', '/\s+/u'], ['', ' '], $t));
+        $deRedes = (bool) preg_match('/\b(redes|publicaciones|publicacion|posts?|marketing|facebook|instagram|pagina)\b/u', $t);
+        $semana = (bool) preg_match('/\b(semana|publicaciones|posts)\b/u', $t);
+        if (!$deRedes && !preg_match('/^(?:(?:por favor|porfa|porfavor|oye|ya|ahora)\s+)*(?:arma\w*|prepara\w*|rehaz\w*|vuelve a armar\w*|aprueba\w*|aprobar|como va|como vamos con|que tal va|que tal)\s+'
+                . '(?:toda\s+)?(?:la|esta)\s+semana(?:\s+(?:que viene|siguiente))?(?:\s+(?:de|para|en)\s+[a-z0-9 ]{2,40})?$/u', $sin)) {
             return null;
         }
         $que = match (true) {
-            (bool) preg_match('/\b(otra vez|de nuevo|rehaz|rehacer|vuelve a armar)\b/u', $t) => 'otra_vez',
-            (bool) preg_match('/\b(aprueb\w*|aprobar|apruebalas|publicalas|dale)\b/u', $t) && !preg_match('/\b(como|que tal|cuantas)\b/u', $t) => 'aprobar',
-            (bool) preg_match('/\b(arma\w*|prepara\w*|haz\w*|hace\w*|crea\w*|genera\w*)\b/u', $t) => 'armar',
-            (bool) preg_match('/\b(como va|que tal|cuantas|que hay|estado|resumen|muestra\w*|ver)\b/u', $t) => 'estado',
+            $otraVez && $semana => 'otra_vez',
+            (bool) preg_match('/\b(aprueb\w*|aprobar|apruebalas|publicalas|dale)\b/u', $t) && !preg_match('/\b(como|que tal|cuantas)\b/u', $t) && $semana => 'aprobar',
+            (bool) preg_match('/\b(arma\w*|prepara\w*|haz\w*|hace\w*|crea\w*|genera\w*)\b/u', $t) && $semana => 'armar',
+            (bool) preg_match('/\b(como va|como van|que tal|cuantas|que hay|estado|resumen|muestra\w*|ver)\b/u', $t) => 'estado',
             default => null,
         };
         if ($que === null) {
             return null;
         }
-        $pagina = preg_match('/.*\b(?:de|para|en)\s+(?:la\s+(?:pagina\s+)?(?:de\s+)?)?([a-z0-9][a-z0-9 ]{2,40})$/u', $t, $m)
-            && !preg_match('/^(la )?(semana|redes|facebook|instagram|publicaciones)/u', $m[1]) ? trim($m[1]) : '';
-        return ['que' => $que, 'pagina' => $pagina];
+        $pagina = '';
+        if (preg_match('/.*\b(?:de|para|en)\s+(?:la\s+(?:pagina\s+)?(?:de\s+)?)?([a-z0-9][a-z0-9 ]{2,40})$/u', $sin, $m)) {
+            $c = trim((string) preg_replace('/\s+(por favor|porfa)$/u', '', $m[1]));
+            // «de esta semana», «para la próxima semana», «de facebook» no son páginas
+            if (!preg_match('/\bsemana\b|^(?:(?:las?|los|el|mis|tus)\s+)?(?:redes|facebook|instagram|publicaciones|posts?|marketing|contenido)\b/u', $c)) {
+                $pagina = $c;
+            }
+        }
+        return ['que' => $que, 'pagina' => $pagina, 'explicita' => $deRedes];
     }
 
     /**
@@ -739,7 +811,7 @@ final class RedesEquipo
             $pag = self::paginaPorNombre($db, $lid, $orden['pagina']);
             if (!$pag) {
                 $nombres = implode(', ', array_map(fn ($p) => (string) $p['nombre'], self::paginas($db, $lid, true)));
-                return ['tipo' => 'fallida', 'texto' => 'No encontré la página «' . $orden['pagina'] . '». Tus páginas son: ' . $nombres . '.'];
+                return ['tipo' => 'fallida', 'texto' => 'No encontré la página «' . $orden['pagina'] . '». Tus páginas son: ' . $nombres . '.', 'sin_pagina' => true];
             }
         }
         $pid = $pag ? (int) $pag['id'] : null;
@@ -781,16 +853,23 @@ final class RedesEquipo
         }
         $semana = self::etiquetaSemana(self::lunesSiguiente($ahora));
         $st = $db->prepare("SELECT p.id, p.linea_id FROM redes_paginas p WHERE p.activa AND p.automatico AND p.ultima_semana <> ?
-                            AND jsonb_array_length(p.calendario) > 0 ORDER BY p.id LIMIT 5");
+                            AND jsonb_array_length(p.calendario) > 0 ORDER BY p.id");
         $st->execute([$semana]);
         $n = 0;
+        $intentos = 0;
         $porLinea = [];
         foreach ($st->fetchAll() as $x) {
+            // (revisión) hasta 5 páginas por minuto, pero contando solo las que se intentan armar: antes el LIMIT 5 iba en la consulta y 5 páginas
+            // de cuentas con el módulo apagado o vencidas (que se saltan sin marcar) tapaban para siempre a las demás
+            if ($intentos >= 5) {
+                break;
+            }
             $linea = Lineas::buscar($db, (int) $x['linea_id']);
             $emp = $linea ? Empresas::buscar($db, (int) $linea['empresa_id']) : null;
             if (!$linea || !$emp || !Modulos::activo($emp, 'redes') || !Empresas::alDia($emp)) {
                 continue;
             }
+            $intentos++;
             try {
                 $r = self::armarSemana($db, $linea, (int) $x['id'], $ahora);
                 if (!$r['ya']) {

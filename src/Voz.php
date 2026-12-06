@@ -322,12 +322,16 @@ final class Voz
         }
         // (6 dic 2026) Equipo de marketing: «arma la semana», «aprueba la semana», «cómo va la semana» se entienden sin gastar IA
         $corta = Modulos::activo($empresa, 'redes') ? RedesEquipo::ordenCorta($texto) : null;
+        $h = null;
         if ($corta !== null && RedesEquipo::paginas($db, (int) $linea['id'], true)) {
             try {
                 $h = RedesEquipo::hacerOrden($db, $linea, $corta, $ahora);
             } catch (RuntimeException $e) {
                 $h = ['tipo' => 'fallida', 'texto' => $e->getMessage()];
             }
+        }
+        // (revisión) «aprueba la semana de vacaciones»: sin ninguna palabra de redes y sin una página con ese nombre, no era de redes: sigue a la IA de siempre
+        if ($h !== null && !(!empty($h['sin_pagina']) && empty($corta['explicita']))) {
             $estado = $h['tipo'] === 'borrador' ? 'borrador' : ($h['tipo'] === 'respondida' ? 'respondida' : 'fallida');
             $db->prepare('UPDATE voz_ordenes SET estado = ?, accion = ?, datos = ?, resumen = ?, resultado = ?, caduca = ?, hecho_en = ? WHERE id = ?')
                ->execute([$estado, 'redes_semana', json_encode($h['datos'] ?? [], JSON_UNESCAPED_UNICODE), mb_substr($h['texto'], 0, 4000),

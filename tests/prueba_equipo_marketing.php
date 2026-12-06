@@ -45,10 +45,10 @@ $sabado = new DateTimeImmutable('2026-12-12 10:00');   // sábado: la semana que
 
 echo "== Reglas de ventas\n";
 foreach (['Desde $20 al mes', 'Pruébalo gratis', 'Prueba gratuita', 'precio especial', '30% menos', 'gran descuento', 'oferta de diciembre', 'promoción', 'un mes de regalo', 'sin costo', '20 dólares', '15 USD'] as $malo) {
-    ok(RedesEquipo::revisarReglas($malo) !== null, "No pasa: «$malo»");
+    ok(RedesEquipo::revisarReglas($malo) !== null, "No pasa: «{$malo}»");
 }
 foreach (['Vende tarjetas de regalo a tus clientes', 'Sabes cuánto cuesta cada kilómetro', 'Agenda tus citas desde el celular', 'Pide tu demo'] as $bueno) {
-    igual(RedesEquipo::revisarReglas($bueno), null, "Sí pasa: «$bueno»");
+    igual(RedesEquipo::revisarReglas($bueno), null, "Sí pasa: «{$bueno}»");
 }
 ok(RedesEquipo::revisarCuerpo(str_repeat('Texto bueno para el negocio. ', 4) . 'Llama al 099 123 4567') !== null, 'La IA no puede poner teléfonos');
 ok(RedesEquipo::revisarCuerpo(str_repeat('Texto bueno para el negocio. ', 4) . 'Entra a www.algo.com') !== null, 'Ni enlaces');
@@ -230,6 +230,104 @@ igual(llamadasIa(), $nIa, 'Las órdenes cortas no gastan IA');
 $o = Voz::ordenar($db, $linea(), 'arma la semana', null, 'panel', null, null, new DateTimeImmutable('2026-12-27 10:00'));
 igual($o['estado'], 'respondida', '«arma la semana» un domingo: la arma al momento (o dice que ya estaba)');
 ok(str_contains((string) $o['resumen'], 'Semana armada'), 'Y cuenta qué armó');
+
+echo "== Revisión: reglas de ventas sin falsos positivos ni negativos\n";
+foreach (['Ud. puede agendar desde el celular', 'Vende una tarjeta de regalo a tus clientes', 'Controla tus camionetas 4x4 y su mantenimiento'] as $bueno) {
+    igual(RedesEquipo::revisarReglas($bueno), null, "Sí pasa: «{$bueno}»");
+}
+foreach (['2x1 en cortes', 'Grandes rebajas', 'Te damos un obsequio', 'Free trial'] as $malo) {
+    ok(RedesEquipo::revisarReglas($malo) !== null, "No pasa: «{$malo}»");
+}
+falla(fn () => RedesEquipo::guardarTema($db, $lid, (int) $tk['id'], ['nombre' => 'Promoción navideña', 'ficha' => str_repeat('Un programa para tu negocio. ', 3)]), 'no se puede decir', 'El nombre del tema también cumple las reglas');
+falla(fn () => RedesEquipo::guardarTema($db, $lid, (int) $tk['id'], ['nombre' => 'Nuevo', 'ficha' => str_repeat('Un programa para tu negocio. ', 3), 'hashtags' => '#Tukan #Oferta']), 'no se puede decir', 'Y los hashtags del tema (nada de #Oferta)');
+
+echo "== Revisión: volver a cargar el JSON no cambia la conexión ni prende temas apagados\n";
+$db->prepare("UPDATE redes_temas SET activo = false WHERE pagina_id = ? AND nombre = 'TuGym'")->execute([(int) $tk['id']]);
+$j2 = $json;
+$j2['paginas'][1]['fb_pagina_id'] = '999999999';
+RedesEquipo::importar($db, $lid, $j2);
+igual(RedesEquipo::pagina($db, $lid, (int) $tv['id'])['fb_pagina_id'], '777888999', 'TuVocalía conserva su ID de Facebook');
+$st = $db->prepare("SELECT activo FROM redes_temas WHERE pagina_id = ? AND nombre = 'TuGym'");
+$st->execute([(int) $tk['id']]);
+igual((bool) $st->fetchColumn(), false, 'TuGym sigue apagado');
+
+echo "== Revisión: sin «demo» donde el cierre no la ofrece (WhatsApp Tukán, la Tienda)\n";
+$temaWa = array_values(array_filter(RedesEquipo::temas($db, (int) $tk['id']), fn ($x) => $x['nombre'] === 'WhatsApp Tukán'))[0];
+$temaTi = array_values(array_filter(RedesEquipo::temas($db, (int) $tk['id']), fn ($x) => $x['nombre'] === 'Tienda Tukán'))[0];
+$temaSalon = array_values(array_filter(RedesEquipo::temas($db, (int) $tk['id']), fn ($x) => $x['nombre'] === 'TuSalón'))[0];
+igual([RedesEquipo::conDemo($temaWa, $tk), RedesEquipo::conDemo($temaTi, $tk), RedesEquipo::conDemo($temaSalon, $tk)], [false, false, true], 'WhatsApp Tukán y la Tienda sin demo; TuSalón con demo');
+$sinDemo = true;
+for ($v = 0; $v < 4; $v++) { $sinDemo = $sinDemo && !preg_match('/demo/i', RedesEquipo::plantilla($temaWa, $v, false)['cuerpo']); }
+ok($sinDemo, 'La plantilla sin demo nunca dice «demo»');
+$pd = RedesEquipo::guardarPagina($db, $lid, ['nombre' => 'Prueba Demo', 'redes' => 'facebook', 'cierre' => "📲 WhatsApp: 098 366 2181\n👉 Pide tu demo",
+    'calendario' => "lunes 10:00\nmartes 10:00", 'automatico' => '0']);
+RedesEquipo::guardarTema($db, $lid, $pd, ['nombre' => 'Con Demo', 'ficha' => 'Programa para ordenar tu negocio desde el celular, con reportes claros.']);
+RedesEquipo::guardarTema($db, $lid, $pd, ['nombre' => 'Mensajería', 'ficha' => 'Mensajes de WhatsApp para tu negocio con varios asesores a la vez.', 'cierre' => '📲 WhatsApp: 098 366 2181']);
+$nIa0 = count(lineasLog());
+$rd = RedesEquipo::armarSemana($db, $linea(), $pd, $sabado);
+igual([$rd['con_ia'], $rd['plantilla']], [1, 1], 'La IA ofreció demo en las dos: la del tema sin demo sale de la plantilla');
+$sisD = '';
+foreach (array_slice(lineasLog(), $nIa0) as $x) { if (str_contains((string) ($x['cuerpo']['system'] ?? ''), 'MARKETING_TUKAN')) { $sisD = json_encode($x['cuerpo'], JSON_UNESCAPED_UNICODE); } }
+ok(str_contains($sisD, 'demo: no') && str_contains($sisD, 'demo: sí'), 'A la IA se le dice qué tema tiene demo');
+$pubD = array_values(array_filter(RedesEquipo::deLaSemana($db, $lid, $rd['semana'], $pd), fn ($x) => $x['tema_nombre'] === 'Mensajería'))[0];
+ok(!preg_match('/demo/i', $pubD['texto']), 'La publicación del tema sin demo no dice «demo»');
+
+echo "== Revisión: «armar otra vez» que falla a la mitad no deja borradores sin imagen\n";
+function contarArchivos(): int { $n = 0; foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator((string) getenv('TUWA_ARCHIVOS'), FilesystemIterator::SKIP_DOTS)) as $f) { $f->isFile() && $n++; } return $n; }
+$antes = RedesEquipo::deLaSemana($db, $lid, $rd['semana'], $pd);
+$archivos0 = contarArchivos();
+$temaSin = (int) $pubD['tema_id'];
+$db->exec("CREATE OR REPLACE FUNCTION prueba_falla_equipo() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.tema_id = $temaSin THEN RAISE EXCEPTION 'falla de prueba'; END IF; RETURN NEW; END \$\$");
+$db->exec('CREATE TRIGGER prueba_falla_equipo BEFORE INSERT ON redes_publicaciones FOR EACH ROW EXECUTE FUNCTION prueba_falla_equipo()');
+$fallo = false;
+try { RedesEquipo::armarSemana($db, $linea(), $pd, $sabado, true); } catch (Throwable $x) { $fallo = true; }
+$db->exec('DROP TRIGGER prueba_falla_equipo ON redes_publicaciones');
+ok($fallo, 'La segunda publicación no se pudo guardar');
+$despues = RedesEquipo::deLaSemana($db, $lid, $rd['semana'], $pd);
+igual(array_column($despues, 'id'), array_column($antes, 'id'), 'Se deshace todo: siguen los borradores de antes');
+ok(array_reduce($despues, fn ($c, $x) => $c && Archivos::ruta((string) $x['imagen_ruta']) !== null, true), 'Y con su imagen (no se borró el archivo)');
+igual(contarArchivos(), $archivos0, 'Y la imagen nueva que no se guardó se borró');
+$ro = RedesEquipo::armarSemana($db, $linea(), $pd, $sabado, true);
+igual(count($ro['ids']), 2, '«Armar otra vez» sin falla: 2 nuevas');
+igual(contarArchivos(), $archivos0, 'Las imágenes de los borradores reemplazados se borran (no quedan huérfanas)');
+
+echo "== Revisión: si el cron marcó la semana porque falló, a mano sí se puede armar\n";
+$db->prepare('DELETE FROM redes_publicaciones WHERE pagina_id = ?')->execute([$pd]);
+$rs = RedesEquipo::armarSemana($db, $linea(), $pd, $sabado);
+igual([$rs['ya'], count($rs['ids'])], [false, 2], 'Marcada pero sin publicaciones: la arma');
+igual(RedesEquipo::armarSemana($db, $linea(), $pd, $sabado)['ya'], true, 'Ya con publicaciones: no repite');
+
+echo "== Revisión: resumen con una publicación sin hora\n";
+$db->prepare('UPDATE redes_publicaciones SET programada = NULL WHERE id = ?')->execute([$rs['ids'][0]]);
+ok(str_contains(RedesEquipo::resumen($db, $lid, $rs['semana'], $pd), 'Sin hora'), 'Dice «Sin hora» (no la hora de ahora)');
+
+echo "== Revisión: borrar una página borra las imágenes de sus publicaciones\n";
+$rutasPd = array_column(RedesEquipo::deLaSemana($db, $lid, $rs['semana'], $pd), 'imagen_ruta');
+RedesEquipo::borrarPagina($db, $lid, $pd);
+ok($rutasPd && array_reduce($rutasPd, fn ($c, $r) => $c && Archivos::ruta((string) $r) === null, true), 'No quedan archivos huérfanos');
+
+echo "== Revisión: el cron no se tapa con páginas de cuentas apagadas\n";
+for ($k = 0; $k < 5; $k++) {
+    $db->prepare("INSERT INTO redes_paginas (linea_id, clave, nombre, calendario) VALUES (?, ?, ?, '[{\"dia\":1,\"hora\":\"10:00\"}]')")->execute([$lid3, "apagada$k", "Apagada $k"]);
+}
+$e4 = Empresas::crear($db, ['nombre' => 'Cuarta ' . $tag, 'estado' => 'activa', 'admin_correo' => "cu$tag@tukan.ec", 'admin_nombre' => 'Cuarta'])['empresa_id'];
+$lid4 = Lineas::guardarConexion($db, null, ['nombre' => 'Cuarta', 'telefono' => '0983662222', 'phone_number_id' => '8' . random_int(10000, 99999), 'waba_id' => '304', 'token' => 'EAAGtokenCuarta1234567890'], $e4);
+Modulos::guardar($db, $e4, ['redes']);
+$p4 = RedesEquipo::guardarPagina($db, $lid4, ['nombre' => 'Cuarta Página', 'redes' => 'facebook', 'calendario' => 'lunes 10:00']);
+RedesEquipo::guardarTema($db, $lid4, $p4, ['nombre' => 'Algo', 'ficha' => 'Un producto muy bueno para tu negocio, hecho en Ecuador.']);
+RedesEquipo::procesar($db, new DateTimeImmutable('2027-01-09 10:00'));
+igual(count(RedesEquipo::deLaSemana($db, $lid4, '2027-W02')), 1, 'La página de la cuarta cuenta también se arma');
+
+echo "== Revisión: órdenes cortas que NO son de redes\n";
+foreach (['haz un resumen de la semana', 'genera el reporte de la semana', '¿Cuántas citas hay esta semana?', 'crea una publicación de facebook sobre el nuevo corte',
+          'que hay pendiente esta semana', 'prepara la factura de la semana'] as $t) {
+    igual(RedesEquipo::ordenCorta($t), null, "«{$t}» no es una orden corta de redes");
+}
+igual(RedesEquipo::ordenCorta('arma la semana de nuevo'), ['que' => 'otra_vez', 'pagina' => '', 'explicita' => false], '«de nuevo» no es una página');
+igual(RedesEquipo::ordenCorta('aprueba las publicaciones de esta semana')['pagina'] ?? null, '', '«de esta semana» no es una página');
+igual(RedesEquipo::ordenCorta('arma las publicaciones para la próxima semana')['pagina'] ?? null, '', '«para la próxima semana» tampoco');
+$o = Voz::ordenar($db, $linea(), 'aprueba la semana de vacaciones', null, 'panel', null, null, $hoy);
+ok(($o['accion'] ?? '') !== 'redes_semana', '«aprueba la semana de vacaciones» (sin esa página) sigue a la IA de siempre');
 
 echo "\nEquipo de marketing: $bien bien, $mal mal\n";
 echo $mal === 0 ? "EQUIPO DE MARKETING: TODO BIEN\n" : "EQUIPO DE MARKETING: HAY FALLAS\n";
