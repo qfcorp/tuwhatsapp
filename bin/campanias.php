@@ -65,3 +65,13 @@ try {
 } catch (\Throwable $e) {
     error_log('tuwhatsapp eventos cron: ' . $e->getMessage());
 }
+
+// (6 dic 2026, resenas) Pedidos de reseña de Google que ya cumplieron la espera (src/Resenas.php). Nunca frena lo anterior.
+try {
+    $rs = \TuWhatsApp\Resenas::procesar(db());
+    if (array_sum($rs) > 0) {
+        echo date('Y-m-d H:i') . " reseñas de Google: enviadas {$rs['enviado']}, a pendientes {$rs['pendiente']}, omitidas {$rs['omitido']}, fallidas {$rs['fallido']}\n";
+    }
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp reseñas cron: ' . $e->getMessage());
+}

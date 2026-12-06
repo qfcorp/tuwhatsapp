@@ -39,6 +39,10 @@ final class Modulos
         'avisos_tukan' => ['Avisos de Tukán',
                  'Ventana al entrar (máximo una por día) y campanita 🔔 para los administradores, con las novedades, promociones y recordatorios que manda Tukán Software.',
                  []],
+        // (6 dic 2026, resenas) Reseñas de Google: pedirlas por WhatsApp (sola o con un botón), enlace con conteo de toques y respuesta sugerida por la IA.
+        'resenas' => ['Reseñas de Google',
+                 'Pide la reseña de Google por WhatsApp cuando un pedido pasa a «Entregado» o una venta a «Ganado» (con espera y sin repetir), o con el botón «⭐ Pedir reseña» del chat. Cuenta cuántos tocaron el enlace y, con el extra de IA, sugiere cómo contestar cada reseña.',
+                 ['resenas']],
     ];
 
     /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
@@ -52,14 +56,14 @@ final class Modulos
      * clave => [nombre, precio, números, usuarios, extras incluidos, tope de IA en dólares]
      */
     public const PLANES = [
-        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3],      // (10 nov 2026) antes $20
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3], // (10 nov 2026) antes $25
+        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan', 'resenas'], 3],      // (10 nov 2026) antes $20
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'resenas'], 3], // (10 nov 2026) antes $25
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0];
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'resenas' => 0];   // (6 dic 2026, resenas)
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
-    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras']];
+    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'], 'resenas' => ['⭐', 'Automático']];   // (6 dic 2026, resenas)
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',

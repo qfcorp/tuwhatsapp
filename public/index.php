@@ -18,6 +18,7 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico', 'transcripcion'];
 array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
+array_push($rutas, 'resenas');   // (6 dic 2026, resenas) Reseñas de Google (src/Resenas.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -36,6 +37,7 @@ $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
               'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones', 'transcripcion'];
 array_push($soloAdmin, 'formularios', 'formulario');
+array_push($soloAdmin, 'resenas');   // (6 dic 2026, resenas)
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -289,7 +291,7 @@ if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat
     aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
     redirigir('linea');
 }
-if ($linea === null && in_array($ruta, ['formularios', 'formulario'], true)) {
+if ($linea === null && in_array($ruta, ['formularios', 'formulario', 'resenas'], true)) {
     aviso(es_admin() ? 'Primero conecta tu número de WhatsApp de Meta.' : 'El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
     redirigir(es_admin() ? 'linea' : 'cuenta');
 }
@@ -627,6 +629,13 @@ try {
                 aviso('Seguimiento programado para el ' . $cuando->format('d/m/Y \a \l\a\s H:i') . '.');
             } elseif ($accion === 'cancelar_seguimiento' && modulo('seguimientos')) {
                 aviso(\TuWhatsApp\Seguimientos::cancelar(db(), $lid, (int) ($_POST['id'] ?? 0)) ? 'Seguimiento cancelado.' : 'Ese seguimiento ya no se puede cancelar.', 'info');
+            } elseif ($accion === 'pedir_resena' && modulo('resenas')) {   // (6 dic 2026, resenas) botón «⭐ Pedir reseña»
+                $r = \TuWhatsApp\Resenas::pedirAhora(db(), $linea, $c, (int) usuario()['id']);
+                if ($r['ok']) {
+                    aviso($r['estado'] === 'pendiente' ? 'Reseña pedida: quedó en Pendientes para mandarla gratis desde el celular.' : 'Pedido de reseña enviado.');
+                } else {
+                    aviso($r['error'], 'error');
+                }
             } elseif ($accion === 'carrito_agregar') {
                 $car = \TuWhatsApp\Pedidos::agregar(db(), $linea, $cid, (int) ($_POST['producto_id'] ?? 0), (int) ($_POST['cantidad'] ?? 1), 'chat', (int) usuario()['id']);
                 aviso('Agregado al carrito. Total ' . dinero($car['total']) . '.');
@@ -1194,6 +1203,10 @@ try {
             'linea' => $linea, 'buscar' => $buscar,
             'tablero' => \TuWhatsApp\Embudo::tablero(db(), $lid, $buscar), 'totales' => \TuWhatsApp\Embudo::totales(db(), $lid),
         ]);
+
+    case 'resenas':   // (6 dic 2026, resenas) Reseñas de Google
+        require RAIZ . '/app/resenas_ruta.php';
+        resenas_pantalla($lid, $post);
 
     case 'seguimientos':
         if ($post) {

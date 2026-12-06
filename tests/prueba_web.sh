@@ -803,14 +803,14 @@ get "/?r=chat&c=$C"; ok 'tiene "value=\"ganado\" selected"' "pagado: el embudo p
 
 echo "== Factura electrónica con TuFactura (extra facturacion, con TuFactura SIMULADO)"
 TFDIR="$(mktemp -d)"
-TF_SIM_DIR="$TFDIR" php -S 127.0.0.1:8291 tests/tufactura_simulado.php > /dev/null 2>&1 & TFSIM=$!
+TF_SIM_DIR="$TFDIR" php -S 127.0.0.1:${TF_PUERTO:-8291} tests/tufactura_simulado.php > /dev/null 2>&1 & TFSIM=$!
 sleep 0.4
 get "/?r=pedido&id=$PED"; ok 'tiene "Conoce TuFactura" && ! tiene "facturar_origen"' "pedido pagado con el extra apagado: solo el enlace para conocer TuFactura"
 get "/?r=tufactura"; ok '[ "$CODIGO" = 200 ] && tiene "TuFactura" && ! tiene "value=\"conectar\""' "pantalla apagada: explica TuFactura, sin conectar"
 get "/?r=mas"; ok 'tiene "r=tufactura" && tiene "Factura electrónica"' "Más: enlace a la factura electrónica"
 psql -qtAc "UPDATE empresas SET modulos = 'facturacion' WHERE id = 1" -d "${TUWA_DB_PRUEBA:-tuwhatsapp_prueba}" > /dev/null
 get "/?r=tufactura"; ok 'tiene "value=\"conectar\""' "encendido: el administrador puede conectar la clave"
-post "/?r=tufactura" --data-urlencode "tf_accion=conectar" --data-urlencode "clave=tf_$(printf 'd4%.0s' $(seq 20))" --data-urlencode "url=http://127.0.0.1:8291"
+post "/?r=tufactura" --data-urlencode "tf_accion=conectar" --data-urlencode "clave=tf_$(printf 'd4%.0s' $(seq 20))" --data-urlencode "url=http://127.0.0.1:${TF_PUERTO:-8291}"
 ok 'tiene "Conectado con TuFactura" && tiene "EMPRESA DE PRUEBA" && ! tiene "d4d4d4d4d4d4d4d4"' "conecta con TuFactura y la clave no se muestra"
 get "/?r=pedido&id=$PED"; ok 'tiene "facturar_origen"' "pedido pagado: botón Facturar"
 post "/?r=tufactura&volver=$PED" --data-urlencode "tf_accion=facturar_origen" --data-urlencode "origen=pedido" --data-urlencode "origen_id=$PED"
@@ -1224,7 +1224,7 @@ panel aprobar
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ESPERADO=$(sqlp "SELECT (date '$VENCE0' + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$ESPERADO\"" "$P" && grep -q "\"pago_id\":\"[0-9]*\"" "$P" && grep -q "\"monto\":20" "$P"' "registrar_pago del Panel: cuenta al día suma un mes a su vencimiento"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan,resenas$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
 ok '[ "$(sqlp "SELECT count(*)||metodo||monto FROM pagos_plan WHERE empresa_id = $EMP GROUP BY metodo, monto")" = "1plux20.00" ]' "el pago queda guardado"
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ok 'grep -q "\"repetida\":true" "$P" && [ "$(sqlp "SELECT count(*) FROM pagos_plan WHERE empresa_id = $EMP")" = 1 ] && [ "$(sqlp "SELECT vence FROM empresas WHERE id = $EMP")" = "$ESPERADO" ]' "el mismo aviso dos veces no suma dos meses"
@@ -1254,7 +1254,7 @@ panel aprobar
 registrarPago 22222222222222222222222222222222 todo 15.0
 MES=$(sqlp "SELECT (current_date + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$MES\"" "$P" && grep -q "\"estado\":\"activo\"" "$P"' "registrar_pago en una demo: activa un mes desde el pago"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodopasos_avanzados,transcripcion,avisos_tukan$MES" ]' "la demo pasa a cliente activo con el plan que pagó (sin IA)"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodopasos_avanzados,transcripcion,avisos_tukan,resenas$MES" ]' "la demo pasa a cliente activo con el plan que pagó (sin IA)"
 seguir "/?r=cuenta&plux=aprobado"; ok 'tiene "Pago recibido" && tiene "Tu plan: Todo incluido" && tiene "Próxima renovación" && ! tiene "Estás en la <b>demo</b>" && tiene "Cancelar mi plan"' "la demo que pagó ve su cuenta activa"
 # 8. Cuenta vencida (no entra): también puede pagar desde la pantalla de cuenta no disponible
 panel limpiar
@@ -1457,6 +1457,30 @@ get "/?r=diagnostico&t=salud&revisar=-1"; ok '[ "$CODIGO" = 200 ] && tiene "Toke
 get "/?r=diagnostico&t=mensaje&m=99999999"; ok '[ "$CODIGO" = 302 ]' "ruta de un mensaje que no existe: vuelve"
 get "/?r=diagnostico&t=registro&lang=en"; ok 'tiene "Search what Meta told us"' "Diagnóstico en inglés"
 get "/?r=diagnostico&lang=es"
+
+echo "== Reseñas de Google (6 dic 2026, resenas)"
+BD="${TUWA_DB_PRUEBA:-tuwhatsapp_prueba}"
+get "/?r=resenas"; ok '[ "$CODIGO" = 200 ] && tiene "Reseñas de Google" && tiene "Cómo va" && tiene "Contestar una reseña"' "la pantalla de Reseñas abre"
+get "/?r=mas"; ok 'tiene "r=resenas"' "Más lleva Reseñas de Google"
+post "/?r=resenas" --data-urlencode "accion=guardar" --data-urlencode "activo=1" --data-urlencode "enlace=https://evil.com/review" --data-urlencode "cuando=entregado" --data-urlencode "horas=2" --data-urlencode "dias=90"
+ok 'tiene "no es de Google"' "no acepta un enlace que no es de Google"
+post "/?r=resenas" --data-urlencode "accion=guardar" --data-urlencode "activo=1" --data-urlencode "enlace=g.page/mi-tienda/review" --data-urlencode "cuando=ambos" --data-urlencode "horas=0" --data-urlencode "dias=90"
+ok 'tiene "encendidas" && tiene "https://g.page/mi-tienda/review"' "guarda el enlace corto (arma https://)"
+RC=$(psql -tA -d "$BD" -c "SELECT c.id FROM contactos c JOIN lineas l ON l.id = c.linea_id WHERE l.phone_number_id = '100' AND c.telefono = '593991111111'")
+TIPO0=$(psql -tA -d "$BD" -c "SELECT tipo || '|' || marketing FROM contactos WHERE id = $RC")
+psql -qc "UPDATE contactos SET tipo = 'cliente', marketing = 'sin_dato' WHERE id = $RC" -d "$BD"
+get "/?r=chat&c=$RC"; ok 'tiene "Pedir reseña"' "el chat tiene el botón «⭐ Pedir reseña»"
+post "/?r=chat&c=$RC" --data-urlencode "accion=pedir_resena"
+ok 'tiene "Pedido de reseña enviado" || tiene "Reseña pedida" || tiene "no se repite"' "el botón pide la reseña"
+RT=$(psql -tA -d "$BD" -c "SELECT token FROM resenas_pedidos ORDER BY id DESC LIMIT 1")
+ok '[ -n "$RT" ]' "queda el pedido con su token"
+CODIGO=$(curl -s -o "$P" -D "$P.h" -w '%{http_code}' -A "Mozilla/5.0 (iPhone)" "$W/r.php?t=$RT")
+ok '[ "$CODIGO" = 302 ] && grep -qi "^location: https://g.page/mi-tienda/review" "$P.h"' "r.php redirige a Google"
+CODIGO=$(curl -s -o "$P" -w '%{http_code}' "$W/r.php?t=zzzzzzzzzzzz"); ok '[ "$CODIGO" = 404 ]' "r.php con un código que no existe: 404"
+get "/?r=resenas"; ok 'tiene "tocó el enlace 1 vez" || tiene "no lo ha tocado"' "la lista muestra los toques"
+psql -qc "UPDATE contactos SET tipo = '${TIPO0%%|*}', marketing = '${TIPO0##*|}' WHERE id = $RC" -d "$BD"
+get "/?r=resenas&lang=en"; ok 'tiene "<html lang=\"en\""' "Reseñas en inglés abre"
+get "/?r=resenas&lang=es"
 
 echo "== Idiomas (botón 🌐)"
 get "/?r=bandeja&lang=en"
