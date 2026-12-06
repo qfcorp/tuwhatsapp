@@ -358,7 +358,7 @@ final class Voz
             . '- "cobro_pendientes": quiere recordarles el pago a los clientes con pedidos pendientes de pago. "texto" = el recordatorio, corto y amable, sin nombres ni montos (se agregan solos).' . "\n"
             . '- "seguimiento": quiere escribirle a UN cliente más adelante. "contacto", "dias" (entero de 1 a ' . self::MAX_DIAS . ') y "texto" = el mensaje que se le mandará ese día.' . "\n"
             . 'Responde SOLO con un objeto JSON con estas claves: {"accion": "...", "contacto": "nombre" o null, "texto": "..." o null, "productos": [] , "dias": número o null, "pregunta": "..." o null}.';
-        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
+        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], \TuWhatsApp\RecargaIa::tope($empresa, $db));
         $r = tukan_ia_llamar([
             'sistema' => $sistema,
             'texto' => tukan_ia_datos('catalogo', $lineasCat ? implode("\n", $lineasCat) : '(sin catálogo)') . "\n\n" . tukan_ia_datos('orden_del_dueno', $texto),

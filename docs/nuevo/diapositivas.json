@@ -121,6 +121,17 @@
     "Los programas nuevos de tu web se suman solos",
     "Tú solo tocas Aprobar, o dices «arma la semana»"
    ]
+  },
+  {
+   "id": "recarga_ia",
+   "etiqueta": "Recarga de IA",
+   "titulo": "Si se acaba la IA del mes, recarga y sigue",
+   "puntos": [
+    "Ves cuánta IA llevas usada (Usado: N %)",
+    "Un toque en Recargar IA y pagas con tarjeta",
+    "La IA sigue ese mismo mes, sin esperar",
+    "Historial de recargas y hasta 10 al mes"
+   ]
   }
  ],
  "comparacion": {

@@ -74,7 +74,7 @@ final class Bot
         $docs = self::documentos($db, $lid, $cid);
         $sistema = self::sistema($linea, $catalogo, $carrito, $itemsCarrito, $idioma, $docs);
         $chat = self::conversacion($db, $cid);
-        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
+        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], \TuWhatsApp\RecargaIa::tope($empresa, $db));
         $r = tukan_ia_llamar([
             'sistema' => $sistema, 'texto' => tukan_ia_datos('conversacion', $chat), 'modelo' => 'rapido', 'max_tokens' => 500, 'json' => true, 'temperatura' => 0.3,
             'validar' => fn (array $j) => isset($j['respuesta']) && is_string($j['respuesta']) ? $j : null,
@@ -273,7 +273,7 @@ final class Bot
             }
         }
         $lineas[] = 'Cliente: ' . $texto;
-        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
+        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], \TuWhatsApp\RecargaIa::tope($empresa, $db));
         $r = tukan_ia_llamar([
             // (23 nov 2026) como con un cliente de verdad: el idioma elegido en la prueba, o el que se nota en lo que escribió
             'sistema' => self::sistema($linea, $catalogo, null, [], self::idiomaPrueba($linea, $idioma, $texto)), 'texto' => tukan_ia_datos('conversacion', implode("\n", $lineas)),

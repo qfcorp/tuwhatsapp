@@ -1,5 +1,5 @@
 <?php
-/** @var array $linea @var array $cifras @var list<array> $pasos @var ?array $resumen @var string $usuarioNombre @var array $recientes */
+/** @var array $linea @var array $cifras @var list<array> $pasos @var ?array $resumen @var string $usuarioNombre @var array $recientes @var bool $iaAgotada */
 // Inicio con la identidad común de Tukán (10 nov 2026): el mismo orden en todos los programas (docs/LINEA_GRAFICA.md):
 // saludo → aviso → primeros pasos → cifras → tarjetas de lo importante del día → accesos rápidos.
 $hechos = count(array_filter($pasos, fn ($p) => $p['hecho']));
@@ -27,6 +27,11 @@ if (!empty($linea['llamadas_activo'])) $otros[] = ['llamadas', '📞', 'Llamadas
     <h1><?= $emoji ?> <span><?= e($saludo) ?></span>, <?= u(explode(' ', $usuarioNombre)[0]) ?> 👋</h1>
     <p><span><?= u($linea['nombre']) ?> · <?= e(fecha_larga(new DateTimeImmutable())) ?></span> · <span>Tus chats, tus ventas y lo que hay que contestar hoy</span></p>
 </div>
+
+<?php if (!empty($iaAgotada)): /* (6 dic 2026) Recarga de IA: solo administradores; en las apps de tienda sin enlace ni precio */ ?>
+<div class="tk-aviso mal aviso aviso-error aviso-ia-agotada" role="alert">🤖 <b>Se acabó la IA de este mes.</b>
+    <?php if (!en_app_tienda()): ?><a class="boton tk-boton chico" href="<?= e(url('cuenta')) ?>#recarga-ia">Recargar</a><?php endif; ?></div>
+<?php endif; ?>
 
 <?php if ($verPasos): ?>
 <section class="tk-pasos primeros-pasos" aria-labelledby="pp">

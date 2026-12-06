@@ -1240,7 +1240,7 @@ panel aprobar
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ESPERADO=$(sqlp "SELECT (date '$VENCE0' + interval '1 month')::date")
 ok '[ "$CODIGO" = 200 ] && grep -q "\"activo_hasta\":\"$ESPERADO\"" "$P" && grep -q "\"pago_id\":\"[0-9]*\"" "$P" && grep -q "\"monto\":20" "$P"' "registrar_pago del Panel: cuenta al día suma un mes a su vencimiento"
-ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan,voz,resenas,redes,marketing$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
+ok '[ "$(sqlp "SELECT estado||plan||modulos||vence FROM empresas WHERE id = $EMP")" = "activatodo_iaia,pasos_avanzados,transcripcion,avisos_tukan,voz,resenas,redes,marketing,recarga_ia$ESPERADO" ]' "queda activa con el plan pagado (con IA) y la fecha nueva"
 ok '[ "$(sqlp "SELECT count(*)||metodo||monto FROM pagos_plan WHERE empresa_id = $EMP GROUP BY metodo, monto")" = "1plux20.00" ]' "el pago queda guardado"
 registrarPago 11111111111111111111111111111111 todo_ia 20.0
 ok 'grep -q "\"repetida\":true" "$P" && [ "$(sqlp "SELECT count(*) FROM pagos_plan WHERE empresa_id = $EMP")" = 1 ] && [ "$(sqlp "SELECT vence FROM empresas WHERE id = $EMP")" = "$ESPERADO" ]' "el mismo aviso dos veces no suma dos meses"

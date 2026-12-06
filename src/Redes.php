@@ -486,7 +486,7 @@ final class Redes
         if (!Modulos::activo($empresa, 'ia')) {
             throw new RuntimeException('Contenido para redes necesita el extra de IA, y no está incluido en tu plan.');
         }
-        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], (float) ($empresa['ia_tope'] ?? 3));
+        $guardian = new \TukanIaGuardianPdo($db, (string) $linea['empresa_id'], \TuWhatsApp\RecargaIa::tope($empresa, $db));
         $r = tukan_ia_llamar([
             'sistema' => self::sistemaIa(), 'texto' => $texto, 'modelo' => 'rapido', 'max_tokens' => 1200 + 700 * $n, 'json' => true,
             'validar' => fn (array $j) => isset($j['publicaciones']) && is_array($j['publicaciones']) ? $j : null,
