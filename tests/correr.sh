@@ -95,7 +95,7 @@ dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/sche
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_diagnostico.php || exit 1
 echo "######## Avisos a otros sistemas (webhooks salientes, receptor falso)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
-EV_PUERTO="${EV_PUERTO:-8091}" php -d display_errors=1 -d error_reporting=-1 tests/prueba_eventos.php || exit 1
+EV_PUERTO="${EV_PUERTO:-8089}" php -d display_errors=1 -d error_reporting=-1 tests/prueba_eventos.php || exit 1
 echo "######## Pasos avanzados de chatbots (web e IA, simulados)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_pasos_avanzados.php || exit 1
@@ -134,6 +134,10 @@ php -d display_errors=1 -d error_reporting=-1 tests/prueba_voz.php || exit 1
 echo "######## Reseñas de Google (Meta e IA simulados) (6 dic 2026, resenas)"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_resenas.php || exit 1
+
+echo "######## Contenido para redes (IA, Meta y servidor de imágenes simulados)"   # (6 dic 2026, redes)
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_redes.php || exit 1
 
 echo "######## Pantallas"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
