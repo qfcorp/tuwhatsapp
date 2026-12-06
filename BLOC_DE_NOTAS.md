@@ -1,10 +1,12 @@
-## 6 dic 2026 — Plan: 3 módulos copiados de Empacer (asistente del dueño)
-Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hacer los tres. Cada uno es un extra de `Modulos::LISTA` que se enciende/apaga por cliente.
-- [ ] **`voz` — Dímelo por voz**: el dueño/administrador manda una nota de voz o texto (desde su celular autorizado al número del negocio, o con el 🎤 del panel) y recibe el borrador (cotización PDF, mensaje a un cliente, recordatorio a los que deben, seguimiento o respuesta sobre el negocio) con botones Aprobar / Cancelar. Reutiliza Transcripcion, Copiloto, Cotizacion, Seguimientos. Necesita el extra `ia`.
-- [ ] **`resenas` — Reseñas Google**: enlace de reseña por número; pedir reseña por WhatsApp sola (pedido entregado / venta ganada, con espera y sin repetir) o con un botón en el chat; enlace con conteo de toques; respuesta sugerida por la IA a una reseña pegada.
-- [ ] **`redes` — Contenido para redes**: plan semanal de publicaciones con textos en el tono de la marca e imagen con la línea gráfica (GD) desde el catálogo; aprobar y publicar en Facebook/Instagram (Graph API, simulado en pruebas) o descargar y copiar.
-- [ ] Pruebas en entorno simulado (`tests/correr.sh` + pruebas nuevas), revisión final, manual y presentación, PR.
-Estado de partida: `tests/correr.sh` 1270 bien (instalar `qpdf` en la máquina de pruebas).
+## 6 dic 2026 — Hechos: 3 módulos copiados de Empacer (asistente del dueño)
+Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hacer los tres; los hicieron 3 auxiliares en paralelo (una rama cada uno) y un revisor final.
+- [x] **`voz` — Dímelo por voz** (`src/Voz.php`, `app/vistas/voz.php`, gancho en `src/Webhook.php` antes del soporte/agente/chatbots; tablas `voz_celulares`, `voz_ordenes`). Prueba `tests/prueba_voz.php`.
+- [x] **`resenas` — Reseñas de Google** (`src/Resenas.php`, `public/r.php`, `app/resenas_ruta.php`, `app/vistas/resenas.php`; disparos en Pedidos, Embudo y Tiendas; cron en `bin/campanias.php`; tabla `resenas_pedidos` + columnas `lineas.resenas_*`). Prueba `tests/prueba_resenas.php`.
+- [x] **`redes` — Contenido para redes** (`src/Redes.php`, `src/RedesImagen.php`, `public/redes_imagen.php`, `app/vistas/redes.php`, fuente libre en `src/fuentes/`; cron en `bin/campanias.php`; simulador de Facebook/Instagram en `tests/meta_simulado.php`). Prueba `tests/prueba_redes.php`.
+- [x] Revisión final: arreglados publicación doble en redes, reseña doble con el botón, cron de redes con cuentas sin pagar y transcripción de voz con el módulo apagado.
+- [x] Pruebas: `tests/correr.sh` completo en verde. `tests/prueba_web.sh` lee `TF_PUERTO` (antes 8291 fijo) y `EV_PUERTO` por defecto pasó a 8089 (chocaba con `WEBF_PUERTO`).
+- [x] Manual (capítulos 31 a 33) y presentación (3 diapositivas) regenerados. Para regenerar los PDF en la nube: venv con `pip install playwright==1.63.0` (la misma versión del Chromium instalado).
+- [ ] Pendiente: desplegar (`git pull` + `psql -f db/schema.sql`), probar Dímelo por voz con el celular de dimi, pedir a Meta los permisos de páginas/Instagram (App Review) para publicar en redes de clientes, y conectar Google Business Profile cuando haya verificación.
 
 ## 4 dic 2026 — Avisos de Tukán conectados (ventana al entrar y campanita para administradores)
 - `src/tukan_avisos.php` (copia SIN cambios de tukan-central/compartido, v1). Bloque en `app/bootstrap.php` antes del idioma: `tukan_avisos_config()` + `tukan_avisos_iniciar()`; solo en la parte web (no corre donde se define `TUWA_SIN_SESION`: API, API v2, MCP, webhook, Plux, tienda, Telegram, FCM). Campanita en `.tk-usuario` de `app/vistas/_diseno.php` (no en `aceptar` ni `bloqueada`).

@@ -152,6 +152,20 @@ Los mensajes que Tukán Software escribe en el **Panel Tukán Central → Más �
 - **Pruebas:** `DB_USER=postgres PGPASSWORD=… bash tests/prueba_web_avisos.sh` (49 comprobaciones con Chromium y un Panel de prueba; necesita `../tukan-central` y Playwright).
 - Manual: capítulo «Avisos de Tukán» (`docs/nuevo/avisos_tukan.md` → `docs/Manual_WhatsApp_Tukan.pdf`) y una diapositiva en la presentación.
 
+## Asistente del dueño: Dímelo por voz, Reseñas de Google y Contenido para redes (6 dic 2026)
+Tres extras nuevos (copiados de la idea de Empacer), cada uno se enciende o apaga por cliente en `src/Modulos.php`:
+
+| Extra | Clave | Plan | Qué hace | Dónde |
+|---|---|---|---|---|
+| **Dímelo por voz** | `voz` | Todo incluido + IA (necesita `ia`) | El dueño manda una nota de voz o texto desde su celular autorizado (hasta 4) al número del negocio, o usa el 🎤 del panel; recibe el borrador (pregunta, mensaje a un cliente, cotización PDF, recordatorio a los que deben, seguimiento) con Aprobar / Cancelar. Caduca a las 24 h | Más → Dímelo por voz · `src/Voz.php` |
+| **Reseñas de Google** | `resenas` | Los dos planes | Pide la reseña por WhatsApp al entregar un pedido o ganar una venta (espera y sin repetir en N días) o con ⭐ Pedir reseña del chat; enlace propio `r.php` que cuenta toques; la IA sugiere cómo contestar una reseña pegada | Más → Reseñas de Google · `src/Resenas.php` |
+| **Contenido para redes** | `redes` | Todo incluido + IA (necesita `ia`) | Plan semanal de publicaciones con IA (texto, hashtags, imagen 1080×1080 hecha con GD), aprobar y publicar solo en Facebook e Instagram (Graph API) o descargar y copiar | Más → Redes · `src/Redes.php`, `src/RedesImagen.php` |
+
+- `schema.sql` enciende una sola vez `resenas` en todas las cuentas y `voz` y `redes` en las que ya tenían `ia` (marcas `migr_modulos_*`).
+- Redes necesita `TUWA_URL` pública (Instagram baja la imagen de `redes_imagen.php`) y la fuente `src/fuentes/DejaVuSans-Bold.ttf` en el servidor. Permisos de Meta: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish` (App Review para clientes).
+- Reseñas: la API de Google Business Profile (leer y contestar reseñas desde el programa) queda para después: pide verificación de Google.
+- Manual: capítulos 31 a 33 (`docs/nuevo/voz.md`, `resenas.md`, `redes.md`) y 3 diapositivas nuevas.
+
 ## Idiomas (botón 🌐)
 
 Arriba a la derecha está el botón **🌐**: el programa se usa en **español, inglés, francés, portugués o italiano**.

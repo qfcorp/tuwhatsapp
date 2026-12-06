@@ -1267,3 +1267,7 @@ CREATE TABLE IF NOT EXISTS redes_publicaciones (
     publicado_en   timestamptz
 );
 CREATE INDEX IF NOT EXISTS redes_publicaciones_linea ON redes_publicaciones (linea_id, estado, programada);
+-- (6 dic 2026, redes) Va incluido en el plan con IA, igual que voz: se agrega UNA sola vez a las cuentas que ya tenían el extra de IA (la marca evita encenderlo otra vez si Tukán lo apaga)
+UPDATE empresas SET modulos = modulos || ',redes'
+    WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,redes,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_redes', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
