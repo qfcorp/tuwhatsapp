@@ -52,3 +52,9 @@ try {
 } catch (\Throwable $e) {
     error_log('tuwhatsapp transcripción: ' . $e->getMessage());
 }
+// (6 dic 2026, voz) Notas de voz del celular del dueño para «Dímelo por voz» (src/Voz.php); si algo queda, bin/transcribir.php
+try {
+    \TuWhatsApp\Voz::procesarPendientes(db(), 3);
+} catch (\Throwable $e) {
+    error_log('tuwhatsapp voz: ' . $e->getMessage());
+}

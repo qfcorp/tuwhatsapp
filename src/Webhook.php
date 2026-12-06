@@ -272,6 +272,12 @@ final class Webhook
                 $this->motivo((int) $id, FormulariosWa::alResponder($this->db, $linea, $contacto, $m, (int) $id, $ahora));
                 return;
             }
+            // (6 dic 2026, voz) Celular del dueño con «Dímelo por voz»: lo toma el asistente (src/Voz.php), no el agente IA, los chatbots ni el menú.
+            // Cualquier otro número sigue igual (Voz::alLlegar devuelve null).
+            if (($v = Voz::alLlegar($this->db, $linea, $contacto, $m, (int) $id, $texto, $ahora)) !== null) {
+                $this->motivo((int) $id, $v);
+                return;
+            }
             // Bot de soporte (28 nov 2026): si es un número autorizado de un cliente, el soporte se encarga (src/Soporte.php).
             // Cualquier otro número, o si algo falla, sigue el flujo de siempre. Se prende con SOPORTE_ACTIVO=1.
             if (Soporte::activo() && !Campanias::pideBaja($texto)) {

@@ -18,6 +18,9 @@ $rutas = ['login', 'salir', 'inicio', 'bandeja', 'chat', 'nuevo_chat', 'pendient
           'catalogo', 'foto_producto', 'cobros', 'pedidos', 'pedido', 'cotizacion', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'app', 'push',
           'llamada', 'llamar', 'llamadas', 'asistente', 'tufactura', 'huella', 'firebase', 'diagnostico', 'transcripcion'];
 array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (src/FormulariosWa.php)
+$rutas[] = 'voz';   // (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php)
+array_push($rutas, 'resenas');   // (6 dic 2026, resenas) Reseñas de Google (src/Resenas.php)
+array_push($rutas, 'redes');   // (6 dic 2026, redes) Contenido para redes (src/Redes.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -36,6 +39,9 @@ $soloSuper = ['clientes', 'cliente', 'ver_cuenta', 'firebase'];
 $soloAdmin = ['reglas', 'lineas', 'linea', 'conectar_qr', 'campanias', 'respuestas', 'reportes', 'ia', 'enlaces', 'integraciones',
               'catalogo', 'cobros', 'flujos', 'flujo', 'equipo', 'campos', 'tienda', 'diagnostico', 'claves_api', 'conexiones', 'transcripcion'];
 array_push($soloAdmin, 'formularios', 'formulario');
+$soloAdmin[] = 'voz';   // (6 dic 2026, voz)
+array_push($soloAdmin, 'resenas');   // (6 dic 2026, resenas)
+array_push($soloAdmin, 'redes');   // (6 dic 2026, redes)
 if (usuario()) {
     if (in_array($ruta, $soloSuper, true) && !es_super()) {
         http_response_code(403);
@@ -289,9 +295,13 @@ if ($linea === null && in_array($ruta, ['inicio', 'bandeja', 'chat', 'nuevo_chat
     aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
     redirigir('linea');
 }
-if ($linea === null && in_array($ruta, ['formularios', 'formulario'], true)) {
+if ($linea === null && in_array($ruta, ['formularios', 'formulario', 'resenas', 'redes'], true)) {   // (6 dic 2026) + resenas, redes
     aviso(es_admin() ? 'Primero conecta tu número de WhatsApp de Meta.' : 'El administrador de tu cuenta todavía no conecta el número de WhatsApp.', 'info');
     redirigir(es_admin() ? 'linea' : 'cuenta');
+}
+if ($linea === null && $ruta === 'voz') {   // (6 dic 2026, voz)
+    aviso('Primero conecta tu número de WhatsApp de Meta.', 'info');
+    redirigir('linea');
 }
 $lid = $linea ? (int) $linea['id'] : 0;
 
@@ -627,6 +637,13 @@ try {
                 aviso('Seguimiento programado para el ' . $cuando->format('d/m/Y \a \l\a\s H:i') . '.');
             } elseif ($accion === 'cancelar_seguimiento' && modulo('seguimientos')) {
                 aviso(\TuWhatsApp\Seguimientos::cancelar(db(), $lid, (int) ($_POST['id'] ?? 0)) ? 'Seguimiento cancelado.' : 'Ese seguimiento ya no se puede cancelar.', 'info');
+            } elseif ($accion === 'pedir_resena' && modulo('resenas')) {   // (6 dic 2026, resenas) botón «⭐ Pedir reseña»
+                $r = \TuWhatsApp\Resenas::pedirAhora(db(), $linea, $c, (int) usuario()['id']);
+                if ($r['ok']) {
+                    aviso($r['estado'] === 'pendiente' ? 'Reseña pedida: quedó en Pendientes para mandarla gratis desde el celular.' : 'Pedido de reseña enviado.');
+                } else {
+                    aviso($r['error'], 'error');
+                }
             } elseif ($accion === 'carrito_agregar') {
                 $car = \TuWhatsApp\Pedidos::agregar(db(), $linea, $cid, (int) ($_POST['producto_id'] ?? 0), (int) ($_POST['cantidad'] ?? 1), 'chat', (int) usuario()['id']);
                 aviso('Agregado al carrito. Total ' . dinero($car['total']) . '.');
@@ -1195,6 +1212,10 @@ try {
             'tablero' => \TuWhatsApp\Embudo::tablero(db(), $lid, $buscar), 'totales' => \TuWhatsApp\Embudo::totales(db(), $lid),
         ]);
 
+    case 'resenas':   // (6 dic 2026, resenas) Reseñas de Google
+        require RAIZ . '/app/resenas_ruta.php';
+        resenas_pantalla($lid, $post);
+
     case 'seguimientos':
         if ($post) {
             aviso(\TuWhatsApp\Seguimientos::cancelar(db(), $lid, (int) ($_POST['id'] ?? 0)) ? 'Seguimiento cancelado.' : 'Ese seguimiento ya no se puede cancelar.', 'info');
@@ -1719,6 +1740,78 @@ try {
         vista('transcripcion', 'Transcripción de audios', ['linea' => \TuWhatsApp\Lineas::buscar(db(), $lid), 'estado' => \TuWhatsApp\Transcripcion::estado($emp),
             'uso' => \TuWhatsApp\Transcripcion::uso(db(), $emp), 'empresaX' => $emp]);
 
+    case 'redes':   // (6 dic 2026, redes) Contenido para redes: plan de la semana con IA, imagen, aprobar y publicar. Ver src/Redes.php
+        if (isset($_GET['imagen'])) {   // la imagen de una publicación (solo de esta cuenta); ?bajar=1 la descarga
+            $pubImg = \TuWhatsApp\Redes::buscar(db(), $lid, (int) $_GET['imagen']);
+            $rutaImg = $pubImg && $pubImg['imagen_ruta'] ? \TuWhatsApp\Archivos::ruta((string) $pubImg['imagen_ruta']) : null;
+            if ($rutaImg === null) {
+                http_response_code(404);
+                exit('No existe');
+            }
+            header('Content-Type: image/jpeg');
+            header('Content-Length: ' . filesize($rutaImg));
+            header('Content-Disposition: ' . (!empty($_GET['bajar']) ? 'attachment' : 'inline') . '; filename="publicacion-' . (int) $pubImg['id'] . '.jpg"');
+            header('Cache-Control: private, max-age=60');
+            header('X-Content-Type-Options: nosniff');
+            readfile($rutaImg);
+            exit;
+        }
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            $idPub = (int) ($_POST['id'] ?? 0);
+            if ($accion === 'plan') {
+                $r = \TuWhatsApp\Redes::planDeLaSemana(db(), $linea, (int) ($_POST['cantidad'] ?? \TuWhatsApp\Redes::PLAN_NORMAL));
+                aviso('Listo: ' . count($r['ids']) . ' publicaciones en borrador. Revísalas, cámbialas si quieres y apruébalas.'
+                      . ($r['descartadas'] > 0 ? ' (' . $r['descartadas'] . ' no servían y se descartaron.)' : ''));
+            } elseif ($accion === 'idea') {
+                \TuWhatsApp\Redes::desdeIdea(db(), $linea, (string) ($_POST['idea'] ?? ''));
+                aviso('Listo: tu publicación quedó en borrador. Revísala y apruébala.');
+            } elseif ($accion === 'mano') {
+                $d = $_POST;
+                $d['programada'] = trim((string) ($_POST['programada'] ?? '')) !== '' ? \TuWhatsApp\Redes::fecha((string) $_POST['programada'])->format('c') : null;
+                \TuWhatsApp\Redes::crear(db(), $linea, $d, 'mano');
+                aviso('Publicación creada en borrador.');
+            } elseif ($accion === 'guardar') {
+                \TuWhatsApp\Redes::editar(db(), $linea, $idPub, $_POST);
+                aviso('Guardado. Si ya estaba aprobada, vuelve a aprobarla.');
+            } elseif ($accion === 'imagen_subir') {
+                $f = $_FILES['imagen'] ?? null;
+                if (!is_array($f)) {
+                    throw new RuntimeException('Elige una imagen.');
+                }
+                \TuWhatsApp\Redes::cambiarImagen(db(), $linea, $idPub, $f);
+                aviso('Imagen cambiada. Si ya estaba aprobada, vuelve a aprobarla.');
+            } elseif ($accion === 'imagen_hacer') {
+                \TuWhatsApp\Redes::hacerImagen(db(), $linea, $idPub);
+                aviso('Imagen nueva lista.');
+            } elseif ($accion === 'aprobar') {
+                $estado = \TuWhatsApp\Redes::aprobar(db(), $linea, $idPub, (string) ($_POST['programada'] ?? ''));
+                aviso($estado === 'programada' ? 'Aprobada y programada: se publicará sola a la hora elegida.'
+                    : 'Aprobada. Como no hay una hora con la conexión lista, descarga la imagen, copia el texto y publícala tú, o usa «Publicar ahora» si ya conectaste Facebook e Instagram.');
+            } elseif ($accion === 'desaprobar') {
+                \TuWhatsApp\Redes::desaprobar(db(), $linea, $idPub);
+                aviso('Volvió a borrador.');
+            } elseif ($accion === 'publicar') {
+                $r = \TuWhatsApp\Redes::publicarAhora(db(), $linea, $idPub);
+                aviso($r['ok'] ? 'Publicada.' : 'No se pudo publicar: ' . $r['error'], $r['ok'] ? 'ok' : 'error');
+            } elseif ($accion === 'marcar_publicada') {
+                \TuWhatsApp\Redes::marcarPublicada(db(), $linea, $idPub);
+                aviso('Anotada como publicada.');
+            } elseif ($accion === 'borrar') {
+                \TuWhatsApp\Redes::borrar(db(), $linea, $idPub);
+                aviso('Publicación borrada.');
+            } elseif ($accion === 'conexion') {
+                \TuWhatsApp\Redes::guardarConfig(db(), $lid, $_POST);
+                aviso('Conexión guardada. Toca «Probar conexión».');
+            } elseif ($accion === 'probar') {
+                $r = \TuWhatsApp\Redes::probarConexion(db(), $lid);
+                aviso($r['mensaje'], $r['ok'] ? 'ok' : 'error');
+            }
+            redirigir('redes');
+        }
+        vista('redes', 'Redes', ['linea' => $linea, 'pubs' => \TuWhatsApp\Redes::listar(db(), $lid), 'cfg' => \TuWhatsApp\Redes::config(db(), $lid),
+            'iaActiva' => modulo('ia'), 'iaDisponible' => \TuWhatsApp\Asistente::disponible(), 'productos' => \TuWhatsApp\Catalogo::lista(db(), $lid, true, '', 300)]);
+
     case 'campos':
         if ($post) {
             if (($_POST['accion'] ?? '') === 'borrar') {
@@ -2081,6 +2174,45 @@ try {
         $pinNuevo = $_SESSION['pin_mostrar'] ?? null;
         unset($_SESSION['pin_mostrar']);
         vista('linea', $editar ? 'Número: ' . $editar['nombre'] : 'Conectar número', ['editar' => $editar, 'prueba' => $prueba, 'pinNuevo' => $pinNuevo]);
+
+    case 'voz':   // (6 dic 2026, voz) «Dímelo por voz»: órdenes por voz o texto con borrador para aprobar, historial y celulares del dueño
+        $emp = empresa_actual();
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            $uid = (int) usuario()['id'];
+            if ($accion === 'celulares') {
+                $n = \TuWhatsApp\Voz::guardarCelulares(db(), (int) $emp['id'], (string) ($_POST['celulares'] ?? ''));
+                aviso($n ? 'Guardado: ' . count($n) . (count($n) === 1 ? ' celular del dueño.' : ' celulares del dueño.') : 'Sin celulares del dueño: las órdenes solo se dan desde el panel.');
+                redirigir('voz');
+            }
+            if ($accion === 'aprobar' || $accion === 'cancelar') {
+                $oid = (int) ($_POST['o'] ?? 0);
+                if ($accion === 'aprobar') {
+                    $r = \TuWhatsApp\Voz::aprobar(db(), $linea, $oid, $uid);
+                    aviso($r['texto'], $r['ok'] ? 'ok' : 'error');
+                } else {
+                    aviso(\TuWhatsApp\Voz::cancelar(db(), $linea, $oid) ? 'Cancelado: no se mandó nada.' : 'Esa orden ya no se puede cancelar.', 'info');
+                }
+                redirigir('voz', ['o' => $oid]);
+            }
+            $f = $_FILES['archivo'] ?? null;
+            if ($f && ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $f['tmp_name'])) {
+                    throw new RuntimeException('No llegó la nota de voz. Vuelve a grabarla.');
+                }
+                $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $f['tmp_name']);
+                $o = \TuWhatsApp\Voz::ordenarAudio(db(), $linea, (string) $f['tmp_name'], $mime, $uid);
+            } else {
+                $o = \TuWhatsApp\Voz::ordenar(db(), $linea, (string) ($_POST['texto'] ?? ''), $uid);
+            }
+            redirigir('voz', ['o' => (int) $o['id']]);
+        }
+        \TuWhatsApp\Voz::caducar(db());
+        vista('voz', 'Dímelo por voz', [
+            'estado' => \TuWhatsApp\Voz::estado($emp), 'orden' => isset($_GET['o']) ? \TuWhatsApp\Voz::buscar(db(), $lid, (int) $_GET['o']) : null,
+            'historial' => \TuWhatsApp\Voz::historial(db(), $lid), 'celulares' => \TuWhatsApp\Voz::celulares(db(), (int) $emp['id']),
+            'conAudio' => \TuWhatsApp\Transcripcion::configurado(),
+        ]);
     }
 } catch (\PDOException $e) {
     error_log('tuwhatsapp: ' . $e);

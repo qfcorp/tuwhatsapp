@@ -314,6 +314,13 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
     <button class="boton boton-claro tk-boton secundario">Guardar etapa</button> <a class="pequeno" href="<?= e(url('embudo')) ?>">Ver embudo</a>
 </form>
 <?php endif; ?>
+<?php if (modulo('resenas') && $c['tipo'] !== 'personal' && ($c['marketing'] ?? '') !== 'baja' && ($cfgResena = \TuWhatsApp\Resenas::config($linea))['activo'] && $cfgResena['enlace'] !== ''): ?>
+<form method="post" class="tarjeta tk-tarjeta resena-chat">   <!-- (6 dic 2026, resenas) -->
+    <?= csrf_campo() ?><input type="hidden" name="accion" value="pedir_resena">
+    <button class="boton boton-claro tk-boton secundario">⭐ Pedir reseña</button>
+    <span class="suave pequeno">Le manda el enlace para dejar una reseña en Google<?= $ventana ? '' : ' (pasaron 24 horas: va con la plantilla elegida o queda en Pendientes)' ?>.</span>
+</form>
+<?php endif; ?>
 <?php if (modulo('seguimientos') && $c['tipo'] !== 'personal'): ?>
 <details class="tarjeta tk-tarjeta plegable" <?= $seguimientos ? 'open' : '' ?>>
     <summary>Programar seguimiento<?= $seguimientos ? ' (' . count(array_filter($seguimientos, fn ($s) => $s['estado'] === 'programado')) . ' programados)' : '' ?></summary>

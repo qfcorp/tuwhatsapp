@@ -39,6 +39,19 @@ final class Modulos
         'avisos_tukan' => ['Avisos de Tukán',
                  'Ventana al entrar (máximo una por día) y campanita 🔔 para los administradores, con las novedades, promociones y recordatorios que manda Tukán Software.',
                  []],
+        // (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): va dentro del extra de IA (necesita `ia`; sin él se ve «necesita el extra de IA»). Precio 0.
+        'voz' => ['Dímelo por voz',
+                 'Da órdenes por nota de voz o por texto desde tu celular o desde el panel («cotízale a Ana 2 cortes», «recuérdales a los que deben») y recibe el borrador listo para aprobar con un toque. Nada se manda sin tu aprobación. Necesita el extra de IA.',
+                 ['voz']],
+        // (6 dic 2026, resenas) Reseñas de Google: pedirlas por WhatsApp (sola o con un botón), enlace con conteo de toques y respuesta sugerida por la IA.
+        'resenas' => ['Reseñas de Google',
+                 'Pide la reseña de Google por WhatsApp cuando un pedido pasa a «Entregado» o una venta a «Ganado» (con espera y sin repetir), o con el botón «⭐ Pedir reseña» del chat. Cuenta cuántos tocaron el enlace y, con el extra de IA, sugiere cómo contestar cada reseña.',
+                 ['resenas']],
+        // (6 dic 2026, redes) Contenido para redes: plan semanal de publicaciones con IA e imagen con la línea gráfica; publica en Facebook e Instagram o se descarga.
+        // Sin precio, incluido en el plan «Todo incluido + IA» (necesita el extra `ia`); se enciende o apaga por cliente.
+        'redes' => ['Contenido para redes',
+                 'La IA arma el plan de publicaciones de la semana (textos en el tono de tu marca, hashtags y una imagen cuadrada con tus productos). Tú las revisas y las apruebas; se publican solas en Facebook e Instagram a la hora elegida, o las descargas y las copias para publicarlas tú. Necesita el extra de IA.',
+                 ['redes']],
     ];
 
     /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
@@ -52,14 +65,15 @@ final class Modulos
      * clave => [nombre, precio, números, usuarios, extras incluidos, tope de IA en dólares]
      */
     public const PLANES = [
-        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3],      // (10 nov 2026) antes $20
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan'], 3], // (10 nov 2026) antes $25
+        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan', 'resenas'], 3],      // (10 nov 2026) antes $20; (6 dic 2026) + resenas
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'voz', 'resenas', 'redes'], 3], // (10 nov 2026) antes $25; (6 dic 2026) + voz, resenas, redes
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0];
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0];   // (6 dic 2026) voz, resenas, redes
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
-    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras']];
+    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'],
+        'voz' => ['🎙️', 'Extras'], 'resenas' => ['⭐', 'Automático'], 'redes' => ['📣', 'Extras']];   // (6 dic 2026) voz, resenas, redes
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',

@@ -180,6 +180,9 @@ final class Tiendas
             $db->rollBack();
             throw $e;
         }
+        if ($x['estado'] === 'entregado' && ($antes === null || $antes['estado'] !== 'entregado')) {
+            Resenas::alEntregar($db, $linea, $id, $ahora);   // (6 dic 2026, resenas)
+        }
         // Aviso por WhatsApp: pedido nuevo, o recién enviado
         $plantilla = '';
         if ($antes === null && $x['estado'] !== 'cancelado') {

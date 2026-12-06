@@ -77,6 +77,39 @@
     "Los urgentes no se pierden hasta leerlos",
     "Para administradores · sin costo, en todos los planes"
    ]
+  },
+  {
+   "id": "voz",
+   "etiqueta": "Dímelo por voz",
+   "titulo": "Dale órdenes por nota de voz",
+   "puntos": [
+    "«Cotízale a Carlos 2 cortes» desde tu celular",
+    "Mensajes, cotizaciones, cobros y seguimientos",
+    "Te llega el borrador: Aprobar o Cancelar",
+    "Nada se manda sin tu aprobación"
+   ]
+  },
+  {
+   "id": "resenas",
+   "etiqueta": "Reseñas de Google",
+   "titulo": "Más reseñas de Google, solas",
+   "puntos": [
+    "Se piden por WhatsApp al entregar o vender",
+    "Cuenta quién tocó el enlace",
+    "Botón ⭐ Pedir reseña en el chat",
+    "La IA sugiere cómo contestar cada reseña"
+   ]
+  },
+  {
+   "id": "redes",
+   "etiqueta": "Contenido para redes",
+   "titulo": "Tu semana de publicaciones en un toque",
+   "puntos": [
+    "La IA arma textos, hashtags e imagen",
+    "Con tus productos y el tono de tu marca",
+    "Se publican solas en Facebook e Instagram",
+    "O descárgalas y cópialas"
+   ]
   }
  ],
  "comparacion": {

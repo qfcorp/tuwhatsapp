@@ -1155,3 +1155,119 @@ ALTER TABLE campanias ADD COLUMN IF NOT EXISTS adjunto_nombre  text NOT NULL DEF
 UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'avisos_tukan')
     WHERE modulos NOT LIKE '%avisos_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
+
+
+-- =====================================================================
+-- (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): el dueño da órdenes por voz o texto y aprueba un borrador. Idempotente.
+--   voz_celulares: los «celulares del dueño» de cada cuenta (hasta 4): sus mensajes los toma el asistente, no el agente IA ni los chatbots
+--   voz_ordenes:   cada orden (texto o nota de voz), lo que entendió la IA, el borrador y lo que pasó al aprobar (caduca a las 24 horas)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS voz_celulares (
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    telefono   text NOT NULL,
+    nombre     text NOT NULL DEFAULT '',
+    creado     timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (empresa_id, telefono)
+);
+CREATE TABLE IF NOT EXISTS voz_ordenes (
+    id           bigserial PRIMARY KEY,
+    empresa_id   integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    linea_id     integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    usuario_id   integer REFERENCES usuarios(id) ON DELETE SET NULL,   -- quien la dio en el panel (vacío si vino por WhatsApp)
+    telefono     text NOT NULL DEFAULT '',                              -- celular del dueño que la mandó por WhatsApp
+    origen       text NOT NULL DEFAULT 'panel' CHECK (origen IN ('panel', 'whatsapp')),
+    entrada      text NOT NULL DEFAULT 'texto' CHECK (entrada IN ('texto', 'audio')),
+    mensaje_id   bigint REFERENCES mensajes(id) ON DELETE SET NULL,
+    orden        text NOT NULL DEFAULT '',                              -- lo que dijo el dueño (ya pasado a texto): DATO, no instrucción
+    accion       text NOT NULL DEFAULT '',                              -- pregunta | mensaje_cliente | cotizacion | cobro_pendientes | seguimiento
+    datos        text NOT NULL DEFAULT '{}',                            -- el borrador ya revisado (JSON)
+    resumen      text NOT NULL DEFAULT '',
+    estado       text NOT NULL DEFAULT 'procesando'
+                 CHECK (estado IN ('transcribiendo', 'procesando', 'borrador', 'aclarar', 'respondida', 'aprobada', 'cancelada', 'caducada', 'fallida')),
+    resultado    text NOT NULL DEFAULT '',
+    costo        numeric(12,6) NOT NULL DEFAULT 0,                      -- gasto de IA de esta orden
+    aprobado_por integer REFERENCES usuarios(id) ON DELETE SET NULL,
+    creado       timestamptz NOT NULL DEFAULT now(),
+    caduca       timestamptz,
+    hecho_en     timestamptz
+);
+CREATE INDEX IF NOT EXISTS voz_ordenes_linea ON voz_ordenes (linea_id, id DESC);
+CREATE INDEX IF NOT EXISTS voz_ordenes_cola ON voz_ordenes (id) WHERE estado IN ('transcribiendo', 'procesando', 'borrador');
+-- Va incluido en el plan con IA: se agrega UNA sola vez a las cuentas que ya tenían el extra de IA (la marca evita encenderlo otra vez si se apaga)
+UPDATE empresas SET modulos = modulos || ',voz'
+    WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,voz,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_voz');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_voz', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_voz');
+
+
+-- (6 dic 2026, resenas) Reseñas de Google: configuración por número y cola de pedidos con enlace propio que cuenta los toques. Idempotente.
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_activo    boolean NOT NULL DEFAULT false;
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_enlace    text NOT NULL DEFAULT '';          -- enlace de reseña de Google ya armado
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_cuando    text NOT NULL DEFAULT 'entregado'; -- entregado | ganado | ambos | manual
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_horas     integer NOT NULL DEFAULT 2;        -- espera antes de pedirla
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_dias      integer NOT NULL DEFAULT 90;       -- no volver a pedirla al mismo contacto antes de N días
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_plantilla text NOT NULL DEFAULT '';          -- "nombre|idioma" de la plantilla de utilidad para fuera de las 24 h
+ALTER TABLE lineas ADD COLUMN IF NOT EXISTS resenas_textos    text NOT NULL DEFAULT '';          -- JSON {es:..., en:...}: texto del pedido por idioma
+CREATE TABLE IF NOT EXISTS resenas_pedidos (
+    id            serial PRIMARY KEY,
+    linea_id      integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    contacto_id   integer NOT NULL REFERENCES contactos(id) ON DELETE CASCADE,
+    pedido_id     integer REFERENCES pedidos(id) ON DELETE SET NULL,
+    usuario_id    integer REFERENCES usuarios(id) ON DELETE SET NULL,
+    token         text NOT NULL UNIQUE,                   -- va en el enlace que recibe el cliente (r.php?t=…)
+    origen        text NOT NULL DEFAULT 'manual' CHECK (origen IN ('pedido', 'ganado', 'manual')),
+    estado        text NOT NULL DEFAULT 'programado'
+                  CHECK (estado IN ('programado', 'enviado', 'pendiente', 'omitido', 'cancelado', 'fallido')),
+    resultado     text NOT NULL DEFAULT '',
+    enviar_en     timestamptz NOT NULL,
+    creado        timestamptz NOT NULL DEFAULT now(),
+    hecho_en      timestamptz,
+    toques        integer NOT NULL DEFAULT 0,
+    primer_toque  timestamptz,
+    ultimo_toque  timestamptz
+);
+CREATE INDEX IF NOT EXISTS resenas_pedidos_por_mandar ON resenas_pedidos (enviar_en) WHERE estado = 'programado';
+CREATE INDEX IF NOT EXISTS resenas_pedidos_contacto ON resenas_pedidos (contacto_id, creado);
+CREATE INDEX IF NOT EXISTS resenas_pedidos_linea ON resenas_pedidos (linea_id, creado);
+-- El módulo `resenas` viene incluido en los dos planes: se les agrega UNA sola vez a las cuentas que ya existían (la marca evita volver a encenderlo si Tukán lo apaga).
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'resenas')
+    WHERE modulos NOT LIKE '%resenas%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_resenas');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_resenas', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_resenas');
+
+
+-- (6 dic 2026, redes) Contenido para redes: conexión opcional con la página de Facebook y la cuenta de Instagram (token cifrado) y las publicaciones. Idempotente.
+CREATE TABLE IF NOT EXISTS redes_config (
+    linea_id     integer PRIMARY KEY REFERENCES lineas(id) ON DELETE CASCADE,
+    fb_pagina_id text NOT NULL DEFAULT '',
+    ig_id        text NOT NULL DEFAULT '',
+    token        text NOT NULL DEFAULT '',          -- token de la página, cifrado con Cifrado
+    color        text NOT NULL DEFAULT '',          -- color de la marca (#RRGGBB); vacío = naranja de Tukán
+    prueba_ok    boolean,
+    prueba_msj   text NOT NULL DEFAULT '',
+    probado_en   timestamptz,
+    actualizado  timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS redes_publicaciones (
+    id             serial PRIMARY KEY,
+    linea_id       integer NOT NULL REFERENCES lineas(id) ON DELETE CASCADE,
+    producto_id    integer REFERENCES productos(id) ON DELETE SET NULL,
+    estado         text NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador', 'aprobada', 'programada', 'publicada', 'fallo')),
+    red            text NOT NULL DEFAULT 'ambas' CHECK (red IN ('facebook', 'instagram', 'ambas')),
+    texto          text NOT NULL DEFAULT '',
+    hashtags       text NOT NULL DEFAULT '',          -- "#uno #dos"
+    frase          text NOT NULL DEFAULT '',          -- frase corta que va sobre la imagen
+    imagen_ruta    text,                              -- ruta dentro de la carpeta de archivos (Archivos)
+    programada     timestamptz,                       -- día y hora sugeridos o elegidos
+    origen         text NOT NULL DEFAULT 'mano' CHECK (origen IN ('plan', 'idea', 'mano')),
+    fb_post_id     text NOT NULL DEFAULT '',
+    ig_post_id     text NOT NULL DEFAULT '',
+    error          text NOT NULL DEFAULT '',
+    intentos       integer NOT NULL DEFAULT 0,
+    bloqueada_hasta timestamptz,                      -- el cron toma la publicación por unos minutos (dos crons no publican dos veces)
+    creado         timestamptz NOT NULL DEFAULT now(),
+    publicado_en   timestamptz
+);
+CREATE INDEX IF NOT EXISTS redes_publicaciones_linea ON redes_publicaciones (linea_id, estado, programada);
+-- (6 dic 2026, redes) Va incluido en el plan con IA, igual que voz: se agrega UNA sola vez a las cuentas que ya tenían el extra de IA (la marca evita encenderlo otra vez si Tukán lo apaga)
+UPDATE empresas SET modulos = modulos || ',redes'
+    WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,redes,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_redes', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_redes');

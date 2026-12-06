@@ -87,6 +87,9 @@
     <li><!-- nuevo-ind -->Transcripción de notas de voz <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Avisos a otros sistemas (Conexiones salientes) <span class="nuevo">NUEVO</span></li>
     <li><!-- nuevo-ind -->Avisos de Tukán <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Dímelo por voz <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Reseñas de Google <span class="nuevo">NUEVO</span></li>
+    <li><!-- nuevo-ind -->Contenido para redes <span class="nuevo">NUEVO</span></li>
   </ol>
   <div class="caja azul">
     <b>Lo de siempre sigue igual:</b> conectar tu número con código QR, plantillas de Meta, campañas, seguimientos, embudo, enlaces y QR, integraciones,
@@ -903,6 +906,57 @@ app.post(&#x27;/tukan&#x27;, express.raw({ type: &#x27;application/json&#x27; })
   <ul><li><b>¿Por qué no me sale la ventana?</b> Ya salió la de hoy (queda en la campanita), no eres administrador, tu cuenta es una demo, o Tukán apagó el módulo para tu cuenta.</li><li><b>¿Me cobran por esto?</b> No: es parte de tu plan.</li><li><b>¿Qué pasa si Tukán no responde?</b> Nada: el programa sigue normal y se muestra la última copia guardada.</li><li><b>Para Tukán:</b> Clientes → el cliente → módulo «Avisos de Tukán» (o en el Panel Tukán Central, por programa o por cliente). Instalar: <code>deploy/instalar.sh</code> crea <code>datos/avisos</code>; probar con <code>sudo -u www-data php src/tukan_avisos.php probar config/.env &lt;id de la cuenta&gt;</code>.</li></ul>
 </section>
 <!-- /nuevo:avisos_tukan -->
+<!-- nuevo:voz -->
+<section class="capitulo" id="cvoz">
+  <h2>31. Dímelo por voz <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Da órdenes a tu WhatsApp como se las darías a un empleado: con una <b>nota de voz</b> o un <b>texto</b>. El programa entiende lo que pides y te deja el trabajo listo para <b>aprobar con un toque</b>. Nada se manda sin tu aprobación. Viene incluido en el plan <b>Todo incluido + IA</b> (necesita el extra de IA). Tukán lo enciende o apaga por cliente.</p>
+  <h3>Qué puedes pedir</h3>
+  <table><tr><th>Pides</th><th>Ejemplo</th><th>Qué prepara</th></tr><tr><td>Una pregunta sobre tu negocio</td><td>«¿Cuánto vendimos esta semana?»</td><td>La respuesta, como en Pregúntale a la IA</td></tr><tr><td>Un mensaje para un cliente</td><td>«Dile a Ana Pérez que su pedido está listo»</td><td>El texto del mensaje para Ana</td></tr><tr><td>Una cotización en PDF</td><td>«Cotízale a Carlos 2 cortes y 1 tinte»</td><td>La cotización con productos de tu catálogo</td></tr><tr><td>Cobrar a los que deben</td><td>«Recuérdales a los que deben»</td><td>Un recordatorio a cada cliente con pedido pendiente de pago, con su número de pedido, total y enlace de pago</td></tr><tr><td>Un seguimiento</td><td>«Hazle seguimiento a María en 3 días»</td><td>Un mensaje programado a las 9:00 de ese día, si no respondió antes</td></tr></table>
+  <h3>Paso a paso</h3>
+  <ol><li>Entra a <b>Más → Dímelo por voz</b>.</li><li>En <b>Celulares del dueño</b> escribe hasta <b>4 números</b> (uno por línea; el nombre es opcional) y toca <b>Guardar</b>.</li><li>Desde uno de esos celulares, manda una nota de voz o un texto <b>al número de WhatsApp de tu negocio</b>.</li><li>Te llega el borrador con los botones <b>✅ Aprobar</b> y <b>❌ Cancelar</b>. Toca Aprobar y listo.</li><li>También puedes hacerlo en el panel: toca <b>🎤</b> para grabar (o escribe) y luego <b>Preparar borrador</b>.</li></ol>
+  <h3>Cómo trabaja</h3>
+  <ul><li>Busca al cliente por su nombre entre los contactos de ese número. Si hay varios o ninguno, te pide el nombre completo.</li><li>Solo usa productos de tu catálogo, con cantidades de 1 a 999 y sin pasar el stock.</li><li>Si el cliente no te escribió en las últimas 24 horas, el mensaje queda en <b>Pendientes</b> para mandarlo gratis desde el celular (regla de Meta).</li><li>Los mensajes de los celulares del dueño <b>no</b> los contesta el agente IA, ni las respuestas automáticas, ni los chatbots.</li><li>El borrador <b>caduca a las 24 horas</b>. El historial de órdenes queda en la misma pantalla.</li></ul>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Gasta algo?</b> Las notas de voz usan los minutos de Transcripción del mes, y la IA cuenta dentro del tope de IA de tu cuenta.</li><li><b>¿Puede otra persona darle órdenes?</b> No. Solo los celulares que pusiste en la lista. Un número que no está en la lista se atiende como un cliente normal.</li><li><b>No me sale la pantalla:</b> tu cuenta no tiene el extra de IA (la pantalla dice «necesita el extra de IA») o Tukán no te lo encendió.</li></ul>
+</section>
+<!-- /nuevo:voz -->
+<!-- nuevo:resenas -->
+<section class="capitulo" id="cresenas">
+  <h2>32. Reseñas de Google <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>Pide a tus clientes <b>la reseña de Google por WhatsApp</b>, sola o con un botón. El enlace que recibe el cliente pasa por WhatsApp Tukán: <b>cuenta cuántos lo tocaron</b> y lo lleva a tu ficha de Google. Con el extra de IA, además te <b>sugiere cómo contestar</b> cada reseña. Viene incluido en los dos planes (<b>Todo incluido</b> y <b>Todo incluido + IA</b>), sin costo aparte. Tukán lo puede apagar por cliente.</p>
+  <h3>Paso a paso</h3>
+  <ol><li>Entra a <b>Más → Reseñas de Google</b> (solo administradores). Vale para el número que tengas elegido.</li><li>Pega el <b>enlace de reseña de tu ficha de Google</b>. Sirve el enlace corto <code>g.page/…/review</code>, el de <code>search.google.com/local/writereview?placeid=…</code> o solo el <b>Place ID</b>. Si no es de Google, no se guarda.</li><li>Elige <b>cuándo pedirla</b>: cuando un pedido pasa a «Entregado», cuando una venta del embudo pasa a «Ganado», en los dos casos, o solo a mano.</li><li>Pon la <b>espera en horas</b> (por defecto 2) y los <b>días sin repetir</b> al mismo contacto (por defecto 90).</li><li>Si quieres, cambia el <b>texto del pedido</b> por idioma, con <code>{nombre}</code>, <code>{negocio}</code> y <code>{enlace}</code>. Vacío usa el texto que ya viene en español, inglés, portugués, francés e italiano. Se manda en el idioma del cliente.</li><li>Opcional: elige una <b>plantilla aprobada de Utilidad</b> para cuando pasaron más de 24 horas (<code>{{1}}</code> nombre, <code>{{2}}</code> enlace, <code>{{3}}</code> negocio).</li><li>Enciende <b>«Pedir reseñas de Google en este número»</b> y toca Guardar.</li></ol>
+  <h3>Cómo se manda</h3>
+  <ul><li>Se manda sola cuando se cumple la espera.</li><li>Si el cliente escribió en las últimas 24 horas, va como texto. Si no, va con la plantilla elegida; sin plantilla (o con el tope de gasto lleno) queda en <b>Pendientes</b> para mandarla gratis desde el celular.</li><li>Nunca se pide a un contacto <b>Personal</b> ni a quien pidió <b>stop</b> o la baja.</li><li>En cada chat está el botón <b>⭐ Pedir reseña</b> para mandarla al momento (también respeta los días sin repetir).</li></ul>
+  <h3>La pantalla</h3>
+  <p>Muestra los pedidos enviados, cuántos tocaron el enlace, el porcentaje y la lista por contacto. Los que todavía esperan se pueden cancelar. Tocar el enlace no confirma que dejaron la reseña: eso solo lo ve Google.</p>
+  <h3>Contestar una reseña</h3>
+  <p>Pega el texto de la reseña y elige las estrellas. La IA sugiere una respuesta corta, en el idioma de la reseña y con el <b>Tono de la marca</b>. Tócala para <b>Copiar</b> y pégala en Google. Necesita el extra de IA.</p>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Lee las reseñas de Google sola?</b> Todavía no: conectar Google Business Profile necesita la verificación de Google. Por ahora la pegas tú.</li><li><b>¿Cuesta?</b> No: es parte de tu plan. Solo lo que mande fuera de las 24 horas con plantilla lo cobra Meta.</li></ul>
+</section>
+<!-- /nuevo:resenas -->
+<!-- nuevo:redes -->
+<section class="capitulo" id="credes">
+  <h2>33. Contenido para redes <span class="nuevo">NUEVO</span></h2>
+  <h3>Qué es</h3>
+  <p>La IA arma <b>el plan de publicaciones de la semana</b> para Facebook e Instagram: textos en el tono de tu marca, hashtags y una <b>imagen cuadrada</b> con tus productos. Tú las revisas y las apruebas; se <b>publican solas</b> a la hora elegida, o las descargas y las copias para publicarlas tú. Viene incluido en el plan <b>Todo incluido + IA</b> (necesita el extra de IA). Tukán lo enciende o apaga por cliente.</p>
+  <h3>Antes de empezar</h3>
+  <p>Llena <b>Lo que sabe la IA</b> (Más → Agente con IA) o pon productos en el <b>Catálogo</b>. Con eso la IA sabe qué vendes. En <b>Redes → Color de tu marca</b> elige tu color (si no, usa el naranja de Tukán).</p>
+  <h3>Paso a paso</h3>
+  <ol><li>Entra a <b>Más → Redes</b>.</li><li>Toca <b>Armar el plan de la semana</b> (de 3 a 7 publicaciones; 5 por defecto). También puedes usar <b>Una publicación desde una idea</b> o <b>Escribir yo mismo</b>.</li><li>Revisa cada publicación: puedes cambiar el texto, los hashtags, la frase de la imagen, la red, el producto y la hora; subir otra imagen o rehacerla.</li><li>Toca <b>Aprobar</b>. Con conexión, queda <b>programada</b> y se publica a la hora. Sin conexión, toca <b>Descargar imagen</b> y <b>Copiar texto</b>, publícala tú y marca <b>Ya la publiqué yo</b>.</li></ol>
+  <h3>La imagen</h3>
+  <p>Cuadrada de 1080 × 1080, lista para Instagram: la foto del producto (o tu color de marca de fondo), la frase en letra grande sobre una franja y el nombre de tu negocio abajo.</p>
+  <h3>Conectar Facebook e Instagram (opcional)</h3>
+  <ol><li>Tu cuenta de Instagram debe ser <b>Empresa o Creador</b> y estar enlazada a tu página de Facebook, y tú debes ser administrador de la página.</li><li>En <b>Redes → Conexión</b> pega el <b>ID de tu página</b>, el <b>ID de tu cuenta de Instagram</b> y el <b>token de la página</b> (Tukán te ayuda a sacarlo). El token se guarda cifrado y no se vuelve a mostrar.</li><li>Toca <b>Probar conexión</b>: te dice a qué página e Instagram quedó conectado.</li></ol>
+  <h3>Estados</h3>
+  <p>Borrador → Aprobada → Programada → Publicada (o Falló). Si editas una aprobada, vuelve a borrador. Si falla, el motivo sale en palabras simples (token vencido, sin permiso, límite de 25 publicaciones al día en Instagram…) y puedes tocar <b>Publicar ahora</b> para reintentar.</p>
+  <h3>Preguntas frecuentes</h3>
+  <ul><li><b>¿Gasta?</b> La IA cuenta dentro del tope de IA de tu cuenta. Publicar no lo cobra Meta.</li><li><b>¿Publica algo sin que yo lo vea?</b> No. Solo se publica lo que tú aprobaste.</li><li><b>Para Tukán:</b> la app «Tukan Mensajes» necesita los permisos <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>instagram_basic</code> e <code>instagram_content_publish</code> (y <code>business_management</code> si el token sale de un usuario del sistema). Para clientes que no son testers de la app, Meta exige App Review. <code>TUWA_URL</code> debe ser pública para que Instagram baje la imagen.</li></ul>
+</section>
+<!-- /nuevo:redes -->
 
 </body>
 </html>

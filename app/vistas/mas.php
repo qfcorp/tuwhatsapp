@@ -11,7 +11,7 @@ $conIa = modulo('ia');
 <?php foreach ($grupos as $titulo => $items): ?>
 <h2 class="separador"><?= e($titulo) ?></h2>
 <ul class="mosaico">
-    <?php foreach ($items as [$ruta, $nombre, $texto, $soloAdmin]): if ($soloAdmin && !es_admin()) continue; ?>
+    <?php foreach ($items as [$ruta, $nombre, $texto, $soloAdmin]): if ($soloAdmin && !es_admin()) continue; if ($ruta === 'redes' && !modulo('redes')) continue; /* (6 dic 2026, redes) */ ?>
     <?php if ($ruta === 'tufactura' && !modulo('facturacion')): ?>
     <li><a href="<?= e(url($ruta)) ?>"><b><?= e($nombre) ?> <small class="chip">Próximamente</small></b><span><?= e($texto) ?></span></a></li>
     <?php elseif (in_array($ruta, ['ia', 'asistente'], true) && !$conIa): ?>

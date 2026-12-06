@@ -1,3 +1,13 @@
+## 6 dic 2026 — Hechos: 3 módulos copiados de Empacer (asistente del dueño)
+Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hacer los tres; los hicieron 3 auxiliares en paralelo (una rama cada uno) y un revisor final.
+- [x] **`voz` — Dímelo por voz** (`src/Voz.php`, `app/vistas/voz.php`, gancho en `src/Webhook.php` antes del soporte/agente/chatbots; tablas `voz_celulares`, `voz_ordenes`). Prueba `tests/prueba_voz.php`.
+- [x] **`resenas` — Reseñas de Google** (`src/Resenas.php`, `public/r.php`, `app/resenas_ruta.php`, `app/vistas/resenas.php`; disparos en Pedidos, Embudo y Tiendas; cron en `bin/campanias.php`; tabla `resenas_pedidos` + columnas `lineas.resenas_*`). Prueba `tests/prueba_resenas.php`.
+- [x] **`redes` — Contenido para redes** (`src/Redes.php`, `src/RedesImagen.php`, `public/redes_imagen.php`, `app/vistas/redes.php`, fuente libre en `src/fuentes/`; cron en `bin/campanias.php`; simulador de Facebook/Instagram en `tests/meta_simulado.php`). Prueba `tests/prueba_redes.php`.
+- [x] Revisión final: arreglados publicación doble en redes, reseña doble con el botón, cron de redes con cuentas sin pagar y transcripción de voz con el módulo apagado.
+- [x] Pruebas: `tests/correr.sh` completo en verde. `tests/prueba_web.sh` lee `TF_PUERTO` (antes 8291 fijo) y `EV_PUERTO` por defecto pasó a 8089 (chocaba con `WEBF_PUERTO`).
+- [x] Manual (capítulos 31 a 33) y presentación (3 diapositivas) regenerados. Para regenerar los PDF en la nube: venv con `pip install playwright==1.63.0` (la misma versión del Chromium instalado).
+- [ ] Pendiente: desplegar (`git pull` + `psql -f db/schema.sql`), probar Dímelo por voz con el celular de dimi, pedir a Meta los permisos de páginas/Instagram (App Review) para publicar en redes de clientes, y conectar Google Business Profile cuando haya verificación.
+
 ## 4 dic 2026 — Avisos de Tukán conectados (ventana al entrar y campanita para administradores)
 - `src/tukan_avisos.php` (copia SIN cambios de tukan-central/compartido, v1). Bloque en `app/bootstrap.php` antes del idioma: `tukan_avisos_config()` + `tukan_avisos_iniciar()`; solo en la parte web (no corre donde se define `TUWA_SIN_SESION`: API, API v2, MCP, webhook, Plux, tienda, Telegram, FCM). Campanita en `.tk-usuario` de `app/vistas/_diseno.php` (no en `aceptar` ni `bloqueada`).
 - Módulo **`avisos_tukan`** (no `avisos`: ya hay avisos del celular/correo/Telegram): en `Modulos::LISTA`, dentro de `todo` y `todo_ia`, precio 0, grupo Extras. `Modulos::OCULTOS_AL_CLIENTE` lo esconde de «Qué incluye» (`cuenta.php`) y del texto del plan (`PagosCentral::planes`). `db/schema.sql` lo agrega UNA vez a las cuentas existentes (marca `migr_modulos_avisos_tukan` en `ajustes`). Se apaga por cliente y no cambia el precio.

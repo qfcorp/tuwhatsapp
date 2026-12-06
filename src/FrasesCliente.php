@@ -81,6 +81,15 @@ final class FrasesCliente
         'h_rango' => ['es' => '{a} a {b}', 'en' => '{a} to {b}', 'pt' => '{a} a {b}', 'fr' => 'du {a} au {b}', 'it' => 'da {a} a {b}'],
         'h_horas' => ['es' => '{dias} de {desde} a {hasta}', 'en' => '{dias} from {desde} to {hasta}', 'pt' => '{dias} das {desde} às {hasta}',
                       'fr' => '{dias} de {desde} à {hasta}', 'it' => '{dias} dalle {desde} alle {hasta}'],
+        // (6 dic 2026, resenas) Pedir la reseña de Google (src/Resenas.php). El enlace se agrega al final si el texto no lleva {enlace}.
+        'resena_pedido' => [
+            'es' => 'Hola {nombre} 👋 Gracias por elegir a {negocio}. ¿Nos regalas una reseña en Google? Nos ayuda muchísimo y te toma un minuto:',
+            'en' => 'Hi {nombre} 👋 Thanks for choosing {negocio}. Would you leave us a review on Google? It helps us a lot and takes a minute:',
+            'pt' => 'Olá {nombre} 👋 Obrigado por escolher a {negocio}. Pode deixar uma avaliação no Google? Ajuda muito e leva um minuto:',
+            'fr' => "Bonjour {nombre} 👋 Merci d'avoir choisi {negocio}. Pouvez-vous nous laisser un avis sur Google ? Cela nous aide beaucoup et prend une minute :",
+            'it' => 'Ciao {nombre} 👋 Grazie per aver scelto {negocio}. Ci lasci una recensione su Google? Ci aiuta molto e richiede un minuto:',
+        ],
+        'resena_amigo' => ['es' => 'cliente', 'en' => 'there', 'pt' => 'cliente', 'fr' => 'cher client', 'it' => 'cliente'],
     ];
 
     public const DIAS = [

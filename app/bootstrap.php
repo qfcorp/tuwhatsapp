@@ -598,6 +598,7 @@ function menu_mas_grupos(): array
             ['seguimientos', 'Seguimientos', 'Mensajes programados: escribir solo a quien no respondió.', false],
             ['enlaces', 'Enlaces y QR', 'Enlace corto, código QR y botón de WhatsApp para tu página web.', true],
             ['tienda', 'Tienda en línea', 'Shopify o WooCommerce: avisos de pedido y carritos abandonados.', true],
+            ['redes', 'Redes', 'La IA arma tus publicaciones de la semana para Facebook e Instagram, con imagen. Apruébalas y se publican solas, o descárgalas.', true],   // (6 dic 2026, redes)
         ],
         'Automático' => [
             ['reglas', 'Respuestas automáticas', 'Menú con botones, horario y palabras clave.', true],
@@ -606,6 +607,8 @@ function menu_mas_grupos(): array
             ['ia', 'Agente con IA', 'Contesta solo las 24 horas con lo que sabe tu negocio y tu catálogo.', true],
             ['transcripcion', 'Transcripción de audios', 'Pasa a texto las notas de voz de tus clientes y muéstralas bajo el audio. Con tope de minutos al mes.', true],
             ['asistente', 'Pregúntale a la IA', 'Pide en palabras: quién está listo para comprar, arma una campaña, cómo te fue. Resumen cada mañana.', false],
+            ['voz', 'Dímelo por voz', 'Da órdenes por nota de voz o texto (desde tu celular o aquí) y aprueba el borrador: cotizaciones, mensajes, cobros y seguimientos.', true],   // (6 dic 2026, voz)
+            ['resenas', 'Reseñas de Google', 'Pide la reseña de Google por WhatsApp (sola o con un botón en el chat), cuenta quién tocó el enlace y sugiere cómo contestar cada reseña.', true],   // (6 dic 2026, resenas)
         ],
         'Equipo' => [
             ['equipo', 'Equipo y reparto', 'Quién atiende qué, reparto automático y vista del supervisor.', true],
@@ -637,6 +640,7 @@ function icono_menu(string $ruta): string
         'reglas' => '🤖', 'transcripcion' => '🎙️', 'flujos' => '🧩', 'formularios' => '📋', 'ia' => '✨', 'asistente' => '💡', 'equipo' => '🧑‍🤝‍🧑', 'reportes' => '📈', 'llamadas' => '📞', 'app' => '📱',
         'campos' => '🗂️', 'plantillas' => '📄', 'respuestas' => '⚡', 'integraciones' => '🔌', 'diagnostico' => '🩺', 'claves_api' => '🔑', 'conexiones' => '📡', 'gasto' => '💲', 'lineas' => '☎️', 'cuenta' => '⭐',
         'clientes' => '🏢',
+        'voz' => '🎤', 'resenas' => '⭐', 'redes' => '📣',   // (6 dic 2026) voz, resenas, redes
     ][$ruta] ?? '•';
 }
 

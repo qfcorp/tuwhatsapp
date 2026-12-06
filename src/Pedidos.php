@@ -245,6 +245,9 @@ final class Pedidos
             Eventos::emitir($db, $linea, 'pedido_pagado', ['pedido_id' => $pedidoId]);   // avisos a otros sistemas (módulo E)
             FacturaTukan::alCobrar($db, (int) $linea['id'], $pedidoId);   // TuFactura (extra facturacion): factura sola si se eligió «automático»
         }
+        if ($nuevo === 'entregado') {
+            Resenas::alEntregar($db, $linea, $pedidoId, $ahora);   // (6 dic 2026, resenas) pide la reseña de Google tras la espera
+        }
         return self::buscar($db, (int) $linea['id'], $pedidoId);
     }
 
