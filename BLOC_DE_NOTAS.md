@@ -42,3 +42,5 @@ Comparación: https://claude.ai/artifact/JvEQJ8ZbRSKgQf4Zg33ucF. Dimi pidió hac
 ## 29 nov 2026 (tarde) — Soporte: consultas de todos los programas
 - Palabras nuevas del bot (solo leen): agenda, citas, caja, morosos/deudores/deudas, clases, cartera, asistencia, recordatorios, ordenes, mantenimientos; «agenda mañana». El Panel (Soporte::CONSULTAS) traduce cada palabra a la operación del programa del cliente.
 - Hechas en los programas: TuConsultorio, TuGym, TuCondominio (más Salón, Academia, Guardería, Evento, Flota, Lavadora, Mecánica, Dron según avance de ayudantes). Pruebas Soporte 109/0.
+
+- 7 dic 2026: dimi conectó Facebook/Instagram de Tukán y Facebook de TuVocalía y aprobó la semana 7–13. Pidió sacar «ERP para productoras» de las publicaciones (todavía no se vende): tema apagado en el servidor y `"activo": false` en deploy/equipo_marketing/temas.json (prueba: 176 bien).
