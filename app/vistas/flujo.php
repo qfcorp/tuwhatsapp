@@ -29,7 +29,7 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
                 <option value="palabras" <?= $f['disparador'] === 'palabras' ? 'selected' : '' ?>>Palabras clave</option>
                 <option value="nuevo" <?= $f['disparador'] === 'nuevo' ? 'selected' : '' ?>>El primer mensaje del cliente</option>
             </select></label>
-            <label>Palabras clave<input name="palabras" maxlength="500" value="<?= e($f['palabras']) ?>" placeholder="hola, info, precios"></label>
+            <label>Palabras clave<input name="palabras" maxlength="6000" value="<?= e($f['palabras']) ?>" placeholder="hola, info, precios"></label>
         </div>
         <label class="check"><input type="checkbox" name="activo" value="1" <?= $f['activo'] ? 'checked' : '' ?>> Encendido</label>
         <p class="suave pequeno">En los textos puedes usar <code>{negocio}</code> para el nombre de tu negocio.</p>
@@ -104,6 +104,11 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
             <label class="pequeno"><?= empty($p['archivo']) ? '📎 Adjuntar un PDF, foto o video (opcional)' : 'Cambiar el adjunto' ?>
                 <input type="file" name="archivo_paso[<?= e($p['id']) ?>]" accept="application/pdf,image/jpeg,image/png,video/mp4,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label>
         </div>
+        <details class="plegable-simple"<?= !empty($p['directo']) ? ' open' : '' ?>><summary>Ir directo a este paso (opcional)</summary>
+            <label>Si el mensaje ya dice alguna de estas palabras, el chatbot salta aquí sin hacer las preguntas de antes
+                <textarea name="<?= $base ?>[directo]" rows="2" maxlength="4000" placeholder="peluquería, barbería, tusalon"><?= e($p['directo'] ?? '') ?></textarea></label>
+            <p class="suave pequeno">Separadas por comas. Sin importar tildes ni mayúsculas. Si varias coinciden, gana la más larga.</p>
+        </details>
         <details class="plegable-simple"><summary>Etiqueta y embudo (opcional)</summary>
             <div class="fila-doble">
                 <label>Poner etiqueta<input name="<?= $base ?>[etiqueta]" maxlength="60" value="<?= e($p['etiqueta'] ?? '') ?>" placeholder="interesado"></label>
@@ -144,7 +149,7 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
         <?php foreach (Traducir::OTROS as $l): $x = (array) ($trF[$l] ?? []); $hay = trim(implode('', array_map(fn ($y) => (string) ($y['texto'] ?? ''), (array) ($x['pasos'] ?? [])))) !== ''; ?>
         <details class="plegable idioma-tr">
             <summary><?= IdiomaCliente::BANDERAS[$l] ?> <?= e(IdiomaCliente::IDIOMAS[$l]) ?> <small class="suave"><?= $hay ? '(traducido)' : '(sale en español)' ?></small></summary>
-            <label>Palabras clave en este idioma<input name="tr[<?= $l ?>][palabras]" maxlength="500" value="<?= e((string) ($x['palabras'] ?? '')) ?>" placeholder="hello, info, prices"></label>
+            <label>Palabras clave en este idioma<input name="tr[<?= $l ?>][palabras]" maxlength="6000" value="<?= e((string) ($x['palabras'] ?? '')) ?>" placeholder="hello, info, prices"></label>
             <?php foreach ($pasos as $i => $p): $xp = (array) ($x['pasos'][$p['id']] ?? []); ?>
             <fieldset class="opcion-menu">
                 <legend>Paso <?= $i + 1 ?></legend>

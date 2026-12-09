@@ -53,6 +53,109 @@ final class ChatbotsTukan
     ];
 
     /**
+     * (9 dic 2026, pedido de Dimitry) Palabras que ya dicen el programa o el tipo de negocio. Si el mensaje que arranca «Pedir demo»
+     * o «Precios y planes» trae una, el chatbot salta el menú «¿Qué tipo de negocio tienes?» y va directo a ese programa
+     * («quiero una demo de TuSalón para mi peluquería» → la demo de TuSalón). Gana la palabra más larga, así «peluquería de mascotas»
+     * va a TuGroomer y no a TuSalón, y «hotel para perros» a TuGuardería Canina y no a TuHospedaje. Sin tildes da igual.
+     * Para sumar un sinónimo o un programa nuevo basta con agregarlo aquí (y su paso en DEMO_DIRECTO / PRECIOS_DIRECTO).
+     */
+    public const DIRECTO = [
+        'TuSalón' => 'tusalon, peluqueria, peluquerias, barberia, barberias, barbero, salon de belleza, salones de belleza, sala de belleza, salon, estilista, estetica, salon de unas, manicure, manicurista, hair salon, beauty salon, barbershop, barber shop, barber, hairdresser, nail salon, salao de beleza, salao, barbearia, cabeleireiro, cabeleireira, salon de coiffure, coiffeur, coiffeuse, coiffure, barbier, parrucchiere, parrucchieria, barbiere, salone di bellezza',
+        'TuSpa' => 'tuspa, spa, spas, day spa, masajes, centro de masajes, masajista, centro estetico, centro de estetica, cosmetologia, cosmiatria, tratamientos faciales, massage, massages, massage center, wellness, wellness center, massagem, massagens, centre de bien etre, institut de beaute, massaggi, centro benessere, centro estetico, clinica estetica, medicina estetica',
+        'TuGroomer' => 'tugroomer, peluqueria de mascotas, peluqueria canina, peluqueria de perros, peluqueria para mascotas, peluqueria para perros, estetica canina, estetica de mascotas, spa de mascotas, spa canino, spa para perros, grooming, groomer, pet grooming, dog grooming, pet groomer, banho e tosa, pet shop, toilettage, toiletteur, toelettatura, spa para mascotas, peluqueria de gatos, peluqueria felina, peluqueria de perritos',
+        'TuGuardería Canina' => 'tuguarderia, tuguarderia canina, guarderia canina, guarderia de perros, guarderia para perros, guarderia de mascotas, hotel para perros, hotel de perros, hotel canino, hotel para mascotas, hotel de mascotas, pension canina, dog daycare, doggy daycare, dog hotel, dog boarding, pet hotel, creche para caes, creche canina, hotel para caes, hotel para cachorros, pension pour chiens, garderie pour chiens, garderie canine, pensione per cani, asilo per cani, guarderia para mascotas, guarderia de perritos, guarderia para perritos, guarderia de gatos, hospedaje canino, hospedaje para perros, hospedaje de mascotas, hospedaje para mascotas, hotel para gatos, hotel pour chiens, pension para perros',
+        'TuGuardería Infantil' => 'tuguarderia infantil, guarderia infantil, guarderia, guarderias, centro infantil, centro de desarrollo infantil, cdi, jardin de infantes, jardin infantil, preescolar, maternal, daycare, day care, childcare, child care, childcare center, kindergarten, preschool, creche, escola infantil, bercario, garderie, creche pour enfants, asilo nido, scuola dell infanzia, day nursery, nursery school',
+        'TuVeterinaria' => 'tuveterinaria, veterinaria, veterinarias, clinica veterinaria, consultorio veterinario, hospital veterinario, veterinario, veterinarios, medico veterinario, vet, vets, veterinary, veterinary clinic, veterinarian, animal hospital, clinica veterinaria, veterinario, clinique veterinaire, veterinaire, ambulatorio veterinario, clinica de mascotas, clinica para mascotas, veterinaria con peluqueria, veterinaria con peluqueria canina',
+        'TuConsultorio' => 'tuconsultorio, consultorio, consultorios, consultorio medico, clinica, clinicas, centro medico, medico, medica, doctor, doctora, pediatra, ginecologo, psicologo, psicologa, fisioterapia, fisioterapeuta, nutricionista, dermatologo, medical office, medical practice, doctor office, clinic, consultorio medico, clinica medica, cabinet medical, clinique, medecin, studio medico, ambulatorio, medico di base',
+        'TuConsultorio Dental' => 'tuconsultorio dental, tuconsultoriodental, tudental, consultorio dental, consultorio odontologico, clinica dental, clinica odontologica, odontologia, odontologo, odontologa, odontologos, dentista, dentistas, dental, ortodoncia, ortodoncista, dentist, dental practice, dental clinic, dental office, orthodontist, clinica odontologica, consultorio odontologico, dentiste, cabinet dentaire, studio dentistico, odontoiatra',
+        'TuÓptica' => 'tuoptica, optica, opticas, optometria, optometrista, optometra, lentes, gafas, anteojos, optical, optical shop, optical store, optician, optometrist, eyewear, otica, oticas, oculos, opticien, lunetterie, ottica, ottico, occhiali',
+        'TuAbogado' => 'tuabogado, abogado, abogada, abogados, estudio juridico, estudios juridicos, bufete, bufete de abogados, despacho juridico, despacho de abogados, firma de abogados, consultorio juridico, asesoria legal, law firm, lawyer, lawyers, attorney, legal practice, advogado, advogada, escritorio de advocacia, avocat, avocats, cabinet d avocats, avvocato, avvocati, studio legale',
+        'TuTour' => 'tutour, agencia de viajes, agencias de viajes, agencia de viaje, agencia de turismo, operadora de turismo, operadora turistica, operador turistico, operador de tours, tour operador, tours, turismo, guia turistico, travel agency, tour operator, tour company, tours company, agencia de viagens, agencia de turismo, agence de voyages, voyagiste, agenzia di viaggi, tour operator',
+        'TuInmobiliaria' => 'tuinmobiliaria, inmobiliaria, inmobiliarias, bienes raices, corredor de bienes raices, corredora de bienes raices, corredor inmobiliario, agente inmobiliario, agentes inmobiliarios, real estate, real estate agency, realtor, realtors, real estate agent, imobiliaria, imobiliarias, corretor de imoveis, agence immobiliere, immobilier, agenzia immobiliare, immobiliare',
+        'TuGym' => 'tugym, gimnasio, gimnasios, gym, gyms, crossfit, box de crossfit, estudio de yoga, yoga, pilates, estudio de pilates, artes marciales, academia de artes marciales, fitness, centro fitness, fitness center, fitness studio, academia de ginastica, salle de sport, salle de fitness, palestra, palestre, academia de musculacao, academia de ginastica e musculacao',
+        'TuCondominio' => 'tucondominio, condominio, condominios, conjunto residencial, conjuntos residenciales, conjunto habitacional, urbanizacion, urbanizaciones, edificio, edificios, propiedad horizontal, administracion de condominios, administrador de condominio, residential complex, condo, condos, condominium, homeowners association, apartment building, condominio residencial, copropriete, syndic de copropriete, condominio',
+        'TuLavadora' => 'tulavadora, lavadora de autos, lavadora y lubricadora, lavadora, lavadoras, lavadero de autos, lavado de autos, lavadora de carros, lavado de carros, lubricadora, lubricadoras, autolavado, car wash, carwash, car detailing, auto detailing, lava rapido, lava jato, lavagem de carros, lavage auto, station de lavage, autolavaggio, estetica automotriz, estetica vehicular, detailing',
+        'TuMecánica' => 'tumecanica, mecanica, mecanicas, mecanica automotriz, taller mecanico, talleres mecanicos, taller automotriz, mecanico, tecnicentro, auto repair, auto repair shop, mechanic, mechanics, repair shop, car repair, garage, oficina mecanica, mecanico, garagiste, garage automobile, officina meccanica, autofficina, meccanico, taller de autos, taller de carros, taller de motos, mechanic workshop, car workshop',
+        'TuEvento' => 'tuevento, salon de eventos, salones de eventos, salon de recepciones, salon de fiestas, centro de eventos, local de eventos, hacienda, haciendas, eventos, event hall, event venue, events venue, banquet hall, venue, salao de festas, espaco de eventos, salle de reception, salle des fetes, sala ricevimenti, location per eventi, salon para eventos, salon para fiestas, salon de banquetes, salon para bodas, salon de bodas, quinta para eventos, quinta de eventos, hacienda para eventos',
+        'TuPlanner' => 'tuplanner, wedding planner, wedding planners, planner, organizador de eventos, organizadora de eventos, organizar eventos, organizacion de eventos, planificador de eventos, planificacion de eventos, organizar bodas, organizadora de bodas, bodas, event planner, event planning, wedding planning, assessoria de casamento, cerimonialista, organisateur d evenements, organisatrice de mariage, organizzatore di eventi, organizo eventos, organizamos eventos, organizo bodas',
+        'TuHospedaje' => 'tuhospedaje, hotel, hoteles, hostal, hostales, hosteria, hosterias, hospedaje, alojamiento, posada, glamping, cabanas, hotel boutique, airbnb, hostel, hostels, lodge, bed and breakfast, guest house, guesthouse, pousada, pousadas, auberge, chambre d hotes, albergo, agriturismo, bed breakfast',
+        'Flota Tukán' => 'tuflota, flota tukan, flota, flotas, flota de vehiculos, flotas de vehiculos, transporte, transportista, transporte pesado, camiones, control de combustible, fleet, fleets, fleet management, trucking, frota, frotas, gestao de frota, flotte, gestion de flotte, flotta, gestione flotta',
+        'TuDron' => 'tudron, dron, drones, piloto de drones, pilotos de drones, operador de drones, drone, drone pilot, drone operator, piloto de drone, pilote de drone, pilota di droni',
+        'TuBroadcast' => 'tubroadcast, transmision en vivo, transmisiones en vivo, transmitir en vivo, transmitir desde el celular, live streaming, livestream, streaming, transmissao ao vivo, diffusion en direct, diretta streaming',
+        'WhatsApp Tukán' => 'whatsapp tukan, tukan mensajes, whatsapp business, whatsapp para mi negocio, whatsapp para negocios, api de whatsapp, chatbot de whatsapp, whatsapp api, whatsapp for business, whatsapp para empresas, whatsapp pour entreprise, whatsapp per aziende',
+        'TuVocalía' => 'tuvocalia, vocalia, vocalias, vocal de turno',
+        'TuVocalía Ligas' => 'tuvocalia ligas, liga, ligas, liga deportiva, liga barrial, liga parroquial, liga cantonal, campeonato, campeonatos, torneo, torneos, league, leagues, tournament, tournaments, campeonato de futebol, ligue, tournoi, lega, torneo di calcio',
+        'TuVocalía Escuelas' => 'tuvocalia escuelas, escuela deportiva, escuelas deportivas, escuela de futbol, escuelita de futbol, escuela de futbol sala, escuela de basquet, club deportivo, sports school, football school, soccer school, escolinha de futebol, ecole de foot, scuola calcio',
+        'TuVocalía Federaciones' => 'tuvocalia federaciones, federacion, federaciones, federacion deportiva, asociacion de ligas, federation, federacao, federazione',
+        'TuAcademia' => 'tuacademia, academia, academias, academia de baile, escuela de baile, academia de danza, escuela de danza, academia de musica, escuela de musica, conservatorio, escuela de natacion, academia de natacion, natacion, baile, danza, academy, dance school, dance academy, music school, swimming school, escola de danca, escola de musica, ecole de danse, ecole de musique, scuola di danza, scuola di musica',
+        'TuPass' => 'tupass, venta de boletos, venta de entradas, boletos, boleteria, entradas para eventos, ticketing, ticket sales, ingressos, billetterie, biglietteria, venta de tickets, event tickets',
+        'ERP Productoras' => 'erp productoras, erp para productoras, productora, productoras, productora audiovisual, casa productora, production company, video production, produtora, maison de production, casa di produzione',
+        'TuRemolque' => 'turemolque, remolque, remolques, fabrica de remolques, trailers, trailer manufacturer',
+        'TuRenta' => 'turenta, renta de autos, alquiler de autos, alquiler de carros, renta de carros, rent a car, car rental, aluguel de carros, location de voitures, noleggio auto',
+    ];
+
+    /** (9 dic 2026) Programa (de DIRECTO) → paso de «Pedir demo» al que va directo. */
+    public const DEMO_DIRECTO = [
+        'TuSalón' => 'p7', 'TuSpa' => 'p8', 'TuGroomer' => 'p9', 'TuGuardería Canina' => 'p10', 'TuLavadora' => 'p11', 'TuMecánica' => 'p12',
+        'TuEvento' => 'p13', 'TuPlanner' => 'p14', 'TuHospedaje' => 'p15', 'TuDron' => 'p17', 'WhatsApp Tukán' => 'p18',
+        'TuVocalía' => 'p6', 'TuVocalía Ligas' => 'p6', 'TuVocalía Escuelas' => 'p6', 'TuVocalía Federaciones' => 'p6', 'TuAcademia' => 'p6',
+        'TuGym' => 'p22', 'TuConsultorio' => 'p23', 'TuCondominio' => 'p24', 'Flota Tukán' => 'p25', 'TuVeterinaria' => 'p26',
+        'TuConsultorio Dental' => 'p27', 'TuÓptica' => 'p28', 'TuAbogado' => 'p29', 'TuGuardería Infantil' => 'p30', 'TuTour' => 'p31',
+        'TuInmobiliaria' => 'p32', 'TuBroadcast' => 'p33', 'TuPass' => 'p34', 'ERP Productoras' => 'p35', 'TuRemolque' => 'p36', 'TuRenta' => 'p37',
+    ];
+
+    /** (9 dic 2026) Programa (de DIRECTO) → paso de «Precios y planes» al que va directo (los que no están aquí ven el menú). */
+    public const PRECIOS_DIRECTO = [
+        'TuSalón' => 'p7', 'TuSpa' => 'p8', 'TuGroomer' => 'p9', 'TuGuardería Canina' => 'p10', 'TuLavadora' => 'p11', 'TuMecánica' => 'p12',
+        'Flota Tukán' => 'p13', 'TuEvento' => 'p14', 'TuPlanner' => 'p15', 'TuHospedaje' => 'p16', 'TuAcademia' => 'p18', 'WhatsApp Tukán' => 'p20',
+        'TuDron' => 'p21', 'TuBroadcast' => 'p22', 'TuGym' => 'p26', 'TuConsultorio' => 'p27', 'TuCondominio' => 'p28', 'TuPass' => 'p29',
+        'ERP Productoras' => 'p30', 'TuRemolque' => 'p31', 'TuRenta' => 'p32', 'TuVocalía' => 'p33', 'TuVocalía Ligas' => 'p34',
+        'TuVocalía Escuelas' => 'p35', 'TuVocalía Federaciones' => 'p36',
+        // sin precios propios (se cotizan): pasan a una persona, y así «clínica veterinaria» no cae en TuConsultorio por «clínica»
+        'TuVeterinaria' => 'p23', 'TuConsultorio Dental' => 'p23', 'TuÓptica' => 'p23', 'TuAbogado' => 'p23', 'TuGuardería Infantil' => 'p23',
+        'TuTour' => 'p23', 'TuInmobiliaria' => 'p23',
+    ];
+
+    /** Pone en cada paso las palabras para ir directo (campo «directo» de Flujos). $mapa: programa → paso. */
+    public static function conDirecto(array $pasos, array $mapa): array
+    {
+        $por = [];
+        foreach ($mapa as $prog => $pid) {
+            if (!isset(self::DIRECTO[$prog])) {
+                throw new RuntimeException("Faltan las palabras de $prog en DIRECTO.");
+            }
+            $por[$pid] = array_merge($por[$pid] ?? [], Reglas::listaPalabras(self::DIRECTO[$prog]));
+        }
+        foreach ($pasos as $k => $p) {
+            if (isset($por[$p['id']])) {
+                $pasos[$k]['directo'] = implode(', ', array_values(array_unique($por[$p['id']])));
+                unset($por[$p['id']]);
+            }
+        }
+        if ($por) {
+            throw new RuntimeException('Pasos que no existen para ir directo: ' . implode(', ', array_keys($por)));
+        }
+        return $pasos;
+    }
+
+    /** (9 dic 2026) Palabras que arrancan «Pedir demo» con el nombre de cada programa, por idioma (para que no gane «Precios y planes»). */
+    private static function palabrasDemo(string $idioma): string
+    {
+        $f = ['es' => ['demo de %s', 'demo %s', 'probar %s'], 'en' => ['%s demo', 'demo of %s', 'try %s'], 'pt' => ['demo do %s', 'demonstracao do %s', 'testar o %s'],
+              'fr' => ['demo de %s', 'demo du %s', 'essayer %s'], 'it' => ['demo di %s', 'demo del %s', 'provare %s']][$idioma];
+        $r = [];
+        foreach (array_keys(self::DEMO_DIRECTO) as $prog) {
+            // el nombre del programa y la primera palabra de DIRECTO (tuguarderia canina y tuguarderia, flota tukan y tuflota…)
+            foreach (array_unique([Reglas::simple($prog), Reglas::simple(explode(',', self::DIRECTO[$prog])[0])]) as $n) {
+                foreach ($f as $x) {
+                    $r[] = sprintf($x, $n);
+                }
+            }
+        }
+        return implode(', ', array_unique($r));
+    }
+
+    /**
      * Un chatbot «Info <programa>» por cada enlace: un solo paso con la ficha y los precios, copiado del paso de «Precios y planes».
      * Palabras: «información de <programa>» y variantes (sin tildes da igual), en los 5 idiomas, para que también lo detecte si el
      * cliente escribe el pedido a mano o en otro idioma.
@@ -71,8 +174,8 @@ final class ChatbotsTukan
         foreach ($precios['pasos'] ?? [] as $p) {
             $pasos[$p['id']] = $p;
         }
-        $frases = ['es' => ['informacion de %s', 'quiero informacion de %s', 'info de %s', 'mas informacion de %s', 'informacion sobre %s'],
-                   'en' => ['information about %s', 'info about %s', 'more information about %s', 'information on %s'],
+        $frases = ['es' => ['informacion de %s', 'quiero informacion de %s', 'info de %s', 'mas informacion de %s', 'informacion sobre %s', 'saber mas de %s'],
+                   'en' => ['information about %s', 'info about %s', 'more information about %s', 'information on %s', 'know more about %s'],
                    'pt' => ['informacoes sobre %s', 'informacao sobre %s', 'quero informacoes sobre %s', 'info sobre %s'],
                    'fr' => ['informations sur %s', 'information sur %s', 'je veux des informations sur %s', 'infos sur %s'],
                    'it' => ['informazioni su %s', 'informazioni di %s', 'voglio informazioni su %s', 'info su %s']];
@@ -83,6 +186,7 @@ final class ChatbotsTukan
             }
             $paso = $pasos[$pid];
             $paso['id'] = 'p1';
+            unset($paso['directo']);   // un solo paso: no hace falta ir directo
             $simple = Reglas::simple($nombre);   // «TuVocalía Ligas» → «tuvocalia ligas»
             // cada palabra puede tener hasta 40 letras (Reglas::listaPalabras): las frases más largas se dejan fuera
             $pal = fn (string $l) => implode(', ', array_filter(array_map(fn ($f) => sprintf($f, $simple), $frases[$l]), fn ($x) => strlen($x) <= 40));
@@ -144,7 +248,8 @@ final class ChatbotsTukan
         $r = [];
         foreach ($pasos as $p) {
             $e = ['id' => $p['id'], 'tipo' => $p['tipo'], 'texto' => $p['texto'], 'siguiente' => $p['siguiente'] ?? '',
-                  'guardar' => $p['guardar'] ?? 'notas', 'etiqueta' => $p['etiqueta'] ?? '', 'etapa' => $p['etapa'] ?? '', 'archivo' => $p['archivo'] ?? null];
+                  'guardar' => $p['guardar'] ?? 'notas', 'etiqueta' => $p['etiqueta'] ?? '', 'etapa' => $p['etapa'] ?? '', 'archivo' => $p['archivo'] ?? null,
+                  'directo' => $p['directo'] ?? ''];   // (9 dic 2026) palabras para ir directo a este paso
             foreach ($p['opciones'] ?? [] as [$titulo, $ir]) {
                 $e['op_titulo'][] = $titulo;
                 $e['op_ir'][] = $ir;
@@ -359,7 +464,62 @@ final class ChatbotsTukan
                 'p20' => ['texto' => 'Grazie! 🙌 Tra un momento una persona del team ti risponde.'],
             ]],
         ];
-        $D[] = ['nombre' => 'Pedir demo', 'palabras' => 'demo, demos, una demo, quiero una demo, pedir demo, solicitar demo, prueba del programa, demostracion, demostraciones, una demostracion, quiero una demostracion, demo gratis, prueba gratis, version de prueba, quiero probar, demo de tusalon, demo tusalon, probar tusalon, demo de tuspa, demo tuspa, probar tuspa, demo de tugroomer, demo tugroomer, probar tugroomer, demo de tuguarderia, demo tuguarderia, probar tuguarderia, demo de tulavadora, demo tulavadora, probar tulavadora, demo de tumecanica, demo tumecanica, probar tumecanica, demo de tuevento, demo tuevento, probar tuevento, demo de tuplanner, demo tuplanner, probar tuplanner, demo de tuhospedaje, demo tuhospedaje, probar tuhospedaje, demo de tuvocalia, demo tuvocalia, probar tuvocalia, demo de tuacademia, demo tuacademia, probar tuacademia, demo de tudron, demo tudron, probar tudron, demo de tubroadcast, demo tubroadcast, probar tubroadcast, demo de tugym, demo tugym, probar tugym, demo de tuconsultorio, demo tuconsultorio, probar tuconsultorio, demo de tucondominio, demo tucondominio, probar tucondominio, demo de tupass, demo tupass, probar tupass, demo de erp productoras, demo erp productoras, probar erp productoras, demo de tuflota, demo tuflota, probar tuflota, demo de flota tukan, demo flota tukan, probar flota tukan, demo de turemolque, demo turemolque, probar turemolque, demo de turenta, demo turenta, probar turenta', 'pasos' => $pasos, 'tr' => $tr];
+        // (9 dic 2026, pedido de Dimitry) Programas que no estaban en el menú de la demo: se llega a ellos directo cuando el mensaje
+        // ya dice el programa o el negocio («quiero una demo de TuVeterinaria para mi veterinaria»). Su demo la prepara una persona:
+        // se dice qué es el programa (con su ficha si hay), se piden nombre del negocio y ciudad (p21) y pasa a una persona (p16).
+        $persona = [   // programa => [ficha o '', etiqueta, [es, en, pt, fr, it]]
+            'p22' => ['Ficha_TuGym.pdf', 'demo tugym', ['💪 *TuGym* es para gimnasios, crossfit y estudios de yoga, pilates o artes marciales: socios, membresías, asistencia con QR, clases y cobros.', '💪 *TuGym* is for gyms, crossfit boxes and yoga, pilates or martial arts studios: members, memberships, QR check-in, classes and payments.', '💪 O *TuGym* é para academias, crossfit e estúdios de yoga, pilates ou artes marciais: alunos, planos, presença com QR, aulas e cobranças.', '💪 *TuGym* est pour les salles de sport, le crossfit et les studios de yoga, pilates ou arts martiaux : membres, abonnements, présence par QR, cours et paiements.', '💪 *TuGym* è per palestre, crossfit e studi di yoga, pilates o arti marziali: iscritti, abbonamenti, presenze con QR, lezioni e pagamenti.']],
+            'p23' => ['Ficha_TuConsultorio.pdf', 'demo tuconsultorio', ['🩺 *TuConsultorio* es para consultorios y clínicas: agenda, historia clínica, recetas, recordatorios por WhatsApp y cobros.', '🩺 *TuConsultorio* is for medical offices and clinics: appointments, medical records, prescriptions, WhatsApp reminders and payments.', '🩺 O *TuConsultorio* é para consultórios e clínicas: agenda, prontuário, receitas, lembretes por WhatsApp e cobranças.', '🩺 *TuConsultorio* est pour les cabinets médicaux et les cliniques : agenda, dossier médical, ordonnances, rappels WhatsApp et paiements.', '🩺 *TuConsultorio* è per studi medici e cliniche: agenda, cartella clinica, ricette, promemoria WhatsApp e pagamenti.']],
+            'p24' => ['Ficha_TuCondominio.pdf', 'demo tucondominio', ['🏢 *TuCondominio* es para conjuntos, condominios, urbanizaciones y edificios: alícuotas, pagos, reservas de áreas comunes, comunicados y garita.', '🏢 *TuCondominio* is for residential complexes, condos and buildings: HOA fees, payments, amenity bookings, notices and gatehouse.', '🏢 O *TuCondominio* é para condomínios e edifícios: taxas, pagamentos, reservas de áreas comuns, comunicados e portaria.', '🏢 *TuCondominio* est pour les résidences, copropriétés et immeubles : charges, paiements, réservations des espaces communs, annonces et loge.', '🏢 *TuCondominio* è per condomini, complessi residenziali ed edifici: quote, pagamenti, prenotazioni delle aree comuni, comunicazioni e portineria.']],
+            'p25' => ['Ficha_Flota_Tukan.pdf', 'demo flota tukan', ['🚚 *Flota Tukán* controla la gasolina, los gastos y el mantenimiento de tus vehículos, con avisos antes de cada vencimiento.', '🚚 *Flota Tukán* tracks the fuel, expenses and maintenance of your vehicles, with alerts before every due date.', '🚚 O *Flota Tukán* controla o combustível, os gastos e a manutenção dos seus veículos, com avisos antes de cada vencimento.', "🚚 *Flota Tukán* suit le carburant, les dépenses et l'entretien de vos véhicules, avec des alertes avant chaque échéance.", '🚚 *Flota Tukán* controlla carburante, spese e manutenzione dei tuoi veicoli, con avvisi prima di ogni scadenza.']],
+            'p26' => ['', 'demo tuveterinaria', ['🐾 *TuVeterinaria* es para veterinarias y clínicas veterinarias: historia clínica, vacunas con carnet, cirugías, hospitalización, peluquería, hospedaje e inventario.', '🐾 *TuVeterinaria* is for veterinary clinics: medical records, vaccination cards, surgeries, hospitalization, grooming, boarding and inventory.', '🐾 O *TuVeterinaria* é para clínicas veterinárias: prontuário, carteira de vacinação, cirurgias, internação, banho e tosa, hospedagem e estoque.', '🐾 *TuVeterinaria* est pour les cliniques vétérinaires : dossier médical, carnet de vaccination, chirurgies, hospitalisation, toilettage, pension et stock.', '🐾 *TuVeterinaria* è per cliniche veterinarie: cartella clinica, libretto vaccinale, interventi, ricoveri, toelettatura, pensione e magazzino.']],
+            'p27' => ['', 'demo tuconsultorio dental', ['🦷 *TuConsultorio Dental* es para dentistas y clínicas dentales: odontograma, periodontograma, ortodoncia, planes de tratamiento, radiografías y agenda.', '🦷 *TuConsultorio Dental* is for dentists and dental clinics: dental chart, periodontal chart, orthodontics, treatment plans, X-rays and appointments.', '🦷 O *TuConsultorio Dental* é para dentistas e clínicas odontológicas: odontograma, periograma, ortodontia, planos de tratamento, radiografias e agenda.', '🦷 *TuConsultorio Dental* est pour les dentistes et cabinets dentaires : schéma dentaire, parodontogramme, orthodontie, plans de traitement, radios et agenda.', '🦷 *TuConsultorio Dental* è per dentisti e studi dentistici: odontogramma, parodontogramma, ortodonzia, piani di cura, radiografie e agenda.']],
+            'p28' => ['', 'demo tuoptica', ['👓 *TuÓptica* es para ópticas: exámenes de la vista, recetas, pedidos al laboratorio, inventario de armazones y lentes, y ventas.', '👓 *TuÓptica* is for optical shops: eye exams, prescriptions, lab orders, frame and lens inventory, and sales.', '👓 O *TuÓptica* é para óticas: exames de vista, receitas, pedidos ao laboratório, estoque de armações e lentes, e vendas.', '👓 *TuÓptica* est pour les opticiens : examens de vue, ordonnances, commandes au laboratoire, stock de montures et verres, et ventes.', '👓 *TuÓptica* è per ottici: esami della vista, prescrizioni, ordini al laboratorio, magazzino di montature e lenti, e vendite.']],
+            'p29' => ['', 'demo tuabogado', ['⚖️ *TuAbogado* es para abogados y estudios jurídicos: causas, plazos y audiencias, honorarios, escritos y un portal para tus clientes.', '⚖️ *TuAbogado* is for lawyers and law firms: cases, deadlines and hearings, fees, documents and a portal for your clients.', '⚖️ O *TuAbogado* é para advogados e escritórios: processos, prazos e audiências, honorários, petições e um portal para seus clientes.', '⚖️ *TuAbogado* est pour les avocats et cabinets : dossiers, délais et audiences, honoraires, actes et un portail pour vos clients.', '⚖️ *TuAbogado* è per avvocati e studi legali: pratiche, scadenze e udienze, parcelle, atti e un portale per i tuoi clienti.']],
+            'p30' => ['', 'demo tuguarderia infantil', ['🧸 *TuGuardería Infantil* es para guarderías, centros infantiles y CDI: niños, asistencia, avisos a los padres, pensiones y desarrollo.', '🧸 *TuGuardería Infantil* is for childcare centers and nurseries: children, attendance, notices to parents, fees and development.', '🧸 O *TuGuardería Infantil* é para creches e escolas infantis: crianças, presença, avisos aos pais, mensalidades e desenvolvimento.', '🧸 *TuGuardería Infantil* est pour les crèches et garderies : enfants, présences, messages aux parents, frais et développement.', '🧸 *TuGuardería Infantil* è per asili nido e scuole dell’infanzia: bambini, presenze, avvisi ai genitori, rette e sviluppo.']],
+            'p31' => ['', 'demo tutour', ['🧭 *TuTour* es para agencias de viajes y operadoras de turismo: reservas, salidas, cotizaciones, manifiestos y la página de tus tours.', '🧭 *TuTour* is for travel agencies and tour operators: bookings, departures, quotes, manifests and your tours page.', '🧭 O *TuTour* é para agências de viagens e operadoras de turismo: reservas, saídas, orçamentos, manifestos e a página dos seus passeios.', '🧭 *TuTour* est pour les agences de voyages et voyagistes : réservations, départs, devis, manifestes et la page de vos circuits.', '🧭 *TuTour* è per agenzie di viaggi e tour operator: prenotazioni, partenze, preventivi, manifesti e la pagina dei tuoi tour.']],
+            'p32' => ['', 'demo tuinmobiliaria', ['🏠 *TuInmobiliaria* es para inmobiliarias y corredores: propiedades, interesados, visitas, arriendos, comisiones y tu web de propiedades.', '🏠 *TuInmobiliaria* is for real estate agencies and agents: listings, leads, viewings, rentals, commissions and your property website.', '🏠 O *TuInmobiliaria* é para imobiliárias e corretores: imóveis, interessados, visitas, aluguéis, comissões e seu site de imóveis.', '🏠 *TuInmobiliaria* est pour les agences immobilières : biens, prospects, visites, locations, commissions et votre site d’annonces.', '🏠 *TuInmobiliaria* è per agenzie immobiliari: immobili, interessati, visite, affitti, provvigioni e il tuo sito di annunci.']],
+        ];
+        $prepara = ['Su demo la prepara una persona del equipo.', 'A team member prepares its demo.', 'A demonstração é preparada por uma pessoa da equipe.', "Sa démo est préparée par un membre de l'équipe.", 'La demo la prepara una persona del team.'];
+        $conFicha = ['Arriba tienes su ficha.', 'Its brochure is above (in Spanish).', 'Acima está a ficha (em espanhol).', 'Sa fiche est ci-dessus (en espagnol).', 'Qui sopra trovi la scheda (in spagnolo).'];
+        $p21 = ["Cuéntanos en un mensaje el *nombre* de tu negocio y la *ciudad*, y preparamos tu demo.", 'Tell us in one message the *name* of your business and the *city*, and we will prepare your demo.',
+                'Conte em uma mensagem o *nome* do seu negócio e a *cidade*, e preparamos sua demonstração.', "Indiquez-nous en un message le *nom* de votre entreprise et la *ville*, et nous préparons votre démo.",
+                'Scrivici in un messaggio il *nome* della tua attività e la *città*, e prepariamo la tua demo.'];
+        $pasos[] = ['id' => 'p21', 'tipo' => 'pregunta', 'guardar' => 'notas', 'siguiente' => 'p16', 'etapa' => 'interesado', 'texto' => $p21[0]];
+        $trNuevos = ['p21' => $p21];
+        foreach ($persona as $pid => [$ficha, $etq, $t]) {
+            $txt = [];
+            foreach ($t as $n => $x) {
+                $txt[$n] = $x . "\n\n" . ($ficha !== '' ? $conFicha[$n] . ' ' : '') . $prepara[$n];
+            }
+            $pasos[] = ['id' => $pid, 'tipo' => 'mensaje', 'siguiente' => 'p21', 'etiqueta' => $etq, 'etapa' => 'interesado', 'texto' => $txt[0]] + ($ficha !== '' ? ['pdf' => $ficha] : []);
+            $trNuevos[$pid] = $txt;
+        }
+        $bc = ["📡 *TuBroadcast* no tiene demo: se compra directo y transmites en vivo desde tu celular. Arriba tienes su ficha.\n\nCómpralo aquí: https://tuner.tukanec.com/?r=comprar\n\nSi tienes dudas, escribe *asesor*.",
+               "📡 *TuBroadcast* has no demo: you buy it directly and stream live from your phone. Its brochure is above (in Spanish).\n\nBuy it here: https://tuner.tukanec.com/?r=comprar\n\nAny questions? Type *agent*.",
+               "📡 O *TuBroadcast* não tem demonstração: você compra direto e transmite ao vivo pelo celular. Acima está a ficha (em espanhol).\n\nCompre aqui: https://tuner.tukanec.com/?r=comprar\n\nDúvidas? Escreva *atendente*.",
+               "📡 *TuBroadcast* n'a pas de démo : vous l'achetez directement et diffusez en direct depuis votre téléphone. Sa fiche est ci-dessus (en espagnol).\n\nAchetez-le ici : https://tuner.tukanec.com/?r=comprar\n\nDes questions ? Écrivez *conseiller*.",
+               "📡 *TuBroadcast* non ha una demo: si compra direttamente e trasmetti in diretta dal telefono. Qui sopra trovi la scheda (in spagnolo).\n\nAcquistalo qui: https://tuner.tukanec.com/?r=comprar\n\nDomande? Scrivi *operatore*."];
+        $pasos[] = ['id' => 'p33', 'tipo' => 'fin', 'pdf' => 'Ficha_TuBroadcast.pdf', 'etiqueta' => 'interesado tubroadcast', 'etapa' => 'interesado', 'texto' => $bc[0]];
+        $trNuevos['p33'] = $bc;
+        foreach (['p34' => 'TuPass', 'p35' => 'ERP Productoras', 'p36' => 'TuRemolque', 'p37' => 'TuRenta'] as $pid => $nombre) {
+            $archivo = self::COTIZAN[$nombre][1];
+            $t = ["*$nombre* se cotiza según cada negocio. 🙌 Arriba tienes su ficha; en un momento te atiende una persona del equipo con la propuesta y la demo.",
+                  "*$nombre* is quoted for each business. 🙌 Its brochure is above (in Spanish); someone from our team will be with you shortly with a proposal and the demo.",
+                  "O *$nombre* é cotado conforme cada negócio. 🙌 Acima está a ficha (em espanhol); em instantes uma pessoa da equipe te atende com a proposta e a demonstração.",
+                  "*$nombre* est sur devis selon chaque entreprise. 🙌 Sa fiche est ci-dessus (en espagnol) ; un membre de l'équipe va vous répondre avec une proposition et la démo.",
+                  "*$nombre* si quota in base a ogni attività. 🙌 Qui sopra trovi la scheda (in spagnolo); tra un momento una persona del team ti risponde con la proposta e la demo."];
+            $pasos[] = ['id' => $pid, 'tipo' => 'persona', 'pdf' => 'Ficha_' . $archivo . '.pdf', 'etiqueta' => 'demo ' . mb_strtolower($nombre), 'etapa' => 'interesado', 'texto' => $t[0]];
+            $trNuevos[$pid] = $t;
+        }
+        foreach (['en' => 1, 'pt' => 2, 'fr' => 3, 'it' => 4] as $l => $n) {
+            foreach ($trNuevos as $pid => $t) {
+                $tr[$l]['pasos'][$pid] = ['texto' => $t[$n]];
+            }
+            $tr[$l]['palabras'] .= ', ' . self::palabrasDemo($l);
+        }
+        $pasos = self::conDirecto($pasos, self::DEMO_DIRECTO);
+        $D[] = ['nombre' => 'Pedir demo', 'palabras' => 'demo, demos, una demo, quiero una demo, pedir demo, solicitar demo, prueba del programa, demostracion, demostraciones, una demostracion, quiero una demostracion, demo gratis, prueba gratis, version de prueba, quiero probar, ' . self::palabrasDemo('es'), 'pasos' => $pasos, 'tr' => $tr];
 
         // ============================================================ 2. PRECIOS Y PLANES (precios sin IVA, 12 nov 2026) — con el PDF de cada programa
         $sede = "\n• Cada sede extra: \$10 al mes.|\n• Each extra location: \$10 per month.|\n• Cada unidade extra: US\$ 10 por mês.|\n• Chaque site en plus : 10 \$ par mois.|\n• Ogni sede in più: 10 \$ al mese.";
@@ -529,6 +689,7 @@ final class ChatbotsTukan
             }
             $tr[$l] = ['palabras' => $palabras[$l], 'pasos' => $ps];
         }
+        $pasos = self::conDirecto($pasos, self::PRECIOS_DIRECTO);   // (9 dic 2026) «cuánto cuesta TuSalón» → directo a TuSalón
         $D[] = ['nombre' => 'Precios y planes', 'palabras' => 'precio, precios, costo, costos, cuanto cuesta, cuanto vale, cuanto sale, planes, tarifa, tarifas, mensualidad, tusalon, tuspa, tugroomer, tuguarderia, tulavadora, tumecanica, tuevento, tuplanner, tuhospedaje, tuvocalia, tuacademia, tudron, tubroadcast, tugym, tuconsultorio, tucondominio, tupass, erp productoras, tuflota, flota tukan, turemolque, turenta', 'pasos' => $pasos, 'tr' => $tr];
 
         // ============================================================ 3. SOPORTE

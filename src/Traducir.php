@@ -216,7 +216,7 @@ final class Traducir
             }
             ksort($ops);
             $r[$l] = ['saludo' => self::texto($x['saludo'] ?? '', 1000), 'opciones' => array_values($ops),
-                      'palabras' => implode(', ', Reglas::listaPalabras(self::texto($x['palabras'] ?? '', 2000)))];
+                      'palabras' => implode(', ', Reglas::listaPalabras(self::texto($x['palabras'] ?? '', 6000)))];
         }
         return $r;
     }
@@ -245,7 +245,7 @@ final class Traducir
                 }
                 $ps[$id] = ['texto' => self::texto($y['texto'] ?? '', 1000), 'opciones' => $ops];
             }
-            $r[$l] = ['palabras' => implode(', ', Reglas::listaPalabras(self::texto($x['palabras'] ?? '', 2000))), 'pasos' => $ps];
+            $r[$l] = ['palabras' => implode(', ', Reglas::listaPalabras(self::texto($x['palabras'] ?? '', 6000))), 'pasos' => $ps];
         }
         return $r;
     }

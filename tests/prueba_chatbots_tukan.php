@@ -261,7 +261,7 @@ foreach (ChatbotsTukan::ENLACES as $nombre => [$pid, $cod]) {
     ok(str_contains($pdf, "/TukanQR ($cod)"), "$nombre: la ficha $ficha tiene el QR y el enlace w.php?c=$cod");
 }
 foreach (ChatbotsTukan::COTIZAN as $nombre => [$pid, $archivo]) {   // se cotizan: su presentación y pasa a una persona
-    ok(cual($flujos, "Hola Tukán 👋 Quiero información de $nombre", 'es') === "Info $nombre", "$nombre: el mensaje de su QR arranca «Info $nombre»");
+    ok(cual($flujos, "Hola Tukán 👋 Quiero información de $nombre", 'es') === "Info $nombre", "$nombre: el mensaje de su QR arranca «Info {$nombre}»");
     $f = $flujos["Info $nombre"] ?? null;
     $r = $f ? Flujos::avanzar((int) $f['id'], Traducir::pasos($f, 'es'), null, "Quiero información de $nombre", '', null, 'Tukán Software', 'es') : ['salidas' => [], 'persona' => false];
     ok(($r['salidas'][0]['archivo']['nombre'] ?? '') === "Ficha_$archivo.pdf" && $r['persona'], "$nombre: manda su presentación (Ficha_$archivo.pdf) y pasa a una persona");
@@ -397,6 +397,93 @@ ok((Flujos::elegir(array_merge([$nuevo], array_values($flujos)), 'precios', 'es'
 ok((Flujos::elegir(array_merge(array_values($flujos), [$nuevo]), 'precios', 'es', true)['nombre'] ?? '') === 'Precios y planes', 'y si está después de uno de palabras que coincide, gana el de palabras (como antes)');
 ok((Flujos::elegir(array_merge(array_values($flujos), [$nuevo]), 'hola', 'es', true)['nombre'] ?? '') === 'Bienvenida', 'si ningún chatbot de palabras coincide, el de primer mensaje arranca');
 ok(Reglas::palabraMasLarga('Quiero títulos vMix a medida', ['vmix', 'titulos vmix', 'titulos vmix a medida']) === strlen('titulos vmix a medida') && Reglas::palabraMasLarga('hola', ['vmix']) === 0, 'palabraMasLarga: la más larga que aparece completa; 0 si ninguna');
+
+echo "== Ir directo al programa (9 dic 2026): si el mensaje ya dice el programa o el negocio, no pregunta «¿Qué tipo de negocio tienes?»\n";
+/** El chatbot que arranca y la etiqueta del paso al que llega (o «espera pX» si hace una pregunta). */
+function directo(array $flujos, string $texto, string $idioma): string
+{
+    $f = Flujos::elegir(array_values($flujos), $texto, $idioma, false);
+    if ($f === null) {
+        return '';
+    }
+    $r = Flujos::avanzar((int) $f['id'], Traducir::pasos($f, $idioma), null, $texto, '', null, 'Tukán Software', $idioma);
+    return $f['nombre'] . ' → ' . (implode(',', $r['etiquetas']) ?: 'espera ' . $r['esperando']);
+}
+foreach ([
+    // los botones «Pedir demo» de tukansoftware.com (mismos textos que la web, en español e inglés)
+    ['Hola Tukán, quiero una demo de TuSalón para mi peluquería.', 'es', 'Pedir demo → demo tusalon'],   // el caso de la captura de dimi
+    ['Hola Tukán, quiero una demo de TuSpa para mi spa.', 'es', 'Pedir demo → demo tuspa'],
+    ['Hola Tukán, quiero una demo de TuGroomer para mi peluquería de mascotas.', 'es', 'Pedir demo → demo tugroomer'],
+    ['Hola Tukán, quiero una demo de TuGuardería Canina para mi guardería de perros.', 'es', 'Pedir demo → demo tuguarderia'],
+    ['Hola Tukán, quiero una demo de TuGuardería Infantil para mi guardería infantil.', 'es', 'Pedir demo → demo tuguarderia infantil'],
+    ['Hola Tukán, quiero una demo de TuVeterinaria para mi veterinaria.', 'es', 'Pedir demo → demo tuveterinaria'],
+    ['Hola Tukán, quiero una demo de TuConsultorio Dental para mi consultorio dental.', 'es', 'Pedir demo → demo tuconsultorio dental'],
+    ['Hola Tukán, quiero una demo de TuConsultorio para mi consultorio.', 'es', 'Pedir demo → demo tuconsultorio'],
+    ['Hola Tukán, quiero una demo de TuÓptica para mi óptica.', 'es', 'Pedir demo → demo tuoptica'],
+    ['Hola Tukán, quiero una demo de TuAbogado para mi estudio jurídico.', 'es', 'Pedir demo → demo tuabogado'],
+    ['Hola Tukán, quiero una demo de TuTour para mi agencia de viajes.', 'es', 'Pedir demo → demo tutour'],
+    ['Hola Tukán, quiero una demo de TuInmobiliaria para mi inmobiliaria.', 'es', 'Pedir demo → demo tuinmobiliaria'],
+    ['Hola Tukán, quiero una demo de TuGym para mi gimnasio.', 'es', 'Pedir demo → demo tugym'],
+    ['Hola Tukán, quiero una demo de TuCondominio para mi conjunto residencial.', 'es', 'Pedir demo → demo tucondominio'],
+    ['Hola Tukán, quiero una demo de TuEvento para mi salón de eventos.', 'es', 'Pedir demo → demo tuevento'],
+    ['Hola Tukán, quiero una demo de TuPlanner para organizar eventos.', 'es', 'Pedir demo → demo tuplanner'],
+    ['Hola Tukán, quiero una demo de TuHospedaje para mi hotel.', 'es', 'Pedir demo → demo tuhospedaje'],
+    ['Hola Tukán, quiero una demo de TuLavadora para mi lavadora de autos.', 'es', 'Pedir demo → demo tulavadora'],
+    ['Hola Tukán, quiero una demo de TuMecánica para mi taller.', 'es', 'Pedir demo → demo tumecanica'],
+    ['Hola Tukán, quiero una demo de TuVocalía para mi liga.', 'es', 'Pedir demo → demo deportes'],
+    ['Hola Tukán, quiero una demo de TuAcademia para mi academia.', 'es', 'Pedir demo → demo deportes'],
+    ['Hola Tukán, quiero una demo para mi negocio.', 'es', 'Pedir demo → espera p1'],   // no dice cuál: menú
+    ['Hello Tukán, I would like a TuSalón demo for my hair salon.', 'en', 'Pedir demo → demo tusalon'],
+    ['Hello Tukán, I would like a TuGuardería Canina demo for my dog daycare.', 'en', 'Pedir demo → demo tuguarderia'],
+    ['Hello Tukán, I would like a TuVeterinaria demo for my veterinary clinic.', 'en', 'Pedir demo → demo tuveterinaria'],
+    ["Hi Tukán, I'd like a demo of TuConsultorio Dental for my dental practice.", 'en', 'Pedir demo → demo tuconsultorio dental'],
+    ['Hello Tukán, I would like a TuMecánica demo for my workshop.', 'en', 'Pedir demo → demo tumecanica'],
+    // escritos a mano: solo el tipo de negocio
+    ['Buenas, quiero una demo para mi barbería', 'es', 'Pedir demo → demo tusalon'],
+    ['Demo para peluquería canina por favor', 'es', 'Pedir demo → demo tugroomer'],   // «peluquería canina» le gana a «peluquería»
+    ['quiero una demo, tengo un hotel para perros', 'es', 'Pedir demo → demo tuguarderia'],   // y «hotel para perros» a «hotel»
+    ['una demo para mi consultorio odontológico', 'es', 'Pedir demo → demo tuconsultorio dental'],
+    ['quiero probar el sistema para mi veterinaria', 'es', 'Pedir demo → demo tuveterinaria'],
+    ['quiero una demo para controlar mi flota de camiones', 'es', 'Pedir demo → demo flota tukan'],
+    ['quiero una demo de TuBroadcast', 'es', 'Pedir demo → interesado tubroadcast'],
+    ['quiero una demo', 'es', 'Pedir demo → espera p1'],
+    ['Quero uma demonstração para minha barbearia', 'pt', 'Pedir demo → demo tusalon'],
+    // precios: también directo
+    ['¿Cuánto cuesta TuSalón?', 'es', 'Precios y planes → precios tusalon'],
+    ['precio para mi peluquería', 'es', 'Precios y planes → precios tusalon'],
+    ['cuanto cuesta para mi liga', 'es', 'Precios y planes → precios tuvocalia ligas'],
+    ['¿Cuánto cuesta?', 'es', 'Precios y planes → espera p1'],
+    ['Hola Tukán, quiero saber más de WhatsApp Tukán.', 'es', 'Info WhatsApp Tukán → precios whatsapp tukan'],
+] as [$texto, $idioma, $espera]) {
+    $x = directo($flujos, $texto, $idioma);
+    ok($x === $espera, "«{$texto}» ($idioma) → «{$espera}» (salió «{$x}»)");
+}
+$f = $flujos['Pedir demo'];
+$pasos = Traducir::pasos($f, 'es');
+$r = Flujos::avanzar((int) $f['id'], $pasos, null, 'Hola Tukán, quiero una demo de TuSalón para mi peluquería.', '', null, 'Tukán Software', 'es');
+ok($r['fin'] && $r['salidas'][0]['tipo'] === 'archivo' && str_contains($r['salidas'][0]['texto'], 'TuSalon') && str_contains($r['salidas'][1]['texto'], 'tusalon.tukanec.com/?r=registro'),
+   'el mensaje de la captura recibe el PDF de TuSalón y el enlace de su demo (sin el menú)');
+$r = Flujos::avanzar((int) $f['id'], $pasos, 'p1', 'tengo una peluquería', '', null, 'Tukán Software', 'es');
+ok(in_array('demo tusalon', $r['etiquetas'], true), 'en el menú, escribir «tengo una peluquería» en vez de tocar un botón también va directo');
+$r = Flujos::avanzar((int) $f['id'], $pasos, 'p1', 'xyz', '', null, 'Tukán Software', 'es');
+ok($r['esperando'] === 'p1' && !$r['etiquetas'], 'si no se entiende, vuelve a mostrar el menú');
+$r = Flujos::avanzar((int) $f['id'], $pasos, 'p1', 'Belleza y spa', '', null, 'Tukán Software', 'es');
+ok($r['esperando'] === 'p2', 'tocar un botón sigue igual');
+$r = Flujos::avanzar((int) $f['id'], $pasos, null, 'quiero una demo para mi veterinaria', '', null, 'Tukán Software', 'es');
+ok($r['esperando'] === 'p21' && str_contains($r['salidas'][0]['texto'], 'TuVeterinaria') && str_contains($r['salidas'][1]['texto'], 'ciudad'), 'TuVeterinaria: dice qué es y pide nombre del negocio y ciudad');
+$r = Flujos::avanzar((int) $f['id'], $pasos, 'p21', 'Peluquería Bella, Quito', '', null, 'Tukán Software', 'es');
+ok($r['persona'] && $r['guardar'] === [['notas', 'Peluquería Bella, Quito']], 'la respuesta abierta se guarda tal cual (no salta aunque diga «peluquería») y pasa a una persona');
+foreach (['Pedir demo' => ChatbotsTukan::DEMO_DIRECTO, 'Precios y planes' => ChatbotsTukan::PRECIOS_DIRECTO] as $n => $mapa) {
+    $ids = array_column(Flujos::pasos($flujos[$n]), 'directo', 'id');
+    foreach (array_unique($mapa) as $pid) {
+        ok(!empty($ids[$pid]), "$n $pid: guardado con sus palabras para ir directo");
+    }
+}
+ok(count(Flujos::pasos($flujos['Pedir demo'])) <= Flujos::MAX_PASOS, 'Pedir demo cabe en el máximo de pasos');
+ok(Flujos::pasoDirecto([['id' => 'p2', 'directo' => 'peluqueria'], ['id' => 'p3', 'directo' => 'peluqueria de mascotas']], 'tengo una Peluquería de mascotas') === 'p3'
+   && Flujos::pasoDirecto([['id' => 'p2', 'directo' => 'spa']], 'espalda') === null, 'pasoDirecto: gana la más larga; solo palabras completas');
+$pp = Flujos::limpiarPasos([['id' => 'p1', 'tipo' => 'mensaje', 'texto' => 'hola', 'directo' => " Peluquería ,barbería,, peluquería"]]);
+ok(($pp[0]['directo'] ?? '') === 'peluquería, barbería', 'el editor guarda las palabras para ir directo limpias y sin repetir');
 
 $db->exec("DELETE FROM empresas WHERE id = $e");
 echo $mal === 0 ? "CHATBOTS TUKAN: TODO BIEN ($bien pruebas)\n" : "CHATBOTS TUKAN: $mal FALLAS de " . ($bien + $mal) . "\n";

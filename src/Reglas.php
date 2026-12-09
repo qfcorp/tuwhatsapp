@@ -141,7 +141,7 @@ final class Reglas
                 $r[] = mb_substr($p, 0, 40);
             }
         }
-        return array_slice($r, 0, 100);
+        return array_slice($r, 0, 200);   // (9 dic 2026) 200: «Pedir demo» lleva el nombre de cada programa
     }
 
     /** Busca palabras completas, sin importar mayúsculas ni tildes ("cotización" = "cotizacion"). */

@@ -1,3 +1,11 @@
+## 9 dic 2026 · Chatbots que van directo (no vuelven a preguntar)
+- [x] Problema (captura de dimi): «Hola Tukán, quiero una demo de TuSalón para mi peluquería» recibía igual «¿Qué tipo de negocio tienes?». Ahora cada paso de un chatbot tiene «Ir directo a este paso» (campo `directo`, `Flujos::pasoDirecto`): si el mensaje que lo arranca, o lo que el cliente escribe en vez de tocar un botón, trae una de esas palabras, salta ahí (gana la más larga). Editor: `app/vistas/flujo.php`.
+- [x] Chatbots de Tukán: sinónimos por programa y tipo de negocio en 5 idiomas en `ChatbotsTukan::DIRECTO`; `DEMO_DIRECTO` y `PRECIOS_DIRECTO` dicen a qué paso va cada programa. «Pedir demo» suma TuGym, TuConsultorio, TuCondominio, Flota Tukán, TuVeterinaria, TuConsultorio Dental, TuÓptica, TuAbogado, TuGuardería Infantil, TuTour e TuInmobiliaria (dice qué es, pide nombre del negocio y ciudad y pasa a una persona), TuBroadcast (se compra) y los que se cotizan. «Pedir demo» también arranca con «<programa> demo» en inglés (antes lo tomaba «Precios y planes»). «Info <programa>» arranca también con «saber más de <programa>».
+- [x] `Reglas::listaPalabras` hasta 200 palabras; palabras clave del editor hasta 6000 letras.
+- [x] Pruebas: `tests/prueba_chatbots_tukan.php` con todos los mensajes de los botones «Pedir demo» de tukansoftware.com (es/en) y mensajes escritos a mano. Manual (capítulo 10) y presentación regenerados.
+- [ ] Instalar: `git pull` + `php deploy/chatbots_tukan.php` (vuelve a poner los chatbots de Tukán con lo nuevo).
+- [ ] Idea: los enlaces de demo propios de los programas nuevos (hoy su demo la prepara una persona).
+
 ## 9 dic 2026 · Bot de soporte: robot automático del Panel
 - [x] Si el Panel trabaja en modo «Aplicar solo», el cliente recibe la respuesta del robot (listo / pregunta / se lo paso a una persona) en vez de «Recibido, lo revisamos». Cuando el robot pregunta, la conversación queda en `aclarar:N` y lo próximo que escribe el cliente va al Panel como aclaración (`accion: aclarar`); con *3* lo atiende una persona. Si no puede, pasa a una persona (el bot calla 4 h).
 - [x] `db/schema.sql`: `soporte_estado` acepta `aclarar:N`. Pruebas: `tests/prueba_soporte.php` 127/127.

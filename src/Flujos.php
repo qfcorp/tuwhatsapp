@@ -17,6 +17,10 @@ use RuntimeException;
  * Cada paso puede además poner una etiqueta y mover la conversación a una etapa del embudo.
  * (23 nov 2026) Cada paso puede llevar un archivo (PDF, foto o video): se manda justo antes del texto del paso.
  * "siguiente" vacío = el paso que sigue en la lista; "fin" = terminar.
+ * (9 dic 2026, pedido de Dimitry) «Ir directo aquí si el mensaje dice…» (campo 'directo' del paso): si el mensaje que arranca el
+ * chatbot (o lo que el cliente escribe en vez de tocar un botón) ya trae una de esas palabras, el chatbot salta a ese paso sin
+ * hacer las preguntas de antes. Ej.: «quiero una demo de TuSalón para mi peluquería» → directo a la demo de TuSalón.
+ * Si varias coinciden, gana la palabra más larga («peluquería de mascotas» le gana a «peluquería»).
  *
  * Arranca cuando el cliente escribe una palabra clave (disparador "palabras") o en su primer mensaje (disparador "nuevo").
  * Mientras espera una respuesta, el estado queda en el contacto (flujo_id, flujo_paso) por 24 horas.
@@ -258,6 +262,10 @@ final class Flujos
             if (isset(Embudo::ETAPAS[$etapa])) {
                 $paso['etapa'] = $etapa;
             }
+            $directo = implode(', ', Reglas::listaPalabras((string) ($p['directo'] ?? '')));
+            if ($directo !== '') {
+                $paso['directo'] = $directo;
+            }
             $pasos[] = $paso;
         }
         if (count($pasos) > self::MAX_PASOS) {
@@ -345,17 +353,20 @@ final class Flujos
         }
         $ir = null;
         if ($esperando === null || !isset($porId[$esperando])) {
-            $ir = $pasos[0]['id'];
+            $ir = self::pasoDirecto($pasos, $texto) ?? $pasos[0]['id'];   // (9 dic 2026) si ya dijo qué quiere, va directo
         } else {
             $p = $pasos[$porId[$esperando]];
             if ($p['tipo'] === 'botones') {
                 $k = self::opcionTocada($flujoId, $p, $texto, $idBoton);
-                if ($k === null) {   // no eligió una opción: se repite la pregunta
+                if ($k === null && $idBoton === '' && ($d = self::pasoDirecto($pasos, $texto, $p['id'])) !== null) {
+                    $ir = $d;   // escribió «peluquería» en vez de tocar «Belleza y spa»: directo a ese paso
+                } elseif ($k === null) {   // no eligió una opción: se repite la pregunta
                     $r['salidas'][] = self::salidaBotones($flujoId, $p, FrasesCliente::t('elige_boton', $idioma), $negocio);
                     $r['esperando'] = $p['id'];
                     return $r;
+                } else {
+                    $ir = self::destino($pasos, $porId, $p['id'], (string) ($p['opciones'][$k]['ir_a'] ?? ''));
                 }
-                $ir = self::destino($pasos, $porId, $p['id'], (string) ($p['opciones'][$k]['ir_a'] ?? ''));
             } elseif ($p['tipo'] === 'formulario') {
                 if (!str_starts_with($idBoton, 'form:')) {   // escribió otra cosa: se le vuelve a mandar el formulario
                     $r['salidas'][] = ['tipo' => 'formulario', 'texto' => self::rellenar((string) $p['texto'], $negocio), 'paso' => $p];
@@ -436,6 +447,27 @@ final class Flujos
         }
         $r['fin'] = true;
         return $r;
+    }
+
+    /**
+     * (9 dic 2026) El paso al que el mensaje lleva directo (campo «directo»: palabras separadas por comas), o null.
+     * Gana la palabra más larga que aparece; empate: el primer paso de la lista. Palabras completas, sin tildes ni mayúsculas.
+     */
+    public static function pasoDirecto(array $pasos, string $texto, string $menos = ''): ?string
+    {
+        $mejor = null;
+        $largo = 0;
+        foreach ($pasos as $p) {
+            if (empty($p['directo']) || $p['id'] === $menos) {
+                continue;
+            }
+            $n = Reglas::palabraMasLarga($texto, Reglas::listaPalabras((string) $p['directo']));
+            if ($n > $largo) {
+                $mejor = (string) $p['id'];
+                $largo = $n;
+            }
+        }
+        return $mejor;
     }
 
     /** A dónde va después de un paso: el elegido, el siguiente de la lista, o null (fin). */
