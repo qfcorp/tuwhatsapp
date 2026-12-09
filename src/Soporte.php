@@ -359,6 +359,26 @@ final class Soporte
             return 'Soporte: canceló';
         }
 
+        // (9 dic 2026) Robot automático: el cliente contesta la pregunta que le hizo el robot sobre su pedido
+        if ($esTexto && is_string($estado) && str_starts_with($estado, 'aclarar:') && trim($texto) !== '') {
+            if ($limpio === '3') {
+                return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, 'Listo, ya aviso a una persona del equipo. Te escribe por aquí en cuanto pueda.');
+            }
+            $solId = (int) substr($estado, 8);
+            $r = self::llamar(['accion' => 'aclarar', 'numero_id' => $reg['numero_id'], 'telefono' => preg_replace('/\D+/', '', (string) $contacto['telefono']),
+                               'solicitud' => $solId, 'texto' => mb_substr(trim($texto), 0, 1000)], self::ESPERA_PANEL, $http);
+            if (!empty($r['ok'])) {
+                return self::respuestaRobot($db, $linea, $contacto, $texto, $ahora, $decir, $fija, $r, $solId);
+            }
+            $fija('menu');
+            if (($r['codigo'] ?? '') === 'datos' && !empty($r['error'])) {
+                $decir((string) $r['error'] . "\nSi es otro pedido, mándamelo de nuevo, o escribe *menu*.");
+                return 'Soporte: aclaración no aceptada';
+            }
+            return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir,
+                'Recibí tu respuesta, pero no pude registrarla ahora. Una persona del equipo la revisa y te escribe por aquí.', 'Soporte: el Panel no contestó la aclaración, lo atiende una persona');
+        }
+
         // Preguntas frecuentes (sin IA): el número elige el tema; «menu» vuelve
         if ($esTexto && $estado === 'faq' && preg_match('/^\d{1,2}$/', $limpio) === 1) {
             $i = (int) $limpio - 1;
@@ -503,6 +523,9 @@ final class Soporte
             return 'Soporte: mensaje vacío';
         }
         $r = self::llamar($body, self::ESPERA_PANEL, $http);
+        if (!empty($r['ok']) && !empty($r['auto']) && trim((string) ($r['mensaje_cliente'] ?? '')) !== '') {   // (9 dic 2026) modo automático: contesta el robot
+            return self::respuestaRobot($db, $linea, $contacto, $texto, $ahora, $decir, $fija, $r, (int) ($r['solicitud'] ?? 0));
+        }
         if (!empty($r['ok'])) {
             $fija('menu');
             $resumen = trim((string) preg_replace('/\s+/u', ' ', (string) ($r['resumen'] ?? '')));
@@ -529,6 +552,27 @@ final class Soporte
         // Panel caído u otro error: el mensaje no se pierde, queda en el chat y lo ve una persona
         return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir,
             'Recibimos tu mensaje, pero no pude registrarlo ahora. Una persona del equipo lo revisa y te escribe por aquí.', 'Soporte: el Panel no contestó, lo atiende una persona');
+    }
+
+    /**
+     * (9 dic 2026) Lo que decidió el robot automático del Panel: aplicada (listo), preguntando (espera la aclaración del cliente)
+     * o a_persona (no pudo: se pasa a una persona). El texto para el cliente lo arma el Panel.
+     */
+    private static function respuestaRobot(PDO $db, array $linea, array $contacto, string $texto, DateTimeImmutable $ahora, callable $decir, callable $fija, array $r, int $solId): string
+    {
+        $msj = trim((string) ($r['mensaje_cliente'] ?? ''));
+        $auto = (string) ($r['auto'] ?? '');
+        if ($auto === 'preguntando' && $solId > 0) {
+            $fija('aclarar:' . $solId);
+            $decir($msj);
+            return 'Soporte: el robot le preguntó al cliente (pedido #' . $solId . ')';
+        }
+        if ($auto === 'a_persona') {
+            return self::aPersona($db, $linea, $contacto, $texto, $ahora, $decir, $msj !== '' ? $msj : 'Ya aviso a una persona del equipo para que lo revise.', 'Soporte: el robot no pudo (pedido #' . $solId . '), lo atiende una persona');
+        }
+        $fija('menu');
+        $decir(($msj !== '' ? $msj : '¡Listo! ✅') . "\n\n¿Algo más? Mándalo, o escribe *menu*.");
+        return 'Soporte: el robot lo hizo solo (pedido #' . $solId . ')';
     }
 
     /** Pasa la conversación a una persona: el bot calla un rato y suena el aviso normal del equipo. */

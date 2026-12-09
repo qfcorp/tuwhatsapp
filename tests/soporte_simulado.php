@@ -51,6 +51,10 @@ if ($accion === 'crear') {
     if (str_contains($texto, 'LIMITE')) sale(200, ['ok' => false, 'codigo' => 'limite']);
     if (str_contains($texto, 'ADJUNTO')) sale(200, ['ok' => false, 'codigo' => 'adjunto']);
     if (str_contains($texto, 'CAIDO')) { http_response_code(500); echo '<html>error</html>'; exit; }
+    // (9 dic 2026) modo automático del Panel
+    if (str_contains($texto, 'AUTO_OK')) sale(200, ['ok' => true, 'solicitud' => 50, 'duplicada' => false, 'estado' => 'aplicada', 'tipo' => 'vocalia', 'resumen' => 'Acta', 'avisados' => 1, 'auto' => 'aplicada', 'mensaje_cliente' => '¡Listo! ✅ Acta cargada: A 2 - 1 B.']);
+    if (str_contains($texto, 'AUTO_PREG')) sale(200, ['ok' => true, 'solicitud' => 51, 'duplicada' => false, 'estado' => 'preguntando', 'tipo' => 'vocalia', 'resumen' => 'Acta', 'avisados' => 1, 'auto' => 'preguntando', 'mensaje_cliente' => '🤖 Antes de cargarlo necesito que me aclares: ¿quién hizo el gol 7?']);
+    if (str_contains($texto, 'AUTO_NO')) sale(200, ['ok' => true, 'solicitud' => 52, 'duplicada' => false, 'estado' => 'pendiente', 'tipo' => 'otro', 'resumen' => '?', 'avisados' => 1, 'auto' => 'a_persona', 'mensaje_cliente' => 'No pude hacerlo solo: no entendí qué hay que hacer. Ya se lo pasé a una persona del equipo.']);
     $vistos = $log . '.vistos';
     $ya = is_file($vistos) ? (array) json_decode((string) file_get_contents($vistos), true) : [];
     $ref = (string) ($d['ref_externa'] ?? '');
@@ -58,5 +62,10 @@ if ($accion === 'crear') {
     $n = $dup ? $ya[$ref] : count($ya) + 1;
     if ($ref !== '') { $ya[$ref] = $n; file_put_contents($vistos, json_encode($ya)); }
     sale(200, ['ok' => true, 'solicitud' => $n, 'duplicada' => $dup, 'estado' => 'pendiente', 'tipo' => 'vocalia', 'resumen' => 'Acta recibida: ' . mb_substr($texto, 0, 40), 'avisados' => 1]);
+}
+if ($accion === 'aclarar') {
+    file_put_contents($log . '.aclarar', json_encode(['solicitud' => $d['solicitud'] ?? null, 'texto' => $d['texto'] ?? null]) . "\n", FILE_APPEND | LOCK_EX);
+    if (str_contains((string) ($d['texto'] ?? ''), 'Juan')) sale(200, ['ok' => true, 'solicitud' => (int) $d['solicitud'], 'auto' => 'aplicada', 'mensaje_cliente' => '¡Listo! ✅ Acta cargada con el gol de Juan.']);
+    sale(200, ['ok' => true, 'solicitud' => (int) $d['solicitud'], 'auto' => 'preguntando', 'mensaje_cliente' => '🤖 Todavía no entiendo: ¿quién hizo el gol 7?']);
 }
 sale(422, ['ok' => false, 'codigo' => 'datos']);
