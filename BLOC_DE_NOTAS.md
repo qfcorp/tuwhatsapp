@@ -1,3 +1,8 @@
+## 9 dic 2026 · Bot de soporte: robot automático del Panel
+- [x] Si el Panel trabaja en modo «Aplicar solo», el cliente recibe la respuesta del robot (listo / pregunta / se lo paso a una persona) en vez de «Recibido, lo revisamos». Cuando el robot pregunta, la conversación queda en `aclarar:N` y lo próximo que escribe el cliente va al Panel como aclaración (`accion: aclarar`); con *3* lo atiende una persona. Si no puede, pasa a una persona (el bot calla 4 h).
+- [x] `db/schema.sql`: `soporte_estado` acepta `aclarar:N`. Pruebas: `tests/prueba_soporte.php` 127/127.
+- [ ] Instalar (`git pull` + `psql -f db/schema.sql`).
+
 ## 6 dic 2026 · Recarga de IA
 - [x] Módulo `recarga_ia` (`src/RecargaIa.php`, entrada en `src/Modulos.php`, dentro del plan «Todo incluido + IA», necesita `ia`). Si se acaba la IA del mes, el administrador recarga con tarjeta (Plux vía Panel Tukán Central) y la IA sigue ese mes. $5 + IVA por recarga, suma $5 de IA; máximo 10 al mes. Ajustes: `ia_recarga_precio`, `ia_paquete_usd`, `ia_recargas_max_mes`. Android/iPhone: solo % usado.
 - [x] Manual: capítulo 34 «Recarga de IA» (`docs/nuevo/recarga_ia.md`); presentación: diapositiva nueva; PDF regenerados. README con la fila nueva. Sin precios en manual ni presentación.

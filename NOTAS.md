@@ -592,6 +592,7 @@ Pedido de Dimitry: «asegúrate que el chatbot tenga uno para la tienda, no hab�
 - Menú: 1 subir foto/vocalía, 2 actualizar lista, 3 hablar con una persona (el bot calla 4 h), 4 ventas (24 h). «menu» siempre vuelve.
 - Si el Panel no contesta, el mensaje no se pierde: pasa a una persona. Nada se aplica sin que Dimitry apruebe en Telegram (eso lo hace el Panel).
 - Pruebas: `tests/prueba_soporte.php` (70) con `tests/soporte_simulado.php` (Panel de mentira). Suite completa: todo en 0 mal.
+- (9 dic 2026) Robot automático: si el Panel contesta `auto` y `mensaje_cliente`, eso se le dice al cliente; `preguntando` deja la conversación en `aclarar:N` y la respuesta del cliente va como `accion: aclarar`; `a_persona` pasa a una persona.
 
 ## 29 nov 2026 — Chatbot «Títulos vMix a medida» y el chatbot más específico gana
 Pedido de Dimitry: un segmento en la tienda para pedir títulos vMix a medida y exclusivos, con formulario hacia el WhatsApp de Tukán, y un

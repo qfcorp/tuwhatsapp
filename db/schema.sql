@@ -910,7 +910,8 @@ CREATE TABLE IF NOT EXISTS soporte_estado (
 );
 -- (29 nov 2026) preguntas frecuentes del menú («faq») y elegir con qué cliente se habla («cliente», equipo de Tukán)
 ALTER TABLE soporte_estado DROP CONSTRAINT IF EXISTS soporte_estado_estado_check;
-ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'cliente', 'humano', 'ventas'));
+ALTER TABLE soporte_estado ADD CONSTRAINT soporte_estado_estado_check CHECK (estado IN ('menu', 'foto', 'lista', 'faq', 'cliente', 'humano', 'ventas') OR estado ~ '^aclarar:[0-9]{1,9}$');
+-- (9 dic 2026) «aclarar:N»: el robot automático del Panel le preguntó algo al cliente sobre su pedido N y espera la respuesta
 
 -- =====================================================================
 -- (29 nov 2026) Módulo Diagnóstico de entregas (src/Diagnostico.php): mensajes fallidos con el error de Meta explicado,
