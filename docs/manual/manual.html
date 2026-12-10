@@ -66,7 +66,7 @@
     <li>Cobros: tarjeta (Plux o Payphone), enlace de pago y transferencia</li>
     <li>Pago con tarjeta por Plux: cómo inscribirte y cómo paga el cliente</li>
     <li>El cliente compra solo por WhatsApp</li>
-    <li>Chatbots por pasos</li>
+    <li>Chatbots por pasos (ahora van directo si el cliente ya dijo lo que quiere)</li>
     <li>Agente con IA que contesta solo (extra)</li>
     <li>Pregúntale a la IA y resumen de cada mañana (extra)</li>
     <li>Llamadas de WhatsApp</li>
@@ -345,6 +345,14 @@
         <li>Para cambiarlo, sube otro; para sacarlo, marca <b>Quitar el adjunto</b>.</li>
         <li><b>Probar</b> te muestra 📎 y el nombre del archivo que se mandaría.</li>
         <li>Ejemplo: un chatbot «Precios» con botones por producto, y en cada opción el PDF de ese producto.</li>
+      </ul>
+      <h3>Ir directo, sin volver a preguntar <span class="nuevo">NUEVO</span></h3>
+      <p>Si el cliente ya dice lo que quiere, el chatbot <b>no le vuelve a preguntar</b>: salta directo al paso que corresponde. En cada paso abre <b>Ir directo a este paso</b> y escribe las palabras separadas por comas (por ejemplo <i>peluquería, barbería, tusalon</i>).</p>
+      <ul>
+        <li>Funciona con el mensaje que arranca el chatbot y cuando el cliente escribe en vez de tocar un botón.</li>
+        <li>No importan tildes ni mayúsculas. Si coinciden varias, gana la más larga: «peluquería de mascotas» le gana a «peluquería».</li>
+        <li>Si no reconoce ninguna, el chatbot sigue normal desde el primer paso.</li>
+        <li>Ejemplo real de Tukán: «Hola Tukán, quiero una demo de TuSalón para mi peluquería» recibe al instante el PDF y el enlace de la demo de TuSalón, sin el menú «¿Qué tipo de negocio tienes?».</li>
       </ul>
       <h3>Cómo crear uno</h3>
       <ol>

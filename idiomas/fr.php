@@ -2842,4 +2842,7 @@ return [
     'Instagram: falta el ID de la cuenta.' => 'Instagram : l’ID du compte manque.',
     'Instagram no devolvió el número de la publicación.' => 'Instagram n’a pas renvoyé le numéro de la publication.',
     'Instagram no pudo procesar la imagen. Suele pasar si la dirección pública del programa no se alcanza desde internet o si la imagen no es JPG.' => 'Instagram n’a pas pu traiter l’image. Cela arrive souvent si l’adresse publique du programme n’est pas accessible depuis internet ou si l’image n’est pas un JPG.',
+    'Ir directo a este paso (opcional)' => 'Aller directement à cette étape (facultatif)',
+    'Si el mensaje ya dice alguna de estas palabras, el chatbot salta aquí sin hacer las preguntas de antes' => 'Si le message contient déjà l’un de ces mots, le chatbot saute ici sans poser les questions précédentes',
+    'Separadas por comas. Sin importar tildes ni mayúsculas. Si varias coinciden, gana la más larga.' => 'Séparés par des virgules. Les accents et les majuscules ne comptent pas. Si plusieurs correspondent, le plus long l’emporte.',
 ];
