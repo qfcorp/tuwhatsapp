@@ -1157,6 +1157,12 @@ UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = 
     WHERE modulos NOT LIKE '%avisos_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_avisos_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_avisos_tukan');
 
+-- (11 dic 2026) Bienvenida de Tukán: módulo incluido en los dos planes ($0). Igual que Avisos de Tukán: se agrega UNA sola vez a las cuentas que ya existían
+-- (la marca en ajustes evita volver a encenderlo si Tukán lo apaga después). Idempotente.
+UPDATE empresas SET modulos = trim(both ',' from modulos || CASE WHEN modulos = '' THEN '' ELSE ',' END || 'bienvenida_tukan')
+    WHERE modulos NOT LIKE '%bienvenida_tukan%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_bienvenida_tukan');
+INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_bienvenida_tukan', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_bienvenida_tukan');
+
 
 -- =====================================================================
 -- (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): el dueño da órdenes por voz o texto y aprueba un borrador. Idempotente.

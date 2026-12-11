@@ -529,6 +529,39 @@ if (PHP_SAPI !== 'cli' && !defined('TUWA_SIN_SESION')) {
 }
 
 // ---------------------------------------------------------------------
+// Bienvenida de Tukán (11 dic 2026): copia sin cambios de tukan-central/compartido/tukan_bienvenida.php (guía: compartido/LEEME_BIENVENIDA.md).
+// Cuando alguien crea una cuenta nueva (demo o prueba), su ADMINISTRADOR ve una ventana «Estamos para ayudarte en tus primeros pasos» con un botón al
+// WhatsApp de soporte de Tukán, y un botoncito «💬 ¿Ayuda?» mientras la cuenta tenga 30 días o menos (empresas.creado). A diferencia de los avisos, SÍ sale en
+// las cuentas en estado «demo» (son justo las nuevas) y en la app de iPhone (es un contacto de soporte, no una compra). No sale a los agentes, al personal de
+// Tukán (super) ni a la cuenta de muestra de Google. Solo la parte web (la dibuja app/vistas/_diseno.php). El idioma es tukan_idioma_actual().
+// ---------------------------------------------------------------------
+if (PHP_SAPI !== 'cli' && !defined('TUWA_SIN_SESION')) {
+    require_once RAIZ . '/src/tukan_bienvenida.php';
+    tukan_bienvenida_config([
+        'programa' => nombre_programa(),   // «WhatsApp Tukán» en la web, «Tukán Mensajes» dentro de las apps
+        'usuario'  => function (): ?array {
+            if (empty($_SESSION['usuario_id']) && !is_string($_COOKIE[\TuWhatsApp\Sesiones::COOKIE] ?? null)) {
+                return null;   // visita sin sesión: ni siquiera se toca la base
+            }
+            $u = usuario();
+            if (!$u || ($u['rol'] ?? '') !== 'admin' || !empty($u['super'])) {
+                return null;
+            }
+            $e = empresa_actual();
+            if (!$e || cuenta_muestra($e)) {
+                return null;
+            }
+            return ['id' => (string) $u['id'], 'nombre' => (string) $u['nombre']];
+        },
+        'cliente'  => function (): ?array {
+            $e = empresa_actual();
+            return $e ? ['ref' => (string) $e['id'], 'nombre' => (string) $e['nombre'], 'creado' => (string) ($e['creado'] ?? '')] : null;
+        },
+        'activo'   => fn () => modulo('bienvenida_tukan'),   // módulo por cliente (Tukán lo apaga desde el Panel o «Clientes»)
+    ]);
+}
+
+// ---------------------------------------------------------------------
 // Idiomas (pieza compartida Tukán Idiomas): español, inglés, francés, portugués e italiano.
 // Botón 🌐 arriba; la página se arma en español y se traduce al final con idiomas/xx.php.
 // ---------------------------------------------------------------------
