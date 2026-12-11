@@ -2648,6 +2648,9 @@ return [
     'Aviso urgente sin leer' => 'Alerta urgente não lido',
     'Ver aviso' => 'Ver alerta',
     'Avisos de Tukán' => 'Avisos da Tukán',
+    // Bienvenida de Tukán (11 dic 2026): nombre y descripción del módulo (los textos de la ventana vienen en la pieza)
+    'Bienvenida de Tukán' => 'Boas-vindas da Tukán',
+    'Al crear la cuenta, saluda al dueño y le ofrece ayuda de Tukán Software por WhatsApp en sus primeros pasos. Va en todos los planes; se puede apagar.' => 'Ao criar a conta, cumprimenta o dono e oferece a ajuda da Tukán Software por WhatsApp nos primeiros passos. Vai em todos os planos; pode ser desligado.',
     'Las novedades, promociones y recordatorios de Tukán Software llegan a los administradores en una ventana al entrar (una por día) y en la campanita. Va en todos los planes; se puede apagar.' => 'As novidades, promoções e lembretes da Tukán Software chegam aos administradores numa janela ao entrar (uma por dia) e no sininho. Vem em todos os planos; pode ser desligado.',
     'Avisos' => 'Alertas',
     // (6 dic 2026, voz) «Dímelo por voz»

@@ -39,6 +39,11 @@ final class Modulos
         'avisos_tukan' => ['Avisos de Tukán',
                  'Ventana al entrar (máximo una por día) y campanita 🔔 para los administradores, con las novedades, promociones y recordatorios que manda Tukán Software.',
                  []],
+        // (11 dic 2026) Bienvenida de Tukán (src/tukan_bienvenida.php): saludo con botón al WhatsApp de soporte de Tukán al administrador de una cuenta
+        // nueva (30 días o menos). Sin precio, incluido en los dos planes; se apaga por cliente. El cliente no lo ve en «Qué incluye» (OCULTOS_AL_CLIENTE).
+        'bienvenida_tukan' => ['Bienvenida de Tukán',
+                 'Al crear la cuenta, saluda al dueño y le ofrece ayuda de Tukán Software por WhatsApp en sus primeros pasos. Va en todos los planes; se puede apagar.',
+                 []],
         // (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php): va dentro del extra de IA (necesita `ia`; sin él se ve «necesita el extra de IA»). Precio 0.
         'voz' => ['Dímelo por voz',
                  'Da órdenes por nota de voz o por texto desde tu celular o desde el panel («cotízale a Ana 2 cortes», «recuérdales a los que deben») y recibe el borrador listo para aprobar con un toque. Nada se manda sin tu aprobación. Necesita el extra de IA.',
@@ -66,7 +71,7 @@ final class Modulos
     ];
 
     /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
-    public const OCULTOS_AL_CLIENTE = ['avisos_tukan'];
+    public const OCULTOS_AL_CLIENTE = ['avisos_tukan', 'bienvenida_tukan'];
 
     /** Vienen APAGADOS, ni la demo ni ningún plan los traen (9 nov 2026): la factura electrónica se enciende como extra. */
     public const SOLO_A_PEDIDO = ['facturacion'];
@@ -76,14 +81,14 @@ final class Modulos
      * clave => [nombre, precio, números, usuarios, extras incluidos, tope de IA en dólares]
      */
     public const PLANES = [
-        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan', 'resenas'], 3],      // (10 nov 2026) antes $20; (6 dic 2026) + resenas
-        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'voz', 'resenas', 'redes', 'marketing', 'recarga_ia'], 3], // (10 nov 2026) antes $25; (6 dic 2026) + voz, resenas, redes, marketing
+        'todo'    => ['Todo incluido', 15, 1, 50, ['pasos_avanzados', 'transcripcion', 'avisos_tukan', 'bienvenida_tukan', 'resenas'], 3],      // (10 nov 2026) antes $20; (6 dic 2026) + resenas
+        'todo_ia' => ['Todo incluido + IA', 20, 1, 50, ['ia', 'pasos_avanzados', 'transcripcion', 'avisos_tukan', 'bienvenida_tukan', 'voz', 'resenas', 'redes', 'marketing', 'recarga_ia'], 3], // (10 nov 2026) antes $25; (6 dic 2026) + voz, resenas, redes, marketing
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0, 'marketing' => 0, 'recarga_ia' => 0];   // (6 dic 2026) voz, resenas, redes
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'bienvenida_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0, 'marketing' => 0, 'recarga_ia' => 0];   // (6 dic 2026) voz, resenas, redes
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
-    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'],
+    public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'], 'bienvenida_tukan' => ['👋', 'Extras'],
         'voz' => ['🎙️', 'Extras'], 'resenas' => ['⭐', 'Automático'], 'redes' => ['📣', 'Extras'], 'marketing' => ['📅', 'Extras'], 'recarga_ia' => ['🔋', 'Extras']];   // (6 dic 2026) voz, resenas, redes
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [

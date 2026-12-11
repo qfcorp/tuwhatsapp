@@ -1,6 +1,13 @@
 # WhatsApp Tukán — Estado y pasos para continuar
 *Actualizado: 4 dic 2026 (noche)*
 
+## 11 dic 2026 · Bienvenida de Tukán conectada (saludo con WhatsApp a las cuentas nuevas)
+- `src/tukan_bienvenida.php` (copia SIN cambios de tukan-central/compartido, v1; `cmp` igual). Bloque en `app/bootstrap.php` junto a Avisos (solo parte web: no corre donde se define `TUWA_SIN_SESION`) y `tukan_bienvenida_html()` antes de `</body>` en `app/vistas/_diseno.php` (no en `aceptar` ni `bloqueada`). Idioma: `tukan_idioma_actual()` (por defecto de la pieza); los textos de la ventana ya vienen traducidos.
+- Sale al administrador (`rol = admin`, no super) de una cuenta con `empresas.creado` de hace 30 días o menos. A diferencia de Avisos, SÍ sale en cuentas en estado «demo» (son justo las nuevas) y en la app de iPhone (es soporte, no una compra); NO sale a agentes, al personal de Tukán (super) ni a la cuenta de muestra de Google (`muestra`).
+- Módulo **`bienvenida_tukan`**: en `Modulos::LISTA`, dentro de `todo` y `todo_ia`, precio 0, grupo Extras, en `OCULTOS_AL_CLIENTE`. `db/schema.sql` lo agrega UNA vez a las cuentas existentes (marca `migr_modulos_bienvenida_tukan` en `ajustes`); se apaga por cliente. Nombre y descripción en `idiomas/en|fr|pt|it.php`.
+- Pruebas: `tests/prueba_bienvenida.sh` (nuevo, 17 OK: módulo, quién la ve y quién no, migración); `prueba_logica` +5 y listas de módulos de `prueba_logica`/`prueba_web.sh` con `bienvenida_tukan`. `prueba_resenas.php` ya fallaba en main (2 fallas por la hora), `qpdf` no está en el equipo de pruebas.
+- [ ] Instalar: `git pull` + `psql -f db/schema.sql` (enciende el módulo en las cuentas existentes, una sola vez).
+
 ## 4 dic 2026 (noche) — Avisos de Tukán conectados (ventana al entrar y campanita para administradores)
 - `src/tukan_avisos.php` (copia SIN cambios de tukan-central/compartido, v1). Bloque en `app/bootstrap.php` antes del idioma: `tukan_avisos_config()` + `tukan_avisos_iniciar()`; solo en la parte web (no corre donde se define `TUWA_SIN_SESION`: API, API v2, MCP, webhook, Plux, tienda, Telegram, FCM). Campanita en `.tk-usuario` de `app/vistas/_diseno.php` (no en `aceptar` ni `bloqueada`).
 - Módulo **`avisos_tukan`** (no `avisos`: ya hay avisos del celular/correo/Telegram): en `Modulos::LISTA`, dentro de `todo` y `todo_ia`, precio 0, grupo Extras. `Modulos::OCULTOS_AL_CLIENTE` lo esconde de «Qué incluye» (`cuenta.php`) y del texto del plan (`PagosCentral::planes`). `db/schema.sql` lo agrega UNA vez a las cuentas existentes (marca `migr_modulos_avisos_tukan` en `ajustes`). Se apaga por cliente y no cambia el precio.
