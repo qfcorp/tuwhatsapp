@@ -16,7 +16,7 @@ $accion = (string) ($_REQUEST['action'] ?? '');
 if ($accion === 'db-stats') { echo json_encode(['db-stats' => ['total_links' => (string) count($db), 'total_clicks' => '0'], 'statusCode' => 200]); exit; }
 if ($accion !== 'shorturl') { http_response_code(400); echo '{"message":"Unknown action"}'; exit; }
 $url = (string) ($_REQUEST['url'] ?? ''); $kw = strtolower((string) ($_REQUEST['keyword'] ?? ''));
-foreach ($db as $k => $u) { if ($u === $url) { echo json_encode(['status' => 'fail', 'code' => 'error:url', 'url' => ['keyword' => $k, 'url' => $u], 'message' => 'already exists', 'statusCode' => 200]); exit; } }
-if (isset($db[$kw]) || in_array($kw, ['admin', 'api'], true)) { echo json_encode(['status' => 'fail', 'code' => 'error:keyword', 'message' => "Short URL $kw already exists in database or is reserved", 'statusCode' => 200]); exit; }
+foreach ($db as $k => $u) { if ($u === $url) { http_response_code(409); echo json_encode(['status' => 'fail', 'code' => 'error:url', 'url' => ['keyword' => $k, 'url' => $u], 'message' => 'already exists', 'statusCode' => 409]); exit; } }
+if (isset($db[$kw]) || in_array($kw, ['admin', 'api'], true)) { http_response_code(400); echo json_encode(['status' => 'fail', 'code' => 'error:keyword', 'message' => "Short URL $kw already exists in database or is reserved", 'statusCode' => 400]); exit; }
 $db[$kw] = $url; file_put_contents($datos, json_encode($db));
 echo json_encode(['status' => 'success', 'url' => ['keyword' => $kw, 'url' => $url], 'message' => 'added', 'statusCode' => 200]);

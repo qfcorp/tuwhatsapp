@@ -138,7 +138,7 @@ final class Acortador
                 }
             }
             [$c, $r] = self::llamar(['action' => 'shorturl', 'url' => $url, 'keyword' => $prueba]);
-            if ($r === null || $c !== 200) {
+            if ($r === null || $c === 0 || $c === 403 || $c >= 500) {   // YOURLS contesta 409/400 si el enlace o la palabra ya existen
                 return $mal($c === 403 ? 'El acortador no acepta el token.' : 'El acortador no contesta (código ' . $c . ').');
             }
             $code = (string) ($r['code'] ?? '');
