@@ -597,6 +597,7 @@ function menu_mas_grupos(): array
             ['campanias', 'Campañas', 'Mandar una plantilla a muchos clientes a la vez.', true],
             ['seguimientos', 'Seguimientos', 'Mensajes programados: escribir solo a quien no respondió.', false],
             ['enlaces', 'Enlaces y QR', 'Enlace corto, código QR y botón de WhatsApp para tu página web.', true],
+            ['acortador', 'Achicar enlaces', 'Convierte enlaces largos en cortos con ec.qfproducciones.com, ir.tukansoftware.com o ir.qfcorp.pro.', false],   // (11 dic 2026) solo si el extra está encendido
             ['tienda', 'Tienda en línea', 'Shopify o WooCommerce: avisos de pedido y carritos abandonados.', true],
             ['redes', 'Redes', 'La IA arma tus publicaciones de la semana para Facebook e Instagram, con imagen. Apruébalas y se publican solas, o descárgalas.', true],   // (6 dic 2026, redes)
         ],

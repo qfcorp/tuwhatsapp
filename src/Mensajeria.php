@@ -29,6 +29,7 @@ final class Mensajeria
         if ($texto === '') {
             return ['ok' => false, 'error' => 'Escribe el mensaje.'];
         }
+        $texto = Acortador::auto($this->db, $linea, $texto);   // (11 dic 2026) enlaces achicados si la cuenta lo tiene prendido
         if (mb_strlen($texto) > 4096) {
             return ['ok' => false, 'error' => 'El mensaje es muy largo (máximo 4096 letras).'];
         }
@@ -50,7 +51,7 @@ final class Mensajeria
             return ['ok' => false, 'ventana' => true,
                     'error' => 'Pasaron más de 24 horas desde el último mensaje de esta persona: por el sistema solo se puede mandar una plantilla. Mándalo gratis desde el celular.'];
         }
-        $pie = trim($pie);
+        $pie = Acortador::auto($this->db, $linea, trim($pie));   // (11 dic 2026) acortador
         $etiqueta = ['imagen' => '[Foto]', 'audio' => '[Audio]', 'video' => '[Video]', 'documento' => '[Documento] ' . $archivo['nombre']][$archivo['tipo']] ?? '[Archivo]';
         $texto = $pie !== '' && $archivo['tipo'] !== 'audio' ? $pie : $etiqueta;
         $media = ['media_mime' => $archivo['mime'], 'media_nombre' => $archivo['nombre'], 'media_ruta' => $archivo['ruta'], 'media_bytes' => $archivo['bytes']];
@@ -80,6 +81,7 @@ final class Mensajeria
         if (!Gasto::ventanaAbierta($contacto, $this->ahora())) {
             return ['ok' => false, 'ventana' => true, 'error' => 'La ventana de 24 horas está cerrada.'];
         }
+        $texto = Acortador::auto($this->db, $linea, $texto);   // (11 dic 2026) acortador
         $resumen = $texto . "\n" . implode("\n", array_map(fn ($o) => '▸ ' . $o['titulo'], $opciones));
         return $this->enviar($linea, $contacto, 'servicio', ['tipo' => 'botones', 'texto' => mb_substr($resumen, 0, 4096), 'plantilla' => null], $origen, $usuarioId,
             fn (Meta $m) => $m->enviarBotones((string) $contacto['telefono'], $texto, $opciones, $textoBoton, $forzarLista));

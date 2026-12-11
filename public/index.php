@@ -21,6 +21,7 @@ array_push($rutas, 'formularios', 'formulario');   // Formularios de WhatsApp (s
 $rutas[] = 'voz';   // (6 dic 2026, voz) «Dímelo por voz» (src/Voz.php)
 array_push($rutas, 'resenas');   // (6 dic 2026, resenas) Reseñas de Google (src/Resenas.php)
 array_push($rutas, 'redes');   // (6 dic 2026, redes) Contenido para redes (src/Redes.php)
+array_push($rutas, 'acortador', 'acortador_texto');   // (11 dic 2026) Achicar enlaces (src/Acortador.php)
 $ruta = (string) ($_GET['r'] ?? 'inicio');
 if (!in_array($ruta, $rutas, true)) {
     http_response_code(404);
@@ -116,6 +117,35 @@ if ($ruta === 'conectar_qr') {   // lo llama el botón "Conectar con WhatsApp Bu
         $r['error'] = tukan_tr((string) $r['error']);   // en el idioma del botón 🌐
     }
     echo json_encode($r, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if ($ruta === 'acortador_texto') {   // (11 dic 2026) botón «🔗 Achicar enlaces» de las cajas de mensajes (public/assets/acortador.js): responde JSON
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $empAc = empresa_actual();
+    if (!$post || !csrf_ok()) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => tukan_tr('La página estaba abierta hace mucho. Recárgala e intenta de nuevo.')], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if (!$empAc || !\TuWhatsApp\Acortador::activo($empAc)) {
+        echo json_encode(['ok' => false, 'error' => tukan_tr('Achicar enlaces no está activo en esta cuenta.')], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $txtAc = (string) ($_POST['texto'] ?? '');
+    if (strlen($txtAc) > 20000) {
+        echo json_encode(['ok' => false, 'error' => tukan_tr('El texto es muy largo.')], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    session_write_close();
+    @set_time_limit(60);
+    try {
+        [$nuevoAc, $nAc] = \TuWhatsApp\Acortador::texto(db(), (int) $empAc['id'], $txtAc, (string) ($_POST['dominio'] ?? ''), 'boton');
+        echo json_encode(['ok' => true, 'texto' => $nuevoAc, 'cuantos' => $nAc], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } catch (\Throwable $e) {
+        error_log('tuwhatsapp acortador_texto: ' . $e->getMessage());
+        echo json_encode(['ok' => false, 'error' => tukan_tr('No se pudo achicar. Intenta de nuevo.')], JSON_UNESCAPED_UNICODE);
+    }
     exit;
 }
 if ($post && !csrf_ok()) {
@@ -1376,6 +1406,41 @@ try {
             'linea' => $linea, 'consulta' => isset($_GET['q']) ? \TuWhatsApp\Copiloto::consulta(db(), $lid, (int) $_GET['q']) : null,
             'historial' => \TuWhatsApp\Copiloto::historial(db(), $lid), 'resumen' => \TuWhatsApp\Copiloto::resumenDeHoy(db(), $lid),
         ]);
+
+    case 'acortador':   // (11 dic 2026) Achicar enlaces (src/Acortador.php). Achicar: todos; ajustes: solo el administrador
+        $empAc = empresa_actual();
+        $eidAc = (int) $empAc['id'];
+        if ($post) {
+            $accion = (string) ($_POST['accion'] ?? '');
+            if ($accion === 'ajustes') {
+                if (!es_admin()) {
+                    aviso('Solo el administrador de la cuenta puede cambiar eso.', 'error');
+                } else {
+                    \TuWhatsApp\Acortador::guardarAjustes(db(), $eidAc, (string) ($_POST['dominio'] ?? ''), !empty($_POST['auto']));
+                    aviso('Ajustes guardados.');
+                }
+            } elseif ($accion === 'probar') {
+                [$okAc, $txtAc] = \TuWhatsApp\Acortador::probar();
+                aviso($txtAc, $okAc ? 'ok' : 'error');
+            } else {
+                $dAc = \TuWhatsApp\Acortador::dominioValido(db(), $eidAc, (string) ($_POST['dominio'] ?? ''));
+                $rAc = \TuWhatsApp\Acortador::achicar(db(), $eidAc, (string) ($_POST['url'] ?? ''), $dAc, (string) ($_POST['palabra'] ?? ''), 'manual');
+                if ($rAc['ok']) {
+                    $_SESSION['acortador_ultimo'] = $rAc['corto'];
+                    $_SESSION['acortador_dominio'] = $dAc;
+                    aviso('Enlace achicado.');
+                } else {
+                    aviso($rAc['error'], 'error');
+                }
+            }
+            redirigir('acortador');
+        }
+        $ultimoAc = (string) ($_SESSION['acortador_ultimo'] ?? '');
+        unset($_SESSION['acortador_ultimo']);
+        $ajAc = \TuWhatsApp\Acortador::ajustes(db(), $eidAc);
+        vista('acortador', 'Achicar enlaces', ['ajustes' => $ajAc, 'ultimo' => $ultimoAc, 'configurado' => \TuWhatsApp\Acortador::configurado(),
+                                               'dominioSel' => \TuWhatsApp\Acortador::dominioValido(db(), $eidAc, (string) ($_SESSION['acortador_dominio'] ?? $ajAc['dominio'])),
+                                               'lista' => \TuWhatsApp\Acortador::lista(db(), $eidAc)]);
 
     case 'enlaces':
         if ($post) {

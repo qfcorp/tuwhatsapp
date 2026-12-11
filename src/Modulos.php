@@ -60,16 +60,21 @@ final class Modulos
                  []],
         // (6 dic 2026, recarga_ia) Recarga de IA (src/RecargaIa.php): si se acaba la IA del mes, el administrador recarga al instante con tarjeta
         // (Panel Tukán Central + Plux) y la IA sigue ese mismo mes. Incluido en el plan con IA (precio 0: se cobra cada recarga). Necesita `ia`.
+        // (11 dic 2026) «Achicar enlaces» con el acortador propio (src/Acortador.php): ec.qfproducciones.com, ir.tukansoftware.com o ir.qfcorp.pro.
+        // Solo a pedido (va APAGADO, ni la demo lo trae): son direcciones de Tukán/QF. La cuenta de Tukán lo tiene siempre. Oculto al cliente.
+        'acortador' => ['Achicar enlaces',
+                 'Convierte enlaces largos en cortos (ec.qfproducciones.com, ir.tukansoftware.com o ir.qfcorp.pro): pantalla para achicar, botón «Achicar enlaces» en las cajas de mensajes y, si se prende, los mensajes salen con los enlaces achicados solos.',
+                 ['acortador', 'acortador_texto']],
         'recarga_ia' => ['Recarga de IA',
                  'Si la IA del mes se acaba antes de fin de mes, el administrador toca «Recargar IA» y paga al instante con tarjeta: la IA sigue funcionando ese mismo mes, sin esperar ni llamar a Tukán. Muestra cuánto se lleva usado y el historial de recargas. Necesita el extra de IA.',
                  []],
     ];
 
     /** Módulos que no se muestran al cliente en «Qué incluye» ni en el detalle del plan (no se venden: vienen siempre). */
-    public const OCULTOS_AL_CLIENTE = ['avisos_tukan'];
+    public const OCULTOS_AL_CLIENTE = ['avisos_tukan', 'acortador'];
 
     /** Vienen APAGADOS, ni la demo ni ningún plan los traen (9 nov 2026): la factura electrónica se enciende como extra. */
-    public const SOLO_A_PEDIDO = ['facturacion'];
+    public const SOLO_A_PEDIDO = ['facturacion', 'acortador'];
 
     /**
      * Planes de venta (precio mensual en dólares, sin IVA, sin contrato; Meta cobra aparte directo a la tarjeta del cliente, sin recargo).
@@ -81,10 +86,10 @@ final class Modulos
     ];
 
     /** Precio mensual de cada extra (dólares, sin IVA): se suma si se enciende fuera del plan y se descuenta si se apaga. */
-    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0, 'marketing' => 0, 'recarga_ia' => 0];   // (6 dic 2026) voz, resenas, redes
+    public const PRECIOS = ['ia' => 5, 'facturacion' => 0, 'pasos_avanzados' => 0, 'transcripcion' => 0, 'avisos_tukan' => 0, 'voz' => 0, 'resenas' => 0, 'redes' => 0, 'marketing' => 0, 'recarga_ia' => 0, 'acortador' => 0];   // (6 dic 2026) voz, resenas, redes; (11 dic 2026) acortador
     /** Ícono y grupo de cada extra (solo para mostrar en el Panel Tukán Central). */
     public const GRUPOS = ['ia' => ['✨', 'Extras'], 'facturacion' => ['🧾', 'Extras'], 'pasos_avanzados' => ['🔌', 'Automático'], 'transcripcion' => ['🎙️', 'Automático'], 'avisos_tukan' => ['🔔', 'Extras'],
-        'voz' => ['🎙️', 'Extras'], 'resenas' => ['⭐', 'Automático'], 'redes' => ['📣', 'Extras'], 'marketing' => ['📅', 'Extras'], 'recarga_ia' => ['🔋', 'Extras']];   // (6 dic 2026) voz, resenas, redes
+        'voz' => ['🎙️', 'Extras'], 'resenas' => ['⭐', 'Automático'], 'redes' => ['📣', 'Extras'], 'marketing' => ['📅', 'Extras'], 'recarga_ia' => ['🔋', 'Extras'], 'acortador' => ['🔗', 'Extras']];   // (6 dic 2026) voz, resenas, redes
     /** Lo que todo cliente tiene siempre (no se apaga). */
     public const BASE = [
         'Bandeja y chat con fotos, audios, notas de voz y documentos', 'Contactos (traer del celular) con campos personalizados',
@@ -156,7 +161,7 @@ final class Modulos
             return [];
         }
         if ((int) $e['id'] === Empresas::TUKAN) {   // la cuenta de Tukán: todo, y la factura electrónica si se encendió
-            return array_values(array_unique(array_merge(self::todos(), self::limpiar((string) ($e['modulos'] ?? '')))));
+            return array_values(array_unique(array_merge(self::todos(), ['acortador'], self::limpiar((string) ($e['modulos'] ?? '')))));   // (11 dic 2026) + acortador
         }
         return self::limpiar((string) ($e['modulos'] ?? ''));
     }
