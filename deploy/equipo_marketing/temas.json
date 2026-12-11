@@ -37,6 +37,7 @@
       "temas": [
         {
           "nombre": "ERP para productoras",
+          "activo": false,
           "enlace": "https://tukansoftware.com/erp-productoras/",
           "ficha": "Para productoras de eventos y transmisiones en vivo. Cotizas con propuesta firmada, con firma digital y código QR, y cuando el cliente aprueba la conviertes en evento con un toque. Organizas el día con call sheet y escaleta en vivo con cronómetro, y el crew recibe sus horarios por WhatsApp. Controlas los gastos de cada evento y ves cuánto ganaste en cada producción. Las liquidaciones del personal salen con sus abonos y en pago masivo.",
           "frases": [

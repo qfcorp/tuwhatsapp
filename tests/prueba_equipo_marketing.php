@@ -70,12 +70,13 @@ $pags = RedesEquipo::paginas($db, $lid);
 $tk = array_values(array_filter($pags, fn ($p) => $p['clave'] === 'tukan'))[0];
 $tv = array_values(array_filter($pags, fn ($p) => $p['clave'] === 'tuvocalia'))[0];
 igual([$tk['redes'], $tv['redes']], ['ambas', 'facebook'], 'Tukán en Facebook e Instagram; TuVocalía solo Facebook');
-igual(count(RedesEquipo::temas($db, (int) $tk['id'])), 20, 'Tukán: 20 temas (19 programas y la Tienda)');
+igual(count(RedesEquipo::temas($db, (int) $tk['id'])), 19, 'Tukán: 19 temas activos (18 programas y la Tienda; ERP para productoras apagado)');
+igual(count(RedesEquipo::temas($db, (int) $tk['id'], false)), 20, 'Tukán: 20 temas en total (el apagado se guarda)');
 igual(count(RedesEquipo::temas($db, (int) $tv['id'])), 12, 'TuVocalía: 12 temas');
 ok(str_contains($tk['cierre'], '098 366 2181') && str_contains($tk['cierre'], 'tukansoftware.com') && str_contains(mb_strtolower($tk['cierre']), 'demo'), 'Cierre de Tukán: WhatsApp, web y Pide tu demo');
 ok(str_contains($tv['cierre'], 'tuvocalia.com'), 'Cierre de TuVocalía con su web');
 RedesEquipo::importar($db, $lid, $json);
-igual(count(RedesEquipo::temas($db, (int) $tk['id'])), 20, 'Cargar otra vez no repite nada');
+igual(count(RedesEquipo::temas($db, (int) $tk['id'])), 19, 'Cargar otra vez no repite nada ni prende el apagado');
 $malo = $json;
 $malo['paginas'][0]['clave'] = 'nueva' . $tag;
 $malo['paginas'][0]['temas'][3]['ficha'] = 'Un programa buenísimo y además te lo damos gratis para siempre.';
@@ -96,7 +97,8 @@ for ($s = 0; $s < 4; $s++) {
     foreach ($rep['espacios'] as $x) { $vistos[$x['tema']['nombre']] = true; }
     $p['siguiente_tema'] = $rep['siguiente'];
 }
-igual(count($vistos), 20 + 1 - 1, 'En 4 semanas pasan los 19 programas y la Tienda (20 temas)');
+igual(count($vistos), 19, 'En 4 semanas pasan los 18 programas activos y la Tienda (19 temas)');
+igual(isset($vistos['ERP para productoras']), false, 'ERP para productoras está apagado: no se publica (todavía no se vende)');
 
 echo "== Armar la semana sin IA (plantillas)\n";
 $n0 = llamadasIa();
