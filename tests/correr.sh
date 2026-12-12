@@ -146,6 +146,28 @@ echo "######## Recarga de IA (Panel Tukán Central simulado) (6 dic 2026, recarg
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 php -d display_errors=1 -d error_reporting=-1 tests/prueba_recarga_ia.php || exit 1
 
+echo "######## Achicar enlaces (acortador YOURLS falso y Meta simulado) (11 dic 2026)"
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
+YF_PUERTO="${YF_PUERTO:-8088}"
+export YF_URL="http://127.0.0.1:$YF_PUERTO" YF_TOKEN=tokendeprueba0123456789 YF_DATOS="$PLUX_DIR/yourls.json" YF_CAIDO="$PLUX_DIR/yourls_caido"
+php -S "127.0.0.1:$YF_PUERTO" tests/yourls_falso.php > /dev/null 2>&1 &
+YFF=$!
+sleep 0.5
+php -d display_errors=1 -d error_reporting=-1 tests/prueba_acortador.php || { kill $YFF 2>/dev/null; exit 1; }
+dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || { kill $YFF 2>/dev/null; exit 1; }
+ENVA="$(mktemp)"
+printf 'TUWA_LLAVE=%s\nMETA_GRAPH_URL=%s\nMETA_APP_SECRET=secreto_de_prueba\nMETA_VERIFY_TOKEN=verifica123\nTUWA_URL=https://whatsapp.ejemplo.com\nTUWA_ACORTADOR_URL=%s\nTUWA_ACORTADOR_TOKEN=%s\n' \
+  "$(printf 'ab%.0s' $(seq 32))" "$SIM_URL" "$YF_URL" "$YF_TOKEN" > "$ENVA"
+WEBA_PUERTO="${WEBA_PUERTO:-8087}"
+TUWA_ENV="$ENVA" php -d display_errors=0 -d log_errors=1 -d error_log="$ENVA.log" -S "127.0.0.1:$WEBA_PUERTO" -t public > /dev/null 2>&1 &
+WEBA=$!
+sleep 0.7
+TUWA_ENV="$ENVA" WEB_URL="http://127.0.0.1:$WEBA_PUERTO" bash tests/prueba_web_acortador.sh; RA=$?
+kill $WEBA $YFF 2>/dev/null
+if [ -s "$ENVA.log" ]; then echo "Avisos de PHP (acortador):"; cat "$ENVA.log"; RA=1; fi
+rm -f "$ENVA" "$ENVA.log"
+[ "$RA" = 0 ] || exit 1
+
 echo "######## Pantallas"
 dropdb "$DB" && createdb "$DB" && psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/schema.sql > /dev/null || exit 1
 export WEB_URL="http://127.0.0.1:$WEB_PUERTO"

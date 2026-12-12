@@ -1355,3 +1355,23 @@ INSERT INTO ajustes (clave, valor) VALUES ('ia_recarga_precio', '5.00'), ('ia_pa
 UPDATE empresas SET modulos = modulos || ',recarga_ia'
     WHERE (',' || modulos || ',') LIKE '%,ia,%' AND (',' || modulos || ',') NOT LIKE '%,recarga_ia,%' AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_recarga_ia');
 INSERT INTO ajustes (clave, valor) SELECT 'migr_modulos_recarga_ia', now()::text WHERE NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'migr_modulos_recarga_ia');
+
+-- (11 dic 2026, acortador) «Achicar enlaces» con el acortador propio (src/Acortador.php): ajustes de cada cuenta y enlaces ya achicados
+-- (el mismo enlace largo no se vuelve a pedir). La dirección y el token del acortador van en config/.env. Idempotente.
+CREATE TABLE IF NOT EXISTS acortador_ajustes (
+    empresa_id integer PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
+    dominio    text NOT NULL DEFAULT 'ec.qfproducciones.com',
+    auto       boolean NOT NULL DEFAULT false,              -- achicar solos los enlaces de lo que envía el programa
+    cambiado   timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS acortador_enlaces (
+    id         bigserial PRIMARY KEY,
+    empresa_id integer NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    url_larga  text NOT NULL,
+    palabra    text NOT NULL,
+    dominio    text NOT NULL,
+    origen     text NOT NULL DEFAULT 'manual',               -- manual | boton | auto
+    creado     timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS acortador_enlaces_url ON acortador_enlaces (empresa_id, md5(url_larga));
+CREATE INDEX IF NOT EXISTS acortador_enlaces_creado ON acortador_enlaces (empresa_id, creado DESC);

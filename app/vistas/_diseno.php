@@ -28,7 +28,7 @@ if ($u && $linea) {
     $conIa = modulo('ia');
     foreach (menu_mas_grupos() as $g => $items) {
         foreach ($items as [$r, $nombre, , $soloAdmin]) {
-            if (($soloAdmin && !es_admin()) || isset($menu[$r]) || (in_array($r, ['ia', 'asistente'], true) && !$conIa) || ($r === 'redes' && !modulo('redes'))) continue;   // (6 dic 2026, redes) el menú solo la muestra si el módulo está encendido
+            if (($soloAdmin && !es_admin()) || isset($menu[$r]) || (in_array($r, ['ia', 'asistente'], true) && !$conIa) || ($r === 'redes' && !modulo('redes')) || ($r === 'acortador' && !\TuWhatsApp\Acortador::activo(empresa_actual()))) continue;   // (6 dic 2026, redes) el menú solo la muestra si el módulo está encendido
             $gruposMenu[$g][$r] = trim(str_replace('🧾', '', $nombre));
         }
     }
@@ -183,6 +183,9 @@ if ($u && $linea) {
 <script src="/assets/tukan-ui.js?v=1" defer></script>
 <script src="/assets/app.js?v=13" defer></script>
 <script src="/assets/huella.js?v=2" defer></script>
+<?php if ($u && \TuWhatsApp\Acortador::activo(empresa_actual())): /* (11 dic 2026) botón «🔗 Achicar enlaces» en las cajas de mensajes */ $ajBoton = \TuWhatsApp\Acortador::ajustes(db(), (int) empresa_actual()['id']); ?>
+<script src="/assets/acortador.js?v=1" defer data-csrf="<?= e(csrf()) ?>" data-dominio="<?= e($ajBoton['dominio']) ?>" data-dominios="<?= e(implode(',', array_keys(\TuWhatsApp\Acortador::DOMINIOS))) ?>" data-minimo="<?= (int) \TuWhatsApp\Acortador::LARGO_MINIMO ?>" data-boton="<?= e(tukan_tr('🔗 Achicar enlaces')) ?>"></script>
+<?php endif; ?>
 <?php if ($u && $linea && !empty($linea['llamadas_activo'])): ?><script src="/assets/llamadas.js?v=1" defer></script><?php endif; ?>
 <?= function_exists('tukan_bienvenida_html') && !in_array($rutaActual, ['aceptar', 'bloqueada'], true) ? tukan_bienvenida_html() : '' // (11 dic 2026) Bienvenida de Tukán ?>
 </body>
