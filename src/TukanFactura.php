@@ -217,6 +217,14 @@ final class TukanFactura
     }
 
     /** Cédula (10) o RUC (13) con su dígito verificador: si no, va a consumidor final. Pasaporte: letras y números. */
+    /** ¿Tiene forma de cédula o RUC de Ecuador (10 o 13 dígitos, provincia 01-24 o 30)? Aunque el dígito verificador esté mal. */
+    public static function pareceEcuatoriana(string $id): bool
+    {
+        if (!preg_match('/^(\d{10}|\d{13})$/', $id)) return false;
+        $prov = (int) substr($id, 0, 2);
+        return ($prov >= 1 && $prov <= 24) || $prov === 30;
+    }
+
     public static function identificacionValida(string $id): bool
     {
         if (preg_match('/^\d{13}$/', $id)) {
@@ -263,9 +271,13 @@ final class TukanFactura
         $lineas = array_values(array_map(function ($l) { unset($l['_fijo']); return $l; }, $lineas));
         $ident = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($cliente['identificacion'] ?? '')));
         $nombre = trim((string) ($cliente['nombre'] ?? ''));
-        $valida = $ident !== '' && $nombre !== '' && (self::identificacionValida($ident) || (preg_match('/^[A-Z0-9]{5,20}$/', $ident) && preg_match('/[A-Z]/', $ident)));
+        // Identificación del exterior solo con números (ej. 13 dígitos que empiezan en 31: no es RUC ni cédula de Ecuador).
+        // 12 dic 2026: la 1.ª factura de la tienda salió a CONSUMIDOR FINAL por esto. Va con tipo 08 (identificación del exterior).
+        // Si parece de Ecuador (provincia 01-24 o 30) pero el dígito verificador está mal, NO se inventa: consumidor final como antes.
+        $delExterior = !self::identificacionValida($ident) && preg_match('/^\d{5,20}$/', $ident) && !self::pareceEcuatoriana($ident);
+        $valida = $ident !== '' && $nombre !== '' && (self::identificacionValida($ident) || $delExterior || (preg_match('/^[A-Z0-9]{5,20}$/', $ident) && preg_match('/[A-Z]/', $ident)));
         $correo = trim((string) ($cliente['correo'] ?? ''));
-        $cli = $valida ? array_filter(['identificacion' => $ident, 'razon_social' => mb_substr($nombre, 0, 300),
+        $cli = $valida ? array_filter(['identificacion' => $ident, 'tipo_id' => $delExterior ? '08' : '', 'razon_social' => mb_substr($nombre, 0, 300),
             'correos' => filter_var($correo, FILTER_VALIDATE_EMAIL) ? $correo : '', 'telefono' => mb_substr((string) ($cliente['telefono'] ?? ''), 0, 30),
             'direccion' => mb_substr((string) ($cliente['direccion'] ?? ''), 0, 300),
             'ciudad' => mb_substr((string) ($cliente['ciudad'] ?? ''), 0, 80), 'pais' => mb_substr((string) ($cliente['pais'] ?? ''), 0, 60)], fn($v) => $v !== '') : ['identificacion' => '9999999999999', 'razon_social' => 'CONSUMIDOR FINAL'];
