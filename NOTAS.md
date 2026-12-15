@@ -590,6 +590,11 @@ Pedido de Dimitry: «asegúrate que el chatbot tenga uno para la tienda, no hab�
 - Sin la palabra «gratis» (regla de la prueba): el panel UTC va «incluido» y el de socio «de regalo».
 - Instalar en el VPS-1: actualizar tuwhatsapp y correr `sudo php /var/www/tuwhatsapp/deploy/chatbots_tukan.php` (crea el nuevo y vuelve a poner los textos de fábrica de los otros 4).
 - Pruebas: chatbots Tukán 1042 (antes 902), suite completa TODO BIEN.
+- **15 dic 2026 — OBS y cintillos** (pedido de Dimitry: «agrega e instala»). La tienda ya vende *Títulos QF para OBS* (USD 10 + IVA por estilo y deporte, sin Diseñador ni UTC, también desde el celular) y *cintillos para vMix* (juegos de 5, USD 6.50 + IVA), y el bot no los nombraba.
+  - Opción nueva **OBS y cintillos** (p8, 2.ª del menú; el menú pasa a 6 opciones) con su texto en 5 idiomas (`ChatbotsTukan::tiendaObsCintillos`), etiqueta `tienda obs`.
+  - Palabras nuevas que arrancan el bot: obs, obs studio, títulos/gráficos (para) obs, marcador(es) obs, cintillos (para) vmix, cintillos animados (y en en/pt/fr/it). «Ir directo» de p8: obs, cintillo(s), lower third(s), tarjas, bandeaux, sottopancia → «quiero títulos para OBS» va directo sin menú.
+  - «Qué trae y precio» (y «Precios y planes → Gráficos vMix»): lista de deportes más corta y una línea «También: títulos para OBS y cintillos. Escribe *OBS*» (cada texto debe quedar bajo 1000 letras).
+  - Pruebas: chatbots Tukán 2267 TODO BIEN; suite completa bien salvo 2 de Reseñas que dependen de la fecha (fallan igual en main).
 
 ## Bot de soporte Tukán (28 nov 2026)
 - Qué es: los clientes a los que Tukán les maneja un programa (vocalías, listas) mandan la foto o el texto a ESTE WhatsApp. Un número que el Panel Tukán Central tiene como autorizado (máx. 4 por cliente) entra al modo soporte; cualquier otro sigue en ventas igual que siempre.
