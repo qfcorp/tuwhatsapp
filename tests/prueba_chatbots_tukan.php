@@ -141,6 +141,13 @@ foreach ([
     ["Hola Tukán 👋 Quiero *títulos vMix a medida* (solicitud N° 12 de la Tienda Tukán).\nNombre: Juan Pérez\nTipo: Marcador deportivo\nDeporte o evento: Fútbol\nPara cuándo: 15/12/2026\nDetalle: colores azul y blanco", 'es', 'Títulos vMix a medida'],
     ['Quiero gráficos para vMix', 'es', 'Tienda gráficos vMix'],
     ['quiero graficos para vmix', 'es', 'Tienda gráficos vMix'],
+    // (15 dic 2026) OBS y cintillos arrancan el chatbot de la tienda
+    ['¿Tienen títulos para OBS?', 'es', 'Tienda gráficos vMix'],
+    ['OBS', 'es', 'Tienda gráficos vMix'],
+    ['Quiero cintillos de Navidad para vMix', 'es', 'Tienda gráficos vMix'],
+    ['Do you have an OBS scoreboard?', 'en', 'Tienda gráficos vMix'],
+    ['Hola, tengo una duda sobre los gráficos para vMix y OBS de la Tienda Tukán: ', 'es', 'Tienda gráficos vMix'],
+    ['Quiero títulos a medida para OBS', 'es', 'Títulos vMix a medida'],
     ['¿Hacen títulos personalizados para mi liga?', 'es', 'Títulos vMix a medida'],
     ['Necesito gráficos exclusivos para un evento', 'es', 'Títulos vMix a medida'],
     ['Hi, do you make custom vMix graphics?', 'en', 'Títulos vMix a medida'],
@@ -195,10 +202,18 @@ $caminos = [
     ['Tienda gráficos vMix', 'es', ['Qué trae y precio'], 'Cada *estilo* vale *USD 12 + IVA* y es para *un deporte*'],
     ['Tienda gráficos vMix', 'es', ['1'], 'Los 8 estilos de un deporte: pagas 7 ($84 + IVA)'],
     ['Tienda gráficos vMix', 'en', ['1'], 'All 8 styles for one sport: you pay 7 ($84 + VAT)'],
-    ['Tienda gráficos vMix', 'es', ['2'], 'Crea tu cuenta'],
-    ['Tienda gráficos vMix', 'es', ['4'], 'https://tienda.tukansoftware.com/instalar'],
-    ['Tienda gráficos vMix', 'es', ['3', 'Pedido 12, no me baja el zip'], 'Ya lo pasamos al equipo'],
-    ['Tienda gráficos vMix', 'es', ['5'], 'te atiende una persona'],
+    ['Tienda gráficos vMix', 'es', ['3'], 'Crea tu cuenta'],
+    ['Tienda gráficos vMix', 'es', ['5'], 'https://tienda.tukansoftware.com/instalar'],
+    ['Tienda gráficos vMix', 'es', ['4', 'Pedido 12, no me baja el zip'], 'Ya lo pasamos al equipo'],
+    ['Tienda gráficos vMix', 'es', ['6'], 'te atiende una persona'],
+    // (15 dic 2026) OBS y cintillos
+    ['Tienda gráficos vMix', 'es', ['2'], '*USD 10 + IVA* por estilo y deporte'],
+    ['Tienda gráficos vMix', 'es', ['OBS y cintillos'], '*USD 6.50 + IVA* cada juego'],
+    ['Tienda gráficos vMix', 'es', ['1'], 'Escribe *OBS*'],
+    ['Tienda gráficos vMix', 'en', ['OBS and lower thirds'], '*USD 10 + VAT* per style and sport'],
+    ['Tienda gráficos vMix', 'pt', ['OBS e tarjas'], 'US$ 6,50 + impostos'],
+    ['Tienda gráficos vMix', 'fr', ['OBS et bandeaux'], '6,50 $ + TVA'],
+    ['Tienda gráficos vMix', 'it', ['OBS e sottopancia'], 'Titoli QF per OBS'],
     ['Tienda gráficos vMix', 'en', ['How to buy'], 'Create your account'],
     ['Tienda gráficos vMix', 'pt', ['O que inclui e preço'], 'Os 8 estilos de um esporte: você paga 7 (US$ 84 + impostos)'],
     ['Tienda gráficos vMix', 'fr', ['Comment installer'], 'C:\\UTC QF'],
@@ -365,6 +380,16 @@ $r = Flujos::avanzar((int) $flujos['Hablar con un asesor']['id'], Traducir::paso
 ok($r['persona'] && str_contains($r['salidas'][0]['texto'], 'Someone from our team'), 'asesor en inglés: contesta en inglés y pasa a una persona');
 $r = Flujos::avanzar((int) $flujos['Pedir demo']['id'], Traducir::pasos($flujos['Pedir demo'], 'es'), null, 'demo', '', null, 'Tukán Software', 'es');
 ok($r['etiquetas'] === [] && count($r['salidas'][0]['opciones']) === 8, 'el primer paso muestra los 8 tipos de negocio en una lista');
+
+// (15 dic 2026) «quiero títulos para OBS» o «cintillos» van directo a OBS y cintillos, sin el menú de la tienda
+$ft = $flujos['Tienda gráficos vMix'];
+foreach ([['¿Tienen títulos para OBS?', 'es', 'USD 10 + IVA'], ['Quiero cintillos de Navidad para vMix', 'es', 'USD 6.50 + IVA'], ['OBS', 'es', 'Títulos QF para OBS'],
+          ['Do you have an OBS scoreboard?', 'en', 'QF titles for OBS']] as [$msg, $l, $debe]) {
+    $r = Flujos::avanzar((int) $ft['id'], Traducir::pasos($ft, $l), null, $msg, '', null, 'Tukán Software', $l);
+    ok($r['fin'] && str_contains((string) ($r['salidas'][0]['texto'] ?? ''), $debe) && in_array('tienda obs', $r['etiquetas'], true), "«{$msg}» va directo a OBS y cintillos ({$l}) con la etiqueta «tienda obs»");
+}
+$r = Flujos::avanzar((int) $ft['id'], Traducir::pasos($ft, 'es'), null, 'Hola, tengo una duda sobre los gráficos para vMix de la Tienda Tukán: ', '', null, 'Tukán Software', 'es');
+ok(!$r['fin'] && count($r['salidas'][0]['opciones'] ?? []) === 6, 'el botón de la tienda sigue mostrando el menú (6 opciones)');
 
 echo "== Embudo y etiqueta por programa (30 nov 2026)\n";
 $f = $flujos['Precios y planes'];
