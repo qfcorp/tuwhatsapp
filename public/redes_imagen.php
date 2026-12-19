@@ -4,6 +4,7 @@ declare(strict_types=1);
 // (6 dic 2026, redes) Dirección pública de la imagen de una publicación de «Contenido para redes»: Instagram la baja desde aquí.
 // Solo entrega el archivo con un token firmado que vence (src/Redes.php). No usa sesión.
 //   https://whatsapp.tukanec.com/redes_imagen.php?i=12&t=1765000000.abcdef...
+// (19 dic 2026, carrusel) «n» = qué imagen del carrusel (sin «n» o n=0 = la principal, como siempre; el token va firmado con ese número).
 define('TUWA_SIN_SESION', true);
 define('TUWA_SIN_IDIOMA', true);
 require dirname(__DIR__) . '/app/bootstrap.php';
@@ -12,7 +13,10 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 $ruta = null;
 try {
-    $ruta = \TuWhatsApp\Redes::imagenPublica(db(), (int) ($_GET['i'] ?? 0), (string) ($_GET['t'] ?? ''));
+    $n = (string) ($_GET['n'] ?? '0');
+    if (preg_match('/^\d{1,2}$/', $n) && (int) $n < \TuWhatsApp\Redes::MAX_CARRUSEL) {
+        $ruta = \TuWhatsApp\Redes::imagenPublica(db(), (int) ($_GET['i'] ?? 0), (string) ($_GET['t'] ?? ''), (int) $n);
+    }
 } catch (\Throwable $e) {
     error_log('tuwhatsapp redes_imagen: ' . $e->getMessage());
 }

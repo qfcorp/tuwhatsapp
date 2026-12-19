@@ -34,6 +34,7 @@ final class Redes
     public const LIMITE_TEXTO = 2000;
     public const LIMITE_FRASE = 90;
     public const VIGENCIA_ENLACE = 86400;   // segundos que vale la dirección pública de la imagen
+    public const MAX_CARRUSEL = 10;        // (19 dic 2026, carrusel) Facebook e Instagram aceptan de 2 a 10 imágenes en un carrusel
 
     // ---------------------------------------------------------------- conexión
 
@@ -359,11 +360,69 @@ final class Redes
         self::ponerImagen($db, $linea, $pub, RedesImagen::cuadrarFoto($bytes));
     }
 
+    // ---------------------------------------------------------------- carrusel (19 dic 2026)
+
+    /**
+     * Imágenes extra del carrusel (la 2, 3, ...): rutas relativas, igual que imagen_ruta. Vacía = publicación de una sola imagen.
+     * Acepta la fila (columna imagenes_extra como JSON) o el texto JSON directo. @return list<string>
+     */
+    public static function imagenesExtra(array|string|null $pub): array
+    {
+        $v = is_array($pub) ? ($pub['imagenes_extra'] ?? '[]') : $pub;
+        $lista = is_array($v) ? $v : json_decode((string) ($v ?? '[]'), true);
+        if (!is_array($lista)) {
+            return [];
+        }
+        return array_values(array_filter(array_map('strval', $lista), fn (string $r) => $r !== ''));
+    }
+
+    /** Cuántas imágenes lleva la publicación (1 = normal; 2 a 10 = carrusel). */
+    public static function cuantasImagenes(array $pub): int
+    {
+        return 1 + count(self::imagenesExtra($pub));
+    }
+
+    /**
+     * Pone las imágenes extra del carrusel (la 2, 3, ...) con los bytes de cada JPG o PNG: se guardan igual que la principal
+     * (cuadradas 1080x1080, JPG). Reemplaza las extra que hubiera (sus archivos se borran). Con una lista vacía, vuelve a ser de una imagen.
+     * Si estaba aprobada o programada vuelve a borrador, como al cambiar la imagen principal.
+     * @param list<string> $bytesJpgs
+     */
+    public static function ponerImagenesExtra(PDO $db, array $linea, int $id, array $bytesJpgs): void
+    {
+        $pub = self::pedirBuscar($db, (int) $linea['id'], $id);
+        if ($pub['estado'] === 'publicada') {
+            throw new RuntimeException('Esa publicación ya está publicada: no se puede cambiar.');
+        }
+        $bytesJpgs = array_values($bytesJpgs);
+        if (count($bytesJpgs) > self::MAX_CARRUSEL - 1) {
+            throw new RuntimeException('Un carrusel lleva hasta ' . self::MAX_CARRUSEL . ' imágenes (la principal y ' . (self::MAX_CARRUSEL - 1) . ' más).');
+        }
+        $cuadradas = [];
+        foreach ($bytesJpgs as $i => $b) {
+            if (!is_string($b) || $b === '') {
+                throw new RuntimeException('La imagen ' . ($i + 2) . ' del carrusel está vacía.');
+            }
+            if (strlen($b) > 10 * 1024 * 1024) {
+                throw new RuntimeException('La imagen ' . ($i + 2) . ' del carrusel es muy pesada (máximo 10 MB).');
+            }
+            $cuadradas[] = RedesImagen::cuadrarFoto($b);   // todo se revisa antes de guardar nada
+        }
+        $rutas = [];
+        foreach ($cuadradas as $b) {
+            $rutas[] = Archivos::guardarBytes($b, 'image/jpeg', (int) $linea['empresa_id']);
+        }
+        $db->prepare('UPDATE redes_publicaciones SET imagenes_extra = ?::jsonb WHERE id = ?')->execute([json_encode($rutas), $pub['id']]);
+        array_map([self::class, 'quitarArchivo'], self::imagenesExtra($pub));
+        self::volverABorrador($db, $pub);
+    }
+
     public static function borrar(PDO $db, array $linea, int $id): void
     {
         $pub = self::pedirBuscar($db, (int) $linea['id'], $id);
         $db->prepare('DELETE FROM redes_publicaciones WHERE id = ?')->execute([$id]);
         self::quitarArchivo((string) ($pub['imagen_ruta'] ?? ''));
+        array_map([self::class, 'quitarArchivo'], self::imagenesExtra($pub));   // (carrusel) también las imágenes extra
     }
 
     /** "2026-12-07T10:00" (hora de Ecuador) -> fecha. */
@@ -393,6 +452,11 @@ final class Redes
         }
         if (!$pub['imagen_ruta'] || Archivos::ruta((string) $pub['imagen_ruta']) === null) {
             throw new RuntimeException('Esta publicación no tiene imagen: genérala o sube una.');
+        }
+        foreach (self::imagenesExtra($pub) as $n => $extra) {   // (carrusel) cada imagen extra tiene que estar en el disco
+            if (Archivos::ruta($extra) === null) {
+                throw new RuntimeException('Falta la imagen ' . ($n + 2) . ' del carrusel: vuelve a subir las imágenes.');
+            }
         }
         $hora = null;
         if ($cuando !== null && trim($cuando) !== '') {
@@ -625,39 +689,55 @@ final class Redes
         return hash('sha256', 'redes-imagen|' . $hex, true);
     }
 
-    /** Token firmado "vence.firma" para una imagen. */
-    public static function tokenImagen(int $id, ?int $vence = null): string
+    /** Lo que se firma: la imagen 1 (n = 0) firma igual que siempre, así los enlaces de antes siguen valiendo; las del carrusel llevan su número. */
+    private static function firmaImagen(int $id, int $vence, int $n): string
     {
-        $vence ??= time() + self::VIGENCIA_ENLACE;
-        return $vence . '.' . substr(hash_hmac('sha256', "redes|$id|$vence", self::llaveEnlaces()), 0, 40);
+        $que = $n === 0 ? "redes|$id|$vence" : "redes|$id|n$n|$vence";
+        return substr(hash_hmac('sha256', $que, self::llaveEnlaces()), 0, 40);
     }
 
-    public static function tokenValido(int $id, string $token, ?int $ahora = null): bool
+    /** Token firmado "vence.firma" para una imagen ($n: 0 = la principal, 1 = la primera extra del carrusel, ...). */
+    public static function tokenImagen(int $id, ?int $vence = null, int $n = 0): string
     {
-        if (!preg_match('/^(\d{9,11})\.([0-9a-f]{40})$/', $token, $m)) {
+        $vence ??= time() + self::VIGENCIA_ENLACE;
+        return $vence . '.' . self::firmaImagen($id, $vence, max(0, $n));
+    }
+
+    public static function tokenValido(int $id, string $token, ?int $ahora = null, int $n = 0): bool
+    {
+        if ($n < 0 || !preg_match('/^(\d{9,11})\.([0-9a-f]{40})$/', $token, $m)) {
             return false;
         }
         if ((int) $m[1] < ($ahora ?? time())) {
             return false;
         }
-        return hash_equals(substr(hash_hmac('sha256', "redes|$id|{$m[1]}", self::llaveEnlaces()), 0, 40), $m[2]);
+        return hash_equals(self::firmaImagen($id, (int) $m[1], $n), $m[2]);
     }
 
-    public static function urlImagen(int $id): string
+    /** Dirección pública de la imagen $n de la publicación (0 = la principal; sin «n» en el enlace, como siempre). */
+    public static function urlImagen(int $id, int $n = 0): string
     {
         $base = rtrim((string) (getenv('TUWA_URL') ?: 'https://whatsapp.tukanec.com'), '/');
-        return $base . '/redes_imagen.php?' . http_build_query(['i' => $id, 't' => self::tokenImagen($id)]);
+        $q = ['i' => $id, 't' => self::tokenImagen($id, null, $n)];
+        if ($n > 0) {
+            $q['n'] = $n;
+        }
+        return $base . '/redes_imagen.php?' . http_build_query($q);
     }
 
-    /** Ruta completa del archivo de la imagen si el token es bueno (lo usa public/redes_imagen.php); null si no. */
-    public static function imagenPublica(PDO $db, int $id, string $token): ?string
+    /** Ruta completa del archivo de la imagen $n si el token es bueno (lo usa public/redes_imagen.php); null si no. */
+    public static function imagenPublica(PDO $db, int $id, string $token, int $n = 0): ?string
     {
-        if (!self::tokenValido($id, $token)) {
+        if (!self::tokenValido($id, $token, null, $n)) {
             return null;
         }
-        $st = $db->prepare('SELECT imagen_ruta FROM redes_publicaciones WHERE id = ?');
+        $st = $db->prepare('SELECT imagen_ruta, imagenes_extra FROM redes_publicaciones WHERE id = ?');
         $st->execute([$id]);
-        $ruta = (string) $st->fetchColumn();
+        $fila = $st->fetch();
+        if (!$fila) {
+            return null;
+        }
+        $ruta = $n === 0 ? (string) $fila['imagen_ruta'] : (self::imagenesExtra($fila)[$n - 1] ?? '');
         return $ruta !== '' ? Archivos::ruta($ruta) : null;
     }
 
@@ -752,6 +832,9 @@ final class Redes
         $fbId = (string) $pub['fb_post_id'];
         $igId = (string) $pub['ig_post_id'];
         $ruta = $pub['imagen_ruta'] ? Archivos::ruta((string) $pub['imagen_ruta']) : null;
+        // (carrusel) imágenes extra: si hay, se publica como carrusel; si no, todo sigue exactamente igual que antes
+        $extras = self::imagenesExtra($pub);
+        $rutasExtra = array_map(fn (string $r) => Archivos::ruta($r), $extras);
         $pie = self::pie($pub);
         $quiereFb = in_array($pub['red'], ['facebook', 'ambas'], true) && $fbId === '';
         $quiereIg = in_array($pub['red'], ['instagram', 'ambas'], true) && $igId === '';
@@ -760,12 +843,16 @@ final class Redes
             $errores[] = 'No hay conexión con Meta: guarda el token de la página en Redes → Conexión.';
         } elseif ($ruta === null) {
             $errores[] = 'La publicación no tiene imagen.';
+        } elseif (in_array(null, $rutasExtra, true)) {
+            $errores[] = 'Falta una de las imágenes del carrusel: vuelve a subir las imágenes.';
         } else {
             if ($quiereFb) {
                 if (trim((string) $cfg['fb_pagina_id']) === '') {
                     $errores[] = 'Facebook: falta el ID de la página.';
                 } else {
-                    $r = self::graf('POST', '/' . rawurlencode(trim((string) $cfg['fb_pagina_id'])) . '/photos', ['caption' => $pie, 'published' => 'true'], $token, 'facebook', $ruta);
+                    $r = $extras
+                        ? self::publicarFacebookCarrusel(trim((string) $cfg['fb_pagina_id']), array_merge([$ruta], $rutasExtra), $pie, $token)
+                        : self::graf('POST', '/' . rawurlencode(trim((string) $cfg['fb_pagina_id'])) . '/photos', ['caption' => $pie, 'published' => 'true'], $token, 'facebook', $ruta);
                     if ($r['ok']) {
                         $fbId = (string) ($r['datos']['post_id'] ?? $r['datos']['id'] ?? '');
                         $fbId = $fbId !== '' ? $fbId : 'publicada';
@@ -778,7 +865,9 @@ final class Redes
                 if (trim((string) $cfg['ig_id']) === '') {
                     $errores[] = 'Instagram: falta el ID de la cuenta.';
                 } else {
-                    $r = self::publicarInstagram(trim((string) $cfg['ig_id']), (int) $pub['id'], $pie, $token);
+                    $r = $extras
+                        ? self::publicarInstagramCarrusel(trim((string) $cfg['ig_id']), (int) $pub['id'], 1 + count($extras), $pie, $token)
+                        : self::publicarInstagram(trim((string) $cfg['ig_id']), (int) $pub['id'], $pie, $token);
                     if ($r['ok']) {
                         $igId = $r['id'];
                     } else {
@@ -810,6 +899,19 @@ final class Redes
         if ($creacion === '') {
             return ['ok' => false, 'error' => 'Instagram no devolvió el número de la publicación.'];
         }
+        if ($err = self::esperarInstagram($creacion, $token)) {
+            return ['ok' => false, 'error' => $err];
+        }
+        $p = self::graf('POST', '/' . rawurlencode($igId) . '/media_publish', ['creation_id' => $creacion], $token, 'instagram');
+        if (!$p['ok']) {
+            return $p;
+        }
+        return ['ok' => true, 'id' => (string) ($p['datos']['id'] ?? 'publicada')];
+    }
+
+    /** Espera que Instagram termine de procesar un contenedor (5 intentos, como siempre). @return string|null el error, o null si está listo */
+    private static function esperarInstagram(string $creacion, string $token): ?string
+    {
         for ($i = 0; $i < 5; $i++) {   // Instagram a veces tarda unos segundos en procesar la imagen
             $e = self::graf('GET', '/' . rawurlencode($creacion), ['fields' => 'status_code'], $token, 'instagram');
             $estado = (string) ($e['datos']['status_code'] ?? 'FINISHED');
@@ -817,15 +919,98 @@ final class Redes
                 break;
             }
             if ($estado === 'ERROR' || $estado === 'EXPIRED') {
-                return ['ok' => false, 'error' => 'Instagram no pudo procesar la imagen. Suele pasar si la dirección pública del programa no se alcanza desde internet o si la imagen no es JPG.'];
+                return 'Instagram no pudo procesar la imagen. Suele pasar si la dirección pública del programa no se alcanza desde internet o si la imagen no es JPG.';
             }
             sleep(2);
+        }
+        return null;
+    }
+
+    /**
+     * (19 dic 2026) Campos del POST /{pagina}/feed de un carrusel de Facebook: el texto y cada foto ya subida (sin publicar) en attached_media[i].
+     * @param list<string> $fotoIds
+     */
+    public static function camposFeedCarrusel(string $pie, array $fotoIds): array
+    {
+        $c = ['message' => $pie];
+        foreach (array_values($fotoIds) as $i => $f) {
+            $c['attached_media[' . $i . ']'] = json_encode(['media_fbid' => (string) $f]);
+        }
+        return $c;
+    }
+
+    /**
+     * Facebook, carrusel (publicación con varias fotos): sube cada foto sin publicar (POST /{pagina}/photos con published=false, el archivo
+     * como siempre) y luego publica todas juntas con POST /{pagina}/feed y attached_media. @return array{ok:bool, datos?:array, error?:string}
+     * @param list<string> $rutas rutas completas de los JPG, en orden
+     */
+    private static function publicarFacebookCarrusel(string $paginaId, array $rutas, string $pie, string $token): array
+    {
+        $ids = [];
+        foreach ($rutas as $i => $r) {
+            $f = self::graf('POST', '/' . rawurlencode($paginaId) . '/photos', ['published' => 'false'], $token, 'facebook', $r);
+            if (!$f['ok']) {
+                return ['ok' => false, 'error' => '(foto ' . ($i + 1) . ' del carrusel) ' . $f['error']];
+            }
+            $id = (string) ($f['datos']['id'] ?? '');
+            if ($id === '') {
+                return ['ok' => false, 'error' => 'Facebook no devolvió el número de la foto ' . ($i + 1) . ' del carrusel.'];
+            }
+            $ids[] = $id;
+        }
+        return self::graf('POST', '/' . rawurlencode($paginaId) . '/feed', self::camposFeedCarrusel($pie, $ids), $token, 'facebook');
+    }
+
+    /**
+     * Instagram, carrusel: un contenedor por imagen (is_carousel_item, con la dirección pública de cada una), espera que estén listos,
+     * arma el contenedor CAROUSEL con children y el texto, espera y lo publica. @return array{ok:bool, id?:string, error?:string}
+     */
+    private static function publicarInstagramCarrusel(string $igId, int $pubId, int $cuantas, string $pie, string $token): array
+    {
+        $hijos = [];
+        for ($n = 0; $n < $cuantas; $n++) {
+            try {
+                $url = self::urlImagen($pubId, $n);
+            } catch (RuntimeException $e) {
+                return ['ok' => false, 'error' => $e->getMessage()];
+            }
+            $c = self::graf('POST', '/' . rawurlencode($igId) . '/media', ['image_url' => $url, 'is_carousel_item' => 'true'], $token, 'instagram');
+            if (!$c['ok']) {
+                return ['ok' => false, 'error' => '(imagen ' . ($n + 1) . ' del carrusel) ' . $c['error']];
+            }
+            $hijo = (string) ($c['datos']['id'] ?? '');
+            if ($hijo === '') {
+                return ['ok' => false, 'error' => 'Instagram no devolvió el número de la imagen ' . ($n + 1) . ' del carrusel.'];
+            }
+            $hijos[] = $hijo;
+        }
+        foreach ($hijos as $i => $hijo) {
+            if ($err = self::esperarInstagram($hijo, $token)) {
+                return ['ok' => false, 'error' => '(imagen ' . ($i + 1) . ' del carrusel) ' . $err];
+            }
+        }
+        $c = self::graf('POST', '/' . rawurlencode($igId) . '/media', self::camposCarruselInstagram($hijos, $pie), $token, 'instagram');
+        if (!$c['ok']) {
+            return $c;
+        }
+        $creacion = (string) ($c['datos']['id'] ?? '');
+        if ($creacion === '') {
+            return ['ok' => false, 'error' => 'Instagram no devolvió el número del carrusel.'];
+        }
+        if ($err = self::esperarInstagram($creacion, $token)) {
+            return ['ok' => false, 'error' => $err];
         }
         $p = self::graf('POST', '/' . rawurlencode($igId) . '/media_publish', ['creation_id' => $creacion], $token, 'instagram');
         if (!$p['ok']) {
             return $p;
         }
         return ['ok' => true, 'id' => (string) ($p['datos']['id'] ?? 'publicada')];
+    }
+
+    /** Campos del contenedor CAROUSEL de Instagram. @param list<string> $hijos */
+    public static function camposCarruselInstagram(array $hijos, string $pie): array
+    {
+        return ['media_type' => 'CAROUSEL', 'children' => implode(',', $hijos), 'caption' => $pie];
     }
 
     /** «Publicar ahora» desde la pantalla. */
