@@ -1375,3 +1375,7 @@ CREATE TABLE IF NOT EXISTS acortador_enlaces (
 );
 CREATE INDEX IF NOT EXISTS acortador_enlaces_url ON acortador_enlaces (empresa_id, md5(url_larga));
 CREATE INDEX IF NOT EXISTS acortador_enlaces_creado ON acortador_enlaces (empresa_id, creado DESC);
+
+-- (19 dic 2026, redes carrusel) CARRUSEL en «Contenido para redes»: la imagen 1 sigue en imagen_ruta y las demás (2 a 10) van aquí,
+-- como lista JSON de rutas dentro de la carpeta de archivos (mismo formato que imagen_ruta). '[]' = publicación de una sola imagen, como siempre. Idempotente.
+ALTER TABLE redes_publicaciones ADD COLUMN IF NOT EXISTS imagenes_extra jsonb NOT NULL DEFAULT '[]';

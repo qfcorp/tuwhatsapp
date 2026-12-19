@@ -220,12 +220,16 @@ if ($ruta === '/v1/messages' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 1000, 'output_tokens' => 200]]);
 }
 // (6 dic 2026, redes) Facebook e Instagram de mentira: probar conexión, foto de la página, contenedor de Instagram y publicar. Con token «VENCIDO» responde 190.
-if (preg_match('#^/v[\d.]+/(\d+)(/photos|/media|/media_publish)?$#', $ruta, $mr)) {
+// (19 dic 2026, carrusel) Facebook: fotos sin publicar (published=false) + POST /{pagina}/feed con attached_media; Instagram: hijos con
+// is_carousel_item y contenedor CAROUSEL con children.
+if (preg_match('#^/v[\d.]+/(\d+)(/photos|/media|/media_publish|/feed)?$#', $ruta, $mr)) {
     $esFb = ($mr[2] ?? '') === '/photos';
+    $esFeed = ($mr[2] ?? '') === '/feed' && $_SERVER['REQUEST_METHOD'] === 'POST';
+    $esIgCarrusel = ($mr[2] ?? '') === '/media' && ($_POST['media_type'] ?? '') === 'CAROUSEL';
     $esIgMedia = ($mr[2] ?? '') === '/media' && isset($_POST['image_url']);
     $esIgPub = ($mr[2] ?? '') === '/media_publish' && $_SERVER['REQUEST_METHOD'] === 'POST';
     $esGet = ($mr[2] ?? '') === '' && $_SERVER['REQUEST_METHOD'] === 'GET' && in_array($_GET['fields'] ?? '', ['id,name', 'id,username', 'status_code'], true);
-    if ($esFb || $esIgMedia || $esIgPub || $esGet) {
+    if ($esFb || $esFeed || $esIgCarrusel || $esIgMedia || $esIgPub || $esGet) {
         if (str_contains($auth, 'VENCIDO')) {
             sale(401, ['error' => ['message' => 'Error validating access token: Session has expired', 'type' => 'OAuthException', 'code' => 190, 'error_subcode' => 463]]);
         }
@@ -249,8 +253,39 @@ if (preg_match('#^/v[\d.]+/(\d+)(/photos|/media|/media_publish)?$#', $ruta, $mr)
             if (!$img || $img[2] !== IMAGETYPE_JPEG) {
                 sale(400, ['error' => ['message' => 'Invalid image', 'type' => 'OAuthException', 'code' => 324]]);
             }
+            if (($_POST['published'] ?? '') === 'false') {   // foto sin publicar (para un carrusel): solo devuelve su id, como Meta
+                sale(200, ['id' => (string) random_int(9100000000, 9199999999)]);
+            }
             sale(200, ['id' => 'foto_' . substr(md5($pie . microtime()), 0, 8), 'post_id' => $mr[1] . '_' . random_int(1000, 9999),
                        'ancho' => $img[0], 'alto' => $img[1]]);
+        }
+        if ($esFeed) {
+            $msj = (string) ($_POST['message'] ?? '');
+            $adj = $_POST['attached_media'] ?? null;
+            file_put_contents($log, json_encode(['metodo' => 'FB_FEED', 'ruta' => $ruta, 'auth' => $auth, 'post' => $_POST], JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND | LOCK_EX);
+            if (str_contains($msj, 'FALLAR_FB')) {
+                sale(403, ['error' => ['message' => '(#200) The user hasn\'t authorized the application to perform this action', 'type' => 'OAuthException', 'code' => 200]]);
+            }
+            if (!is_array($adj) || count($adj) < 2 || count($adj) > 10) {
+                sale(400, ['error' => ['message' => 'Invalid attached_media', 'type' => 'OAuthException', 'code' => 100]]);
+            }
+            foreach ($adj as $a) {
+                $j = is_string($a) ? json_decode($a, true) : null;
+                if (!is_array($j) || !preg_match('/^\d+$/', (string) ($j['media_fbid'] ?? ''))) {
+                    sale(400, ['error' => ['message' => 'Invalid attached_media item', 'type' => 'OAuthException', 'code' => 100]]);
+                }
+            }
+            sale(200, ['id' => $mr[1] . '_' . random_int(10000, 99999)]);
+        }
+        if ($esIgCarrusel) {
+            if (str_contains($pie, 'FALLAR_IG')) {
+                sale(400, ['error' => ['message' => 'The media could not be fetched from this URI', 'type' => 'OAuthException', 'code' => 9004, 'error_subcode' => 2207052]]);
+            }
+            $hijos = array_filter(explode(',', (string) ($_POST['children'] ?? '')));
+            if (count($hijos) < 2 || count($hijos) > 10 || isset($_POST['image_url'])) {
+                sale(400, ['error' => ['message' => 'Invalid children for carousel', 'type' => 'OAuthException', 'code' => 100]]);
+            }
+            sale(200, ['id' => (string) random_int(1790000000, 1799999999)]);
         }
         if ($esIgMedia) {
             if (str_contains($pie, 'FALLAR_IG')) {

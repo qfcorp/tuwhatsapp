@@ -165,6 +165,7 @@ Tres extras nuevos (copiados de la idea de Empacer), cada uno se enciende o apag
 
 - `schema.sql` enciende una sola vez `resenas` en todas las cuentas y `voz` y `redes` en las que ya tenían `ia` (marcas `migr_modulos_*`).
 - Redes necesita `TUWA_URL` pública (Instagram baja la imagen de `redes_imagen.php`) y la fuente `src/fuentes/DejaVuSans-Bold.ttf` en el servidor. Permisos de Meta: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish` (App Review para clientes).
+- Redes, **carrusel** (19 dic 2026): una publicación puede llevar de 2 a 10 imágenes (columna `imagenes_extra` en `redes_publicaciones`; la 1 sigue en `imagen_ruta`). Facebook: fotos sin publicar + `POST /{página}/feed` con `attached_media`; Instagram: hijos `is_carousel_item` + contenedor `CAROUSEL`. Por ahora se crea desde la consola: `php bin/redes_carrusel.php --linea=ID --cuando="AAAA-MM-DD HH:MM" --texto=archivo.txt --imagenes=a.jpg,b.jpg,...` (`--ver=ID` para ver cómo va). Prueba: `tests/prueba_redes_carrusel.php`.
 - Reseñas: la API de Google Business Profile (leer y contestar reseñas desde el programa) queda para después: pide verificación de Google.
 - Recarga de IA: precio, paquete y tope editables en `ajustes`: `ia_recarga_precio` ($5), `ia_paquete_usd` ($5), `ia_recargas_max_mes` (10). La confirmación llega del Panel con la operación `confirmar_pago_ia`.
 - Manual: capítulos 31 a 35 (`docs/nuevo/voz.md`, `resenas.md`, `redes.md`, `recarga_ia.md`) y 4 diapositivas nuevas (el manual y la presentación no publican precios).

@@ -181,12 +181,23 @@ final class RedesEquipo
     {
         // las publicaciones ya publicadas se quedan (sin página); las que no salieron se borran con la página
         // (revisión) con sus imágenes (antes quedaban los archivos huérfanos en el disco)
-        $st = $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND estado <> 'publicada' RETURNING imagen_ruta");
+        $st = $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND estado <> 'publicada' RETURNING imagen_ruta, imagenes_extra");
         $st->execute([$id, $lineaId]);
-        $rutas = array_filter($st->fetchAll(PDO::FETCH_COLUMN));
+        $rutas = self::rutasDe($st->fetchAll());
         $db->prepare('UPDATE redes_publicaciones SET pagina_id = NULL WHERE pagina_id = ? AND linea_id = ?')->execute([$id, $lineaId]);
         $db->prepare('DELETE FROM redes_paginas WHERE id = ? AND linea_id = ?')->execute([$id, $lineaId]);
         array_map([self::class, 'quitarArchivo'], $rutas);
+    }
+
+    /** (19 dic 2026, carrusel) Todas las rutas de imagen de las publicaciones borradas: la principal y las extra del carrusel. @return list<string> */
+    private static function rutasDe(array $filas): array
+    {
+        $r = [];
+        foreach ($filas as $f) {
+            $r[] = (string) ($f['imagen_ruta'] ?? '');
+            array_push($r, ...Redes::imagenesExtra($f));
+        }
+        return array_values(array_filter($r, fn (string $x) => $x !== ''));
     }
 
     private static function quitarArchivo(?string $ruta): void
@@ -533,9 +544,9 @@ final class RedesEquipo
                 }
             }
             if ($otraVez) {   // «armar otra vez»: se borran los borradores de esa semana (lo aprobado o publicado se queda)
-                $b = $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND semana = ? AND estado = 'borrador' RETURNING imagen_ruta");
+                $b = $db->prepare("DELETE FROM redes_publicaciones WHERE pagina_id = ? AND linea_id = ? AND semana = ? AND estado = 'borrador' RETURNING imagen_ruta, imagenes_extra");
                 $b->execute([$paginaId, $lid, $semana]);
-                $viejas = array_filter($b->fetchAll(PDO::FETCH_COLUMN));
+                $viejas = self::rutasDe($b->fetchAll());
             }
             $temas = self::temas($db, $paginaId);
             if (!$temas) {

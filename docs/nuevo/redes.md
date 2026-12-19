@@ -16,6 +16,9 @@ Llena **Lo que sabe la IA** (Más → Agente con IA) o pon productos en el **Cat
 ## La imagen
 Cuadrada de 1080 × 1080, lista para Instagram: la foto del producto (o tu color de marca de fondo), la frase en letra grande sobre una franja y el nombre de tu negocio abajo.
 
+## Carrusel (varias imágenes)
+Una publicación también puede ser un **carrusel**: de 2 a 10 imágenes que se deslizan, en Facebook y en Instagram, con un solo texto. La primera imagen es la portada. Todas quedan cuadradas de 1080 × 1080. Por ahora el carrusel lo prepara Tukán por ti (pídelo a soporte); se programa y se publica solo a la hora, igual que las demás.
+
 ## Conectar Facebook e Instagram (opcional)
 1. Tu cuenta de Instagram debe ser **Empresa o Creador** y estar enlazada a tu página de Facebook, y tú debes ser administrador de la página.
 2. En **Redes → Conexión** pega el **ID de tu página**, el **ID de tu cuenta de Instagram** y el **token de la página** (Tukán te ayuda a sacarlo). El token se guarda cifrado y no se vuelve a mostrar.
