@@ -43,7 +43,7 @@ Un tema es un programa o producto. Cada tema tiene:
 - **Frases**: las que van escritas sobre la imagen.
 - **Hashtags** y **enlace**.
 
-Para Tukán hay 20 temas (incluida Tienda Tukán). Para TuVocalía hay 12.
+Para Tukán hay 20 temas (incluida Tienda Tukán); «ERP para productoras» está apagado mientras no se venda, así que se turnan 19. Para TuVocalía hay 12. Para sacar un tema, ábrelo en Redes → Equipo de marketing, quita «Activo» y guarda: ya no entra en las semanas que se armen.
 
 ## Programas nuevos que se suman solos
 Cuando sale un programa o producto nuevo, no tienes que cargarlo a mano. Cada página puede tener una **«Lista de temas en internet»**: un enlace (por ejemplo `https://tukansoftware.com/programas.json`) donde tu web publica sus programas o productos.
