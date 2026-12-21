@@ -735,7 +735,8 @@ body.tk { --fuente: var(--tk-letra); font-family: var(--tk-letra); font-size: 15
 .burbuja .original-escrito { opacity: .8; }
 .burbuja form.traducir { display: inline; }
 .burbuja form.traducir .enlace { font-size: .85em; }
-.traducir-envio { display: flex; gap: .4rem; align-items: center; font-size: .9em; margin: .3rem 0; }
+.traducir-envio { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .9em; margin: .3rem 0; }
+.traducir-envio select { width: auto; padding: .15rem .3rem; }
 .confirmar-traduccion { margin: .5rem 0; }
 .confirmar-traduccion textarea { width: 100%; }
 .idioma-cliente { margin-top: .6rem; }

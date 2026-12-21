@@ -222,7 +222,7 @@ final class Copiloto
     private static function idiomaPanel(): string
     {
         $l = function_exists('tukan_idioma_actual') ? tukan_idioma_actual() : 'es';
-        return ['en' => 'inglés', 'fr' => 'francés', 'pt' => 'portugués', 'it' => 'italiano'][$l] ?? 'español';
+        return ['en' => 'inglés', 'fr' => 'francés', 'pt' => 'portugués', 'it' => 'italiano', 'ht' => 'criollo haitiano (kreyòl ayisyen)'][$l] ?? 'español';
     }
 
     // ---------------------------------------------------------------- resumen de cada mañana

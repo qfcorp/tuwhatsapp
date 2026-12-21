@@ -602,7 +602,7 @@ get "/?r=bandeja&i=en"; ok 'tiene "Tom Smith" && ! tiene "Ana Salón Quito"' "ba
 get "/?r=bandeja&i=es"; ok '! tiene "Tom Smith"' "bandeja filtrada por español"
 get "/?r=chat&c=$CT"
 ok 'tiene "id=\"idioma-cliente\">🇬🇧 Habla inglés" && tiene "id=\"idioma-sel\"" && tiene "Detectar solo"' "chat: idioma en la cabecera y selector en la ficha"
-ok 'tiene "value=\"traducir_mensaje\"" && tiene "Escribo en español, se envía en inglés" && grep -q "name=\"traducir\" value=\"1\" id=\"traducir\" checked" "$P"' "chat: botón Traducir y casilla activada (el cliente habla otro idioma)"
+ok 'tiene "value=\"traducir_mensaje\"" && tiene "Escribo en español, se envía en" && tiene "<option value=\"en\" selected>🇬🇧 inglés" && grep -q "name=\"traducir\" value=\"1\" id=\"traducir\" checked" "$P"' "chat: botón Traducir y casilla activada (el cliente habla otro idioma)"
 N0=$(traducciones)
 post "/?r=chat&c=$CT" --data-urlencode "accion=traducir_mensaje" --data-urlencode "mensaje_id=$MT"
 ok 'tiene "Traducción:" && tiene "\[ES\] Hello, how much is the Pro plan please?"' "traducir el mensaje del cliente"
@@ -637,6 +637,27 @@ ok 'tiene "Intenta de nuevo" && [ "$(sqli "SELECT idioma FROM contactos WHERE id
 N1=$(traducciones)
 CODIGO=$(curl -s -o "$P" -w '%{http_code}' -b "$J" -c "$J" -L -d "accion=traducir_mensaje&mensaje_id=$MT" "$W/?r=chat&c=$CT")
 ok 'tiene "Intenta de nuevo" && [ "$(traducciones)" = "$N1" ]' "traducir sin csrf se rechaza"
+# (21 dic 2026) Kreyòl ayisyen: cliente de Haití que escribe en kreyòl
+MSGHT='{"object":"whatsapp_business_account","entry":[{"id":"200","changes":[{"field":"messages","value":{"messaging_product":"whatsapp","metadata":{"phone_number_id":"100"},"contacts":[{"profile":{"name":"Jean Ayiti"},"wa_id":"50956826994"}],"messages":[{"from":"50956826994","id":"wamid.WEBHT1","timestamp":"'$(date +%s)'","type":"text","text":{"body":"Bonjou! Mwen wè grafik pou live espò yo (tablo mak). Mwen ta renmen plis enfòmasyon"}}]}}]}]}'
+ok '[ "$(webhook "$MSGHT")" = 200 ]' "escribe un cliente de Haití en kreyòl"
+CH=$(sqli "SELECT id FROM contactos WHERE telefono = '50956826994'")
+MH=$(sqli "SELECT id FROM mensajes WHERE contacto_id = $CH AND direccion = 'entra' ORDER BY id LIMIT 1")
+ok '[ -n "$CH" ] && [ "$(sqli "SELECT idioma FROM contactos WHERE id = $CH")" = ht ]' "kreyòl: queda guardado que habla kreyòl"
+get "/?r=chat&c=$CH"
+ok 'tiene "🇭🇹 Habla criollo haitiano" && tiene "value=\"traducir_mensaje\"" && tiene "<option value=\"ht\" selected>🇭🇹 kreyòl"' "kreyòl: botón Traducir y se envía en kreyòl"
+post "/?r=chat&c=$CH" --data-urlencode "accion=traducir_mensaje" --data-urlencode "mensaje_id=$MH"
+ok 'tiene "Traducción:" && tiene "\[ES\] Bonjou"' "kreyòl: traduce lo que escribe al español"
+post "/?r=chat&c=$CH" --data-urlencode "accion=enviar" --data-urlencode "texto=Hola, con gusto te ayudo" --data-urlencode "traducir_hay=1" --data-urlencode "traducir=1" --data-urlencode "idioma_envio=ht"
+ok 'tiene "Revisa la traducción" && tiene "Traducción al kreyòl" && tiene "\[HT\] Hola, con gusto te ayudo"' "kreyòl: contesta traducido al kreyòl"
+ok 'grep -q "criollo haitiano" "$SIM_LOG"' "kreyòl: a la IA se le pide criollo haitiano"
+post "/?r=chat&c=$CH" --data-urlencode "accion=enviar_traducido" --data-urlencode "como=traduccion" --data-urlencode "traducido=[HT] Bonjou, avek plezi"
+ok 'tiene "Enviado" && grep -q "\[HT\] Bonjou, avek plezi" "$SIM_LOG"' "kreyòl: al cliente le llega en kreyòl"
+# Elegir francés al enviar aunque se haya detectado español: se traduce y queda guardado
+sqli "UPDATE contactos SET idioma = 'es', idioma_fijo = false WHERE id = $CH"
+post "/?r=chat&c=$CH" --data-urlencode "accion=enviar" --data-urlencode "texto=Gracias por escribirnos" --data-urlencode "traducir_hay=1" --data-urlencode "traducir=1" --data-urlencode "idioma_envio=fr"
+ok 'tiene "Traducción al francés" && tiene "\[FR\] Gracias por escribirnos" && [ "$(sqli "SELECT idioma || idioma_fijo::int FROM contactos WHERE id = $CH")" = fr1 ]' "elegir francés al enviar: traduce y queda guardado en el contacto"
+post "/?r=chat&c=$CH" --data-urlencode "accion=enviar_traducido" --data-urlencode "como=original"
+N1=$(traducciones)   # las traducciones de arriba (kreyòl y francés) no cuentan para la prueba de otra cuenta
 get "/?r=reportes"; ok 'tiene "Conversaciones por idioma del cliente" && tiene "🇬🇧 Habla inglés" && tiene "traducir sus mensajes"' "reportes: conversaciones por idioma"
 get "/?r=contactos&i=en"; ok 'tiene "Tom Smith" && tiene "🇬🇧 EN" && ! tiene "Ana Salón Quito"' "contactos: filtro e idioma de cada uno"
 TIPO=$(curl -s -o "$P" -w '%{content_type}' -b "$J" "$W/?r=integraciones&bajar=contactos")

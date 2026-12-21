@@ -70,7 +70,7 @@ final class Bot
         $catalogo = $vende ? Catalogo::paraIa($db, $lid, $linea) : '';
         $carrito = Pedidos::carrito($db, $linea, $cid, false);
         $itemsCarrito = $carrito ? Pedidos::items($db, (int) $carrito['id']) : [];
-        $idioma = Traducir::idiomaPara($linea, $contacto);
+        $idioma = Traducir::idiomaPara($linea, $contacto, true);   // con IA: también kreyòl
         $docs = self::documentos($db, $lid, $cid);
         $sistema = self::sistema($linea, $catalogo, $carrito, $itemsCarrito, $idioma, $docs);
         $chat = self::conversacion($db, $cid);
@@ -306,7 +306,7 @@ final class Bot
         if ($i === '') {
             return '';
         }
-        return Traducir::idiomaPara($linea, ['idioma' => $i]);
+        return Traducir::idiomaPara($linea, ['idioma' => $i], true);
     }
 
     /** Los últimos mensajes como "Cliente: …" / "Negocio: …". */

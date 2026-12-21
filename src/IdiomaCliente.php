@@ -7,7 +7,9 @@ use PDO;
 
 /**
  * En qué idioma escribe cada cliente, para contestarle en su idioma (menú, chatbots, agente con IA, mensajes automáticos).
- * Idiomas: es (por defecto), en, pt, fr, it — los mismos del panel.
+ * Idiomas: es (por defecto), en, pt, fr, it — los mismos del panel — y ht (kreyòl ayisyen, 21 dic 2026: clientes de Haití).
+ * El kreyòl NO es idioma del panel: sirve para traducir el chat (Traductor) y para el agente con IA; los textos automáticos
+ * (menú, chatbots, frases fijas) se le mandan en francés (Traducir::idiomaPara), que en Haití se entiende.
  *
  * Se detecta SIN IA (gratis) con las palabras del mensaje. Reglas (revisión del 23 nov 2026):
  *  - Si el texto dice español, es español (el país nunca lo cambia: "Hola" desde +1 es español).
@@ -21,8 +23,8 @@ use PDO;
  */
 final class IdiomaCliente
 {
-    public const IDIOMAS = ['es' => 'Español', 'en' => 'English', 'pt' => 'Português', 'fr' => 'Français', 'it' => 'Italiano'];
-    public const BANDERAS = ['es' => '🇪🇸', 'en' => '🇬🇧', 'pt' => '🇧🇷', 'fr' => '🇫🇷', 'it' => '🇮🇹'];
+    public const IDIOMAS = ['es' => 'Español', 'en' => 'English', 'pt' => 'Português', 'fr' => 'Français', 'it' => 'Italiano', 'ht' => 'Kreyòl ayisyen'];
+    public const BANDERAS = ['es' => '🇪🇸', 'en' => '🇬🇧', 'pt' => '🇧🇷', 'fr' => '🇫🇷', 'it' => '🇮🇹', 'ht' => '🇭🇹'];
 
     /** Palabras muy frecuentes de cada idioma (sin tildes, en minúscula). Una palabra en varias listas vale menos. "info" es neutra. */
     private const PALABRAS = [
@@ -45,12 +47,18 @@ final class IdiomaCliente
         'it' => ['ciao', 'buongiorno', 'buonasera', 'grazie', 'vorrei', 'voglio', 'bisogno', 'prezzo', 'quanto', 'costa', 'avete',
                  'per', 'favore', 'cosa', 'come', 'dove', 'il', 'gli', 'una', 'sono', 'si', 'mio', 'mia', 'con', 'della', 'molto',
                  'aiuto', 'informazioni', 'salve'],
+        // (21 dic 2026) Kreyòl ayisyen (Haití). Sin tildes: "wè" = "we", "enfòmasyon" = "enfomasyon". "ou" y "non" se comparten con francés.
+        'ht' => ['bonjou', 'bonswa', 'mwen', 'ou', 'nou', 'yo', 'pou', 'nan', 'genyen', 'vle', 'renmen', 'plis', 'enfomasyon', 'konbyen',
+                 'mesi', 'anpil', 'tanpri', 'souple', 'kijan', 'kote', 'kile', 'kisa', 'poukisa', 'wi', 'non', 'wap', 'kounye',
+                 'kounya', 'jodi', 'demen', 'bezwen', 'achte', 'peye', 'lajan', 'grafik', 'espo', 'tablo', 'avek', 'konnen', 'kapab',
+                 'ede', 'epi', 'byen', 'travay', 'ayiti', 'bagay', 'zanmi', 'dako', 'oke', 'eske', 'kreyol', 'pale', 'konprann', 'voye',
+                 'konsa', 'tankou', 'jis', 'sevis', 'machin', 'mande', 'lekol', 'ekip', 'foutbol', 'basket'],
     ];
 
     /** Código de país => idioma (los demás: español). Se busca primero el prefijo más largo (Caribe hispano dentro del +1). */
     private const PAISES = ['1809' => 'es', '1829' => 'es', '1849' => 'es', '1787' => 'es', '1939' => 'es',
                             '1' => 'en', '44' => 'en', '61' => 'en', '64' => 'en', '353' => 'en', '27' => 'en',
-                            '55' => 'pt', '351' => 'pt', '33' => 'fr', '32' => 'fr', '39' => 'it'];
+                            '55' => 'pt', '351' => 'pt', '33' => 'fr', '32' => 'fr', '39' => 'it', '509' => 'ht'];
 
     public static function valido(string $idioma): string
     {
