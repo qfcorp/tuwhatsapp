@@ -31,7 +31,7 @@ El enlace que recibe el cliente es de WhatsApp Tukán: cuenta cuántos lo tocaro
     </div>
     <h3>Texto del pedido</h3>
     <p class="suave pequeno">Usa <code>{nombre}</code> y <code>{negocio}</code>. El enlace se agrega solo al final (o ponlo donde quieras con <code>{enlace}</code>). Vacío = texto de siempre. Se manda en el idioma del cliente.</p>
-    <?php foreach (IdiomaCliente::IDIOMAS as $cod => $nombre): ?>
+    <?php foreach (IdiomaCliente::IDIOMAS as $cod => $nombre): if ($cod === 'ht') { continue; } /* al kreyòl se le manda en francés */ ?>
     <label><?= e(IdiomaCliente::BANDERAS[$cod] . ' ' . $nombre) ?><textarea name="texto_<?= e($cod) ?>" rows="2" maxlength="600" placeholder="<?= e(\TuWhatsApp\FrasesCliente::t('resena_pedido', $cod)) ?>"><?= e($cfg['textos'][$cod] ?? '') ?></textarea></label>
     <?php endforeach; ?>
     <h3>Si pasaron más de 24 horas desde su último mensaje</h3>

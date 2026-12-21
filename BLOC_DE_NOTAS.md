@@ -1,3 +1,10 @@
+## 21 dic 2026 · Traductor del chat en kreyòl (Haití) y elegir idioma al enviar
+- [x] Problema (dimi): no podía leer ni contestar traducido a un cliente de Haití que escribió en kreyòl. Causa: el kreyòl no era idioma del cliente, el chat quedó como «español» y no salía **Traducir** ni la casilla.
+- [x] `IdiomaCliente`: `ht` Kreyòl ayisyen 🇭🇹, palabras propias, +509 → ht. `Traducir::idiomaPara($linea, $c, $conIa)`: con IA (agente) kreyòl; textos guardados → francés (o español si el número no contesta en francés). `Asistente/Copiloto::nombreIdioma('ht')` = criollo haitiano. Reseñas sin campo kreyòl (se manda en francés). API v2: enum con `ht`.
+- [x] Chat: selector «se envía en» junto a la casilla del traductor (`idioma_envio`), siempre con el extra de IA; si se elige otro idioma se traduce a ese y queda fijo en el contacto.
+- [x] Pruebas: `prueba_idioma_cliente.php` (+20, mensaje real de Haití) y `prueba_web.sh` (+9: kreyòl entra, se traduce, se contesta, francés elegido al enviar). Todo en verde salvo lo de siempre: `prueba_resenas` (2 fallas por la hora, igual en main) y qpdf no instalado en el equipo de pruebas.
+- [ ] Instalar: solo `git pull` (sin migraciones).
+
 ## 19 dic 2026 · Carrusel en Contenido para redes (2 a 10 imágenes)
 - [x] `db/schema.sql`: columna `imagenes_extra jsonb NOT NULL DEFAULT '[]'` en `redes_publicaciones` (idempotente). La imagen 1 sigue en `imagen_ruta`; las extra son la 2, 3… (rutas de `Archivos`).
 - [x] `src/Redes.php`: `ponerImagenesExtra()` (cuadradas 1080 JPG, reemplaza y borra las anteriores, vuelve a borrador), `imagenesExtra()`, `cuantasImagenes()`; `urlImagen($id, $n)` / `tokenImagen($id, $vence, $n)` / `tokenValido(..., $n)` (el token de n=0 es el mismo de antes: los enlaces viejos siguen valiendo); `public/redes_imagen.php` acepta `n`. Publicar: Facebook sube cada foto con `published=false` y publica con `POST /{página}/feed` + `attached_media[i]`; Instagram crea un hijo `is_carousel_item` por imagen, espera FINISHED, arma el `CAROUSEL` con `children` y publica. Sin extra, todo sale igual que antes. Borrar (y `RedesEquipo::borrarPagina` / «armar otra vez») borra también las extra.

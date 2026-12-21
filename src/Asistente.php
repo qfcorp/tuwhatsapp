@@ -102,13 +102,13 @@ final class Asistente
     public static function codigoPanel(): string
     {
         $l = function_exists('tukan_idioma_actual') ? (string) tukan_idioma_actual() : 'es';
-        return isset(IdiomaCliente::IDIOMAS[$l]) ? $l : 'es';
+        return isset(IdiomaCliente::IDIOMAS[$l]) && $l !== 'ht' ? $l : 'es';   // el kreyòl no es idioma del panel
     }
 
     /** 'en' -> 'inglés' (para las instrucciones a la IA). */
     public static function nombreIdioma(string $codigo): string
     {
-        return ['en' => 'inglés', 'fr' => 'francés', 'pt' => 'portugués', 'it' => 'italiano'][$codigo] ?? 'español';
+        return ['en' => 'inglés', 'fr' => 'francés', 'pt' => 'portugués', 'it' => 'italiano', 'ht' => 'criollo haitiano (kreyòl ayisyen)'][$codigo] ?? 'español';
     }
 
     private static function sistema(array $linea): string

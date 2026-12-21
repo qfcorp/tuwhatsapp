@@ -10,7 +10,7 @@ $idiomaCliente ??= IdiomaCliente::de($c);
 $idiomaPanel ??= 'es';
 $otroIdioma = $idiomaCliente !== $idiomaPanel;
 $conIa = modulo('ia');
-$nombresIdioma = ['es' => 'español', 'en' => 'inglés', 'pt' => 'portugués', 'fr' => 'francés', 'it' => 'italiano'];
+$nombresIdioma = ['es' => 'español', 'en' => 'inglés', 'pt' => 'portugués', 'fr' => 'francés', 'it' => 'italiano', 'ht' => 'kreyòl (criollo haitiano)'];
 $origenes = ['cliente' => '', 'panel' => 'Por el sistema', 'auto' => 'Automático', 'bot' => 'Agente con IA', 'flujo' => 'Chatbot', 'tienda' => 'Tienda en línea', 'campania' => 'Campaña', 'celular' => 'Desde el celular', 'pendiente' => 'Pendiente', 'api' => 'API (Claude u otro programa)'];
 $estados = ['enviando' => 'Enviando…', 'enviado' => '✓', 'entregado' => '✓✓', 'leido' => '✓✓ leído', 'fallido' => 'No se envió', 'bloqueado' => 'Bloqueado por el tope'];
 $silencio = !empty($c['silencio_hasta']) && new DateTimeImmutable($c['silencio_hasta']) > new DateTimeImmutable();
@@ -162,9 +162,15 @@ $gratis = !empty($c['gratis_hasta']) && new DateTimeImmutable($c['gratis_hasta']
     <?php endif; ?>
     <?php if ($resumenIa !== ''): ?><div class="aviso aviso-info resumen-ia"><b>Resumen (IA):</b><br><?= nl2br(e($resumenIa)) ?></div><?php endif; ?>
     <textarea id="texto" name="texto" rows="3" maxlength="4096" placeholder="Escribe tu respuesta…" required><?= e($borrador) ?></textarea>
-    <?php if ($otroIdioma && $conIa): ?>
-    <label class="traducir-envio"><input type="hidden" name="traducir_hay" value="1"><input type="checkbox" name="traducir" value="1" id="traducir" <?= $traducirOn ? 'checked' : '' ?>>
-        Escribo en <?= e($nombresIdioma[$idiomaPanel]) ?>, se envía en <?= e($nombresIdioma[$idiomaCliente]) ?></label>
+    <?php if ($conIa): /* (21 dic 2026) siempre se puede elegir a qué idioma se envía (kreyòl, francés…), aunque se haya detectado español */ ?>
+    <div class="traducir-envio"><input type="hidden" name="traducir_hay" value="1"><label><input type="checkbox" name="traducir" value="1" id="traducir" <?= $traducirOn && $otroIdioma ? 'checked' : '' ?>>
+        Escribo en <?= e($nombresIdioma[$idiomaPanel]) ?>, se envía en</label>
+        <label class="oculto" for="idioma-envio">Idioma en que se envía</label>
+        <select id="idioma-envio" name="idioma_envio" onchange="document.getElementById('traducir').checked = this.value !== '<?= e($idiomaPanel) ?>'">
+            <?php foreach (IdiomaCliente::IDIOMAS as $k => $n): ?>
+            <option value="<?= $k ?>" <?= $idiomaCliente === $k ? 'selected' : '' ?>><?= IdiomaCliente::BANDERAS[$k] ?> <?= e($nombresIdioma[$k] ?? $n) ?></option>
+            <?php endforeach; ?>
+        </select></div>
     <?php elseif ($otroIdioma): ?>
     <p class="suave pequeno nota-traductor">🌐 Con el extra de IA traduces los mensajes con un toque</p>
     <?php endif; ?>

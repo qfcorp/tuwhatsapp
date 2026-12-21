@@ -310,6 +310,30 @@ foreach (['compra', 'finalizar'] as $p) {
     ok(!in_array($p, \TuWhatsApp\Webhook::PALABRAS_COMPRAR, true), "\"$p\" no confirma el carrito");
 }
 
+echo "== Kreyòl ayisyen (Haití, 21 dic 2026)\n";
+$kr = 'Bonjou! Mwen wè grafik pou live espò yo (tablo mak). Mwen ta renmen plis enfòmasyon:';
+igual(I::delTexto($kr), 'ht', 'el mensaje real del cliente de Haití se reconoce como kreyòl');
+igual(I::detectar($kr, '50956826994', ''), 'ht', 'contacto nuevo de Haití que escribe en kreyòl: kreyòl');
+igual(I::detectar($kr, '50956826994', 'es'), 'ht', 'contacto guardado en español que escribe en kreyòl: pasa a kreyòl');
+igual(I::detectar('Bonjour, je voudrais des informations sur les prix', '50943807207', ''), 'fr', 'haitiano que escribe en francés: francés');
+igual(I::detectar('Hola, tengo una duda sobre los gráficos para vMix y OBS', '50943807207', ''), 'es', 'haitiano que escribe en español: español');
+igual(I::detectar('Hola yo quiero info del precio', '593991234567', ''), 'es', 'español de Ecuador no se confunde con kreyòl');
+igual(I::detectar('Buenas, se pasa la informacion mañana', '593991234567', 'es'), 'es', 'palabras cortas del español no cambian a kreyòl');
+igual(I::delTelefono('50937001122'), 'ht', '+509 es Haití');
+igual(I::detectar('mesi', '50937001122', ''), 'ht', 'una palabra propia basta si el número es de Haití');
+igual(I::detectar('mesi', '593991234567', ''), 'es', 'una palabra suelta desde otro país no cambia el idioma');
+$lin = ['idioma_auto' => true, 'idiomas' => 'es,en,pt,fr,it'];
+igual(Traducir::idiomaPara($lin, ['idioma' => 'ht']), 'fr', 'textos automáticos a un cliente en kreyòl: en francés');
+igual(Traducir::idiomaPara($lin, ['idioma' => 'ht'], true), 'ht', 'agente con IA a un cliente en kreyòl: en kreyòl');
+igual(Traducir::idiomaPara(['idioma_auto' => true, 'idiomas' => 'es,en'], ['idioma' => 'ht']), 'es', 'si el número no contesta en francés: español');
+igual(Traducir::idiomaPara(['idioma_auto' => false] + $lin, ['idioma' => 'ht'], true), 'es', 'función apagada: español');
+igual(\TuWhatsApp\Asistente::nombreIdioma('ht'), 'criollo haitiano (kreyòl ayisyen)', 'el traductor le pide a la IA criollo haitiano');
+igual(\TuWhatsApp\Asistente::nombreIdioma('fr'), 'francés', 'el francés sigue igual');
+ok(isset(I::IDIOMAS['ht'], I::BANDERAS['ht']), 'kreyòl en la lista de idiomas del cliente (ficha y traductor)');
+ok(!in_array('ht', Traducir::OTROS, true), 'kreyòl no es idioma del menú/chatbots (se mandan en francés)');
+$sHt = $sis->invoke(null, $base, '', null, [], 'ht');
+ok(str_contains($sHt, 'IDIOMA DEL CLIENTE: Kreyòl ayisyen (ht)'), 'agente con IA: se le dice que conteste en kreyòl');
+
 echo "\nIdioma del cliente: $bien bien, $mal mal\n";
 echo $mal === 0 ? "IDIOMA DEL CLIENTE: TODO BIEN\n" : "IDIOMA DEL CLIENTE: HAY FALLAS\n";
 exit($mal === 0 ? 0 : 1);

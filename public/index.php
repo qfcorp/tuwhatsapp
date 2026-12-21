@@ -663,6 +663,13 @@ try {
                     }
                     $idiCli = \TuWhatsApp\IdiomaCliente::de($c);
                     $idiYo = \TuWhatsApp\Asistente::codigoPanel();
+                    // (21 dic 2026) Idioma elegido al enviar (kreyòl, francés…): se usa y queda guardado en el contacto.
+                    $idiEnv = (string) ($_POST['idioma_envio'] ?? '');
+                    if (isset($_POST['traducir']) && isset(\TuWhatsApp\IdiomaCliente::IDIOMAS[$idiEnv]) && $idiEnv !== $idiCli) {
+                        \TuWhatsApp\IdiomaCliente::fijar(db(), $lid, $cid, $idiEnv);
+                        $idiCli = $idiEnv;
+                        $c['idioma'] = $idiEnv;
+                    }
                     // Solo se salta la traducción si el texto está CLARAMENTE en el idioma del cliente (3+ palabras y mucha ventaja,
                     // p. ej. la sugerencia de la IA); si hay duda, se traduce y se muestra para confirmar.
                     if (isset($_POST['traducir']) && modulo('ia') && $idiCli !== $idiYo && trim($txt) !== ''

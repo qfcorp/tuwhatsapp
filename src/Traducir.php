@@ -59,12 +59,20 @@ final class Traducir
     }
 
     /** En qué idioma se le contesta a este cliente en esta línea ('es' si está apagado o no es un idioma marcado). */
-    public static function idiomaPara(array $linea, array $contacto): string
+    public static function idiomaPara(array $linea, array $contacto, bool $conIa = false): string
     {
         if (!self::idiomaAuto($linea)) {
             return 'es';
         }
         $i = IdiomaCliente::de($contacto);
+        if ($i === 'ht') {
+            // (21 dic 2026) Kreyòl: el agente con IA contesta en kreyòl; los textos guardados (menú, chatbots, frases) no tienen
+            // kreyòl, así que van en francés si el número contesta en francés (en Haití se entiende), si no en español.
+            if ($conIa) {
+                return 'ht';
+            }
+            $i = 'fr';
+        }
         return in_array($i, self::idiomasLinea($linea), true) ? $i : 'es';
     }
 

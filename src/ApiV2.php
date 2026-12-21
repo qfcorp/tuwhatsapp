@@ -91,7 +91,7 @@ final class ApiV2
                     'quitar_etiquetas' => ['type' => 'array', 'maxItems' => 20, 'items' => ['type' => 'string', 'maxLength' => 30], 'description' => 'Etiquetas que se le quitan.'],
                     'etapa' => ['type' => 'string', 'enum' => array_merge(array_keys(Embudo::ETAPAS), ['']), 'description' => 'Etapa del embudo; vacío lo saca del embudo.'],
                     'valor' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1000000000, 'description' => 'Valor de la venta en dólares.'],
-                    'idioma' => ['type' => 'string', 'enum' => ['', 'es', 'en', 'pt', 'fr', 'it'], 'description' => 'Idioma del cliente; vacío = se detecta solo.'],
+                    'idioma' => ['type' => 'string', 'enum' => ['', 'es', 'en', 'pt', 'fr', 'it', 'ht'], 'description' => 'Idioma del cliente; vacío = se detecta solo.'],
                     'promociones' => ['type' => 'boolean', 'description' => 'Solo se acepta false: anota que no quiere recibir promociones.'],
                 ]],
             ],
