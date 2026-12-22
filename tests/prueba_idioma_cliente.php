@@ -331,6 +331,8 @@ igual(\TuWhatsApp\Asistente::nombreIdioma('ht'), 'criollo haitiano (kreyòl ayis
 igual(\TuWhatsApp\Asistente::nombreIdioma('fr'), 'francés', 'el francés sigue igual');
 ok(isset(I::IDIOMAS['ht'], I::BANDERAS['ht']), 'kreyòl en la lista de idiomas del cliente (ficha y traductor)');
 ok(!in_array('ht', Traducir::OTROS, true), 'kreyòl no es idioma del menú/chatbots (se mandan en francés)');
+igual(I::delTexto('Mw bzwen kek bgy ki donk mw wèw tap ple de bgy football'), 'ht', 'kreyòl abreviado de chat (22 dic) se reconoce');
+igual(I::detectar('Mw pa pale anglais n', '50935461411', 'en'), 'ht', 'cliente de Haití guardado en inglés que escribe en kreyòl: pasa a kreyòl');
 $sHt = $sis->invoke(null, $base, '', null, [], 'ht');
 ok(str_contains($sHt, 'IDIOMA DEL CLIENTE: Kreyòl ayisyen (ht)'), 'agente con IA: se le dice que conteste en kreyòl');
 

@@ -1,3 +1,10 @@
+## 22 dic 2026 · Mensajes en otro idioma se traducen solos al abrir el chat (y kreyòl abreviado)
+- [x] Problema (dimi): «Mw bzwen kek bgy ki donk mw wèw tap ple de bgy football» no se traducía ni tocando Traducir. Causa: `Traductor::traducir` daba a la IA 200 + 1,5×letras de margen; con kreyòl abreviado el modelo se quedaba sin espacio y respondía vacío. Ahora 1500 + 3×letras (tope 4000), un reintento con 4000 si vuelve vacío, y el pedido explica el kreyòl abreviado de chat.
+- [x] `Traductor::traducirSolos`: al abrir el chat (con el extra de IA) los mensajes del cliente en otro idioma de los últimos 3 días se traducen solos (máx. 3 por vez; quedan guardados, no se paga dos veces). «Traducir» sigue para los más viejos.
+- [x] Kreyòl abreviado en `IdiomaCliente` (mw, bzwen, kek, bgy, ki, donk, tap, ple, wew).
+- [x] Pruebas: `prueba_idioma_cliente` +2, `prueba_web.sh` (se traduce solo al abrir, no se paga dos veces, kreyòl abreviado con la IA simulada que devuelve vacío con poco margen). Verde salvo lo de siempre (resenas por la hora, qpdf).
+- [ ] Instalar: `git pull` y luego `chgrp www-data` + `chmod g+r` a los archivos que trajo (el pull como qf los deja 600 y sale «Access denied»).
+
 ## 21 dic 2026 · Traductor del chat en kreyòl (Haití) y elegir idioma al enviar
 - [x] Problema (dimi): no podía leer ni contestar traducido a un cliente de Haití que escribió en kreyòl. Causa: el kreyòl no era idioma del cliente, el chat quedó como «español» y no salía **Traducir** ni la casilla.
 - [x] `IdiomaCliente`: `ht` Kreyòl ayisyen 🇭🇹, palabras propias, +509 → ht. `Traducir::idiomaPara($linea, $c, $conIa)`: con IA (agente) kreyòl; textos guardados → francés (o español si el número no contesta en francés). `Asistente/Copiloto::nombreIdioma('ht')` = criollo haitiano. Reseñas sin campo kreyòl (se manda en francés). API v2: enum con `ht`.
