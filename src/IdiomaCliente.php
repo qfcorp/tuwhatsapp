@@ -52,7 +52,9 @@ final class IdiomaCliente
                  'mesi', 'anpil', 'tanpri', 'souple', 'kijan', 'kote', 'kile', 'kisa', 'poukisa', 'wi', 'non', 'wap', 'kounye',
                  'kounya', 'jodi', 'demen', 'bezwen', 'achte', 'peye', 'lajan', 'grafik', 'espo', 'tablo', 'avek', 'konnen', 'kapab',
                  'ede', 'epi', 'byen', 'travay', 'ayiti', 'bagay', 'zanmi', 'dako', 'oke', 'eske', 'kreyol', 'pale', 'konprann', 'voye',
-                 'konsa', 'tankou', 'jis', 'sevis', 'machin', 'mande', 'lekol', 'ekip', 'foutbol', 'basket'],
+                 'konsa', 'tankou', 'jis', 'sevis', 'machin', 'mande', 'lekol', 'ekip', 'foutbol', 'basket',
+                 // abreviado de chat (22 dic 2026: «Mw bzwen kek bgy ki donk mw wèw tap ple de bgy football»)
+                 'mw', 'bzwen', 'kek', 'bgy', 'ki', 'donk', 'tap', 'ple', 'wew']
     ];
 
     /** Código de país => idioma (los demás: español). Se busca primero el prefijo más largo (Caribe hispano dentro del +1). */

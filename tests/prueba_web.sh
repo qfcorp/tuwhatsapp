@@ -600,13 +600,15 @@ get "/?r=bandeja"
 ok 'tiene "Tom Smith" && tiene "title=\"🇬🇧 Habla inglés\"" && tiene "id=\"filtro-idioma\""' "bandeja: bandera pequeña y filtro por idioma"
 get "/?r=bandeja&i=en"; ok 'tiene "Tom Smith" && ! tiene "Ana Salón Quito"' "bandeja filtrada por inglés"
 get "/?r=bandeja&i=es"; ok '! tiene "Tom Smith"' "bandeja filtrada por español"
+N0=$(traducciones)
 get "/?r=chat&c=$CT"
 ok 'tiene "id=\"idioma-cliente\">🇬🇧 Habla inglés" && tiene "id=\"idioma-sel\"" && tiene "Detectar solo"' "chat: idioma en la cabecera y selector en la ficha"
-ok 'tiene "value=\"traducir_mensaje\"" && tiene "Escribo en español, se envía en" && tiene "<option value=\"en\" selected>🇬🇧 inglés" && grep -q "name=\"traducir\" value=\"1\" id=\"traducir\" checked" "$P"' "chat: botón Traducir y casilla activada (el cliente habla otro idioma)"
-N0=$(traducciones)
-post "/?r=chat&c=$CT" --data-urlencode "accion=traducir_mensaje" --data-urlencode "mensaje_id=$MT"
-ok 'tiene "Traducción:" && tiene "\[ES\] Hello, how much is the Pro plan please?"' "traducir el mensaje del cliente"
+ok 'tiene "Escribo en español, se envía en" && tiene "<option value=\"en\" selected>🇬🇧 inglés" && grep -q "name=\"traducir\" value=\"1\" id=\"traducir\" checked" "$P"' "chat: casilla activada (el cliente habla otro idioma)"
+ok 'tiene "Traducción:" && tiene "\[ES\] Hello, how much is the Pro plan please?"' "al abrir el chat, el mensaje del cliente ya sale traducido (sin tocar Traducir)"
 ok '[ "$(traducciones)" = $((N0+1)) ] && [ "$(sqli "SELECT traduccion_idioma FROM mensajes WHERE id = $MT")" = es ]' "una llamada a la IA y la traducción queda guardada"
+get "/?r=chat&c=$CT"; ok '[ "$(traducciones)" = $((N0+1)) ]' "abrir el chat otra vez no vuelve a pagar la traducción"
+post "/?r=chat&c=$CT" --data-urlencode "accion=traducir_mensaje" --data-urlencode "mensaje_id=$MT"
+ok 'tiene "Traducción:" && tiene "\[ES\] Hello, how much is the Pro plan please?"' "tocar Traducir sigue funcionando"
 post "/?r=chat&c=$CT" --data-urlencode "accion=traducir_mensaje" --data-urlencode "mensaje_id=$MT"
 ok '[ "$(traducciones)" = $((N0+1)) ] && tiene "\[ES\] Hello"' "la segunda vez no vuelve a llamar a la IA"
 ENV0=$(grep -c "/v24.0/100/messages" "$SIM_LOG")
@@ -644,9 +646,15 @@ CH=$(sqli "SELECT id FROM contactos WHERE telefono = '50956826994'")
 MH=$(sqli "SELECT id FROM mensajes WHERE contacto_id = $CH AND direccion = 'entra' ORDER BY id LIMIT 1")
 ok '[ -n "$CH" ] && [ "$(sqli "SELECT idioma FROM contactos WHERE id = $CH")" = ht ]' "kreyòl: queda guardado que habla kreyòl"
 get "/?r=chat&c=$CH"
-ok 'tiene "🇭🇹 Habla criollo haitiano" && tiene "value=\"traducir_mensaje\"" && tiene "<option value=\"ht\" selected>🇭🇹 kreyòl"' "kreyòl: botón Traducir y se envía en kreyòl"
+ok 'tiene "🇭🇹 Habla criollo haitiano" && tiene "\[ES\] Bonjou" && tiene "<option value=\"ht\" selected>🇭🇹 kreyòl"' "kreyòl: al abrir el chat sale traducido y se envía en kreyòl"
 post "/?r=chat&c=$CH" --data-urlencode "accion=traducir_mensaje" --data-urlencode "mensaje_id=$MH"
 ok 'tiene "Traducción:" && tiene "\[ES\] Bonjou"' "kreyòl: traduce lo que escribe al español"
+# (22 dic) kreyòl abreviado de chat: se traduce solo (antes la IA se quedaba sin margen y devolvía vacío)
+MSGHT2="${MSGHT//wamid.WEBHT1/wamid.WEBHT2}"
+MSGHT2="${MSGHT2//Bonjou! Mwen wè grafik pou live espò yo (tablo mak). Mwen ta renmen plis enfòmasyon/Mw bzwen kek bgy ki donk mw wèw tap ple de bgy football}"
+webhook "$MSGHT2" > /dev/null
+get "/?r=chat&c=$CH"
+ok 'tiene "\[ES\] Mw bzwen kek bgy" && [ "$(sqli "SELECT idioma FROM contactos WHERE id = $CH")" = ht ]' "kreyòl abreviado: sale traducido solo al abrir el chat"
 post "/?r=chat&c=$CH" --data-urlencode "accion=enviar" --data-urlencode "texto=Hola, con gusto te ayudo" --data-urlencode "traducir_hay=1" --data-urlencode "traducir=1" --data-urlencode "idioma_envio=ht"
 ok 'tiene "Revisa la traducción" && tiene "Traducción al kreyòl" && tiene "\[HT\] Hola, con gusto te ayudo"' "kreyòl: contesta traducido al kreyòl"
 ok 'grep -q "criollo haitiano" "$SIM_LOG"' "kreyòl: a la IA se le pide criollo haitiano"

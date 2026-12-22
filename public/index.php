@@ -783,11 +783,15 @@ try {
         unset($_SESSION['ia_resumen'][$cid]);
         $idiomaCliente = \TuWhatsApp\IdiomaCliente::de($c);
         $idiomaPanel = \TuWhatsApp\Asistente::codigoPanel();
+        $mensajesChat = $st->fetchAll();
+        if (modulo('ia')) {   // (22 dic 2026) lo que escribe el cliente en otro idioma se ve ya traducido
+            $mensajesChat = \TuWhatsApp\Traductor::traducirSolos(db(), $linea, $cid, $mensajesChat, $idiomaCliente, $idiomaPanel);
+        }
         vista('chat', Contactos::nombre($c), [
             'idiomaCliente' => $idiomaCliente, 'idiomaPanel' => $idiomaPanel,
             'traducirOn' => (bool) ($_SESSION['traducir_chat'][$cid] ?? ($idiomaCliente !== $idiomaPanel)),
             'traduccion' => $_SESSION['traduccion'][$cid] ?? null,
-            'linea' => $linea, 'c' => $c, 'mensajes' => $mensajesChat = $st->fetchAll(), 'borrador' => $borrador,
+            'linea' => $linea, 'c' => $c, 'mensajes' => $mensajesChat, 'borrador' => $borrador,
             'transcripciones' => modulo('transcripcion') ? \TuWhatsApp\Transcripcion::deMensajes(db(), array_column($mensajesChat, 'id')) : [],
             'equipo' => array_values(array_filter(\TuWhatsApp\Empresas::usuarios(db(), (int) empresa_actual()['id']), fn ($x) => $x['activo'])),
             'respuestas' => \TuWhatsApp\Respuestas::lista(db(), $lid),

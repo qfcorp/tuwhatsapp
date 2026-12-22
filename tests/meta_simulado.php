@@ -47,6 +47,10 @@ if ($ruta === '/v1/messages' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if (str_contains($t, 'ROMPER')) {
             sale(529, ['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']]);
         }
+        if (str_contains($t, 'bgy') && (int) ($d['max_tokens'] ?? 0) < 2000) {   // (22 dic) kreyòl abreviado: con poco margen la IA real devolvía vacío
+            sale(200, ['id' => 'msg_sim', 'type' => 'message', 'role' => 'assistant', 'content' => [], 'stop_reason' => 'max_tokens',
+                       'model' => (string) ($d['model'] ?? ''), 'usage' => ['input_tokens' => 50, 'output_tokens' => (int) ($d['max_tokens'] ?? 0)]]);
+        }
         preg_match('/\(código ([a-z]{2})\)/u', $sis, $mc);
         sale(200, ['id' => 'msg_tr', 'type' => 'message', 'role' => 'assistant', 'model' => $d['model'] ?? '',
                    'content' => [['type' => 'text', 'text' => '[' . strtoupper($mc[1] ?? 'xx') . '] ' . $t]],
