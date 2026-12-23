@@ -3,7 +3,8 @@
 - [x] `src/ChatbotsExperiencias.php`: chatbot «Experiencias y 3D» (español e inglés), 12 enlaces cortos `w.php?c=` (marcas, novios, evento, fiesta, bounce, autos2, dumpst, lotes2, domos2, juegos, cromos, vitri3), lo que sabe la IA (bloque con marcas, no pisa lo demás) y `preferir()`: a quien ya vino por estos temas no le salen los precios de los programas.
 - [x] `Flujos::pasoDirecto`: campo `directo_ultimo` (ese paso solo si ningún otro coincide). `ChatbotsTukan::instalar` acepta otras definiciones. Los 30 chatbots de los programas quedan idénticos.
 - [x] Pruebas: `tests/prueba_chatbots_experiencias.php` (313, con más de 5000 mensajes de los programas que siguen llegando a donde llegaban) y el resto de `correr.sh`. Fallan igual en main: `prueba_resenas` (hora), `prueba_logica` (qpdf no instalado) y `prueba_equipo_marketing` (2, temas que faltan).
-- [ ] Instalar: `git pull`, `chgrp www-data` + `chmod g+r` a los archivos nuevos y `php deploy/chatbots_experiencias.php` (sin migraciones).
+- [x] Instalado en VPS-1 el 23 dic (PR 37).
+- [x] Las demos del bot abren en https://vitrina.tukanec.com (sin «hincha» en la dirección). Instalar: `git pull` y `php deploy/chatbots_experiencias.php`.
 - [ ] Falta: enlaces propios de lotes, contenedores, domos y juegos (hoy llevan a la portada de la Vitrina) y probar desde un celular real.
 
 ## 22 dic 2026 · Mensajes en otro idioma se traducen solos al abrir el chat (y kreyòl abreviado)

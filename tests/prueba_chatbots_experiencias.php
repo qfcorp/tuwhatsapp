@@ -69,6 +69,7 @@ foreach (Flujos::pasos($f) as $p) {
     }
 }
 ok(!preg_match('/\$\s?\d|\d\s?USD/u', Exp::conocimiento()), 'lo que sabe la IA no trae precios');
+ok(!str_contains(json_encode($def, JSON_UNESCAPED_SLASHES) . Exp::conocimiento(), 'hincha'), 'las demos van en vitrina.tukanec.com, sin «hincha»');
 
 echo "== No le quita mensajes a los programas\n";
 $n = 0;
