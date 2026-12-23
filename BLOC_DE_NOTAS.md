@@ -6,7 +6,8 @@
 - [x] Instalado en VPS-1 el 23 dic (PR 37).
 - [x] Las demos del bot abren en https://vitrina.tukanec.com (sin «hincha» en la dirección). Instalar: `git pull` y `php deploy/chatbots_experiencias.php`.
 - [x] El botón «Me interesa» de la Vitrina 3D manda lo escogido y el enlace de la demostración; el bot reconoce ese enlace (`PAGINAS`: vitrina.tukanec.com o hincha.tukanec.com/vitrina) y abre el tema. Una página que no conoce abre el menú. Si se crea otra página, agregarla ahí. Instalar: `git pull` y `php deploy/chatbots_experiencias.php`.
-- [ ] Falta: enlaces propios de lotes, contenedores, domos y juegos (hoy llevan a la portada de la Vitrina) y probar desde un celular real.
+- [x] Lotes, contenedores, domos y juegos ya mandan a su propia demostración, y fiestas y contenedores a la versión en inglés cuando el cliente escribe en inglés. Instalar: `git pull` y `php deploy/chatbots_experiencias.php`.
+- [ ] Falta: probar desde un celular real.
 
 ## 22 dic 2026 · Mensajes en otro idioma se traducen solos al abrir el chat (y kreyòl abreviado)
 - [x] Problema (dimi): «Mw bzwen kek bgy ki donk mw wèw tap ple de bgy football» no se traducía ni tocando Traducir. Causa: `Traductor::traducir` daba a la IA 200 + 1,5×letras de margen; con kreyòl abreviado el modelo se quedaba sin espacio y respondía vacío. Ahora 1500 + 3×letras (tope 4000), un reintento con 4000 si vuelve vacío, y el pedido explica el kreyòl abreviado de chat.
