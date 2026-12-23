@@ -69,7 +69,7 @@ foreach (Flujos::pasos($f) as $p) {
     }
 }
 ok(!preg_match('/\$\s?\d|\d\s?USD/u', Exp::conocimiento()), 'lo que sabe la IA no trae precios');
-ok(!str_contains(json_encode($def, JSON_UNESCAPED_SLASHES) . Exp::conocimiento(), 'hincha'), 'las demos van en vitrina.tukanec.com, sin «hincha»');
+ok(!str_contains(json_encode($def, JSON_UNESCAPED_SLASHES) . Exp::conocimiento(), 'hincha.tukanec'), 'las demos van en vitrina.tukanec.com, sin «hincha»');
 
 echo "== No le quita mensajes a los programas\n";
 $n = 0;
@@ -165,6 +165,30 @@ foreach (['inflables' => 'espacio.html?c=fiesta', 'carritos de comida' => 'carri
 }
 foreach (['inflatables' => 'food carts', 'dumpsters' => 'driveway'] as $tema => $debe) {
     ok(str_contains($llega('1786556' . sprintf('%04d', ++$i), "Hi Tukán, I come from the 3D Showroom ($tema). I like the castle.")[0] ?? '', $debe), "3D Showroom ($tema): directo y en inglés");
+}
+// (23 dic 2026) Botón «Me interesa» de la Vitrina 3D: lo escogido y el enlace de la demostración, con la dirección nueva y la de antes
+foreach ([
+    ["Hola, me interesa el Sedán Ejemplo (ejemplo). Lo armé así:\n- Pintura: Azul pacífico\n- Interior: Camel\n- Aros: Bronce", 'carro.html?c=ejemplo#pintura=azul', 'carro.html'],
+    ["Hola, me interesa el Sedán Ejemplo.", 'carro.html', 'carro.html'],
+    ["Hola, me interesa (ejemplo):\n- Castillo inflable: 4 m de ancho", 'espacio.html?c=fiesta#producto=castillo', 'espacio.html?c=fiesta'],
+    ["Hola, me interesan estos productos (ejemplo):\n- Mesa redonda con 8 sillas: 1,8 m\n- Arco de globos: 2 m", 'espacio.html?c=fiesta', 'espacio.html?c=fiesta'],
+    ["Hola, me interesa (ejemplo):\n- Sedán: 4,6 m", 'espacio.html?c=carro', 'carro.html'],
+    ["Hola, me interesa Departamento Ejemplo (82 m²). Escogí piso roble. Estoy viendo: Cocina.", 'depa.html?c=ejemplo', 'depa.html'],
+    ["Hola, me imaginé en «Montaña nevada» y me interesa.", 'selfi.html?c=viaje#lugar=nieve', 'c=viaje'],
+    ["Hola, me imaginé en «Sala» y me interesa.", 'selfi.html?c=depa', 'depa.html'],
+    ["Hola, me imaginé en «Playa» y me interesa.", 'selfi.html', 'c=viaje'],
+    ["Hola, me interesa (ejemplo):\n- Contenedor de 20 yardas: 6,7 m de largo", 'espacio.html?c=contenedores', 'contenedor en la entrada'],
+    ["Hola, me interesa (ejemplo):\n- Casa contenedor: 12 m de largo", 'espacio.html?c=domos', 'Tu domo'],
+    ["Hola, me interesa (ejemplo):\n- Torre con columpio: 4 m", 'espacio.html?c=juegos', 'juego infantil'],
+    ["Hola, me interesa el lote 14 (ejemplo): 250 m², libre.", 'lotes.html?c=ejemplo', 'lotización'],
+    ["Hola, vi la Vitrina 3D y me interesa mostrar mis productos en 3D.", '', '¿Qué te interesa?'],
+    ["Hola, me interesa mostrar mis productos en 3D.", '', '¿Qué te interesa?'],
+    ["Hola, me interesa algo nuevo.", 'otrapagina.html?c=ejemplo', '¿Qué te interesa?'],
+] as [$t, $pag, $debe]) {
+    foreach (['https://vitrina.tukanec.com/', 'https://hincha.tukanec.com/vitrina/'] as $base) {
+        $r = $llega('59398113' . sprintf('%04d', ++$i), "$t\n$base$pag");
+        ok(count($r) === 1 && str_contains($r[0], $debe), "Me interesa «{$base}{$pag}» (" . mb_substr($t, 0, 45) . ') (salió: ' . mb_substr($r[0] ?? 'nada', 0, 60) . ')');
+    }
 }
 if ($ver) {
     foreach ([['Hola Tukán 👋 Quiero información para agencias y marcas', 'Agencia Uno, lanzamiento de una bebida, Quito, 20 de febrero, 300 personas']] as $ch) {

@@ -5,6 +5,7 @@
 - [x] Pruebas: `tests/prueba_chatbots_experiencias.php` (313, con más de 5000 mensajes de los programas que siguen llegando a donde llegaban) y el resto de `correr.sh`. Fallan igual en main: `prueba_resenas` (hora), `prueba_logica` (qpdf no instalado) y `prueba_equipo_marketing` (2, temas que faltan).
 - [x] Instalado en VPS-1 el 23 dic (PR 37).
 - [x] Las demos del bot abren en https://vitrina.tukanec.com (sin «hincha» en la dirección). Instalar: `git pull` y `php deploy/chatbots_experiencias.php`.
+- [x] El botón «Me interesa» de la Vitrina 3D manda lo escogido y el enlace de la demostración; el bot reconoce ese enlace (`PAGINAS`: vitrina.tukanec.com o hincha.tukanec.com/vitrina) y abre el tema. Una página que no conoce abre el menú. Si se crea otra página, agregarla ahí. Instalar: `git pull` y `php deploy/chatbots_experiencias.php`.
 - [ ] Falta: enlaces propios de lotes, contenedores, domos y juegos (hoy llevan a la portada de la Vitrina) y probar desde un celular real.
 
 ## 22 dic 2026 · Mensajes en otro idioma se traducen solos al abrir el chat (y kreyòl abreviado)

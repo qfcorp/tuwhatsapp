@@ -56,14 +56,44 @@ final class ChatbotsExperiencias
         'p10' => 'album digital, el album digital, del album digital, album digital para colegios, album de cromos, album de cromos digital, digital sticker album, sticker album',
         'p11' => 'carros en 3d, autos en 3d, mostrar autos en 3d, auto en 3d, carro en 3d, cars in 3d, concesionario, concesionarios, concesionaria, car dealership, vitrina 3d autos, vitrina 3d carros, 3d showroom cars',
         'p12' => 'departamentos en 3d, departamento en 3d, casas en 3d, vitrina 3d departamentos, 3d showroom apartments',
-        'p13' => 'viajes en 3d, vitrina 3d viajes, 3d showroom travel',
+        'p13' => 'selfi html, viajes en 3d, vitrina 3d viajes, 3d showroom travel',
     ];
-    private const GENERAL = 'vitrina 3d, la vitrina 3d, de la vitrina 3d, 3d showroom, the 3d showroom, experiencias en el celular, realidad aumentada, augmented reality';
+    /**
+     * (23 dic 2026) Lo que queda del enlace de cada demostración, sin signos: el botón «Me interesa» de la Vitrina manda lo escogido
+     * y ese enlace («…/espacio.html?c=fiesta» = «espacio html c fiesta»). Es más largo que el nombre de un producto, así que manda.
+     */
+    private const PAGINAS = [
+        'p5' => ['espacio c' => 'fiesta fiestas inflables fiesta-en party inflatables'],
+        'p6' => ['espacio c' => 'contenedor contenedores escombros dumpster dumpsters', '' => 'contenedor contenedores dumpsters'],
+        'p7' => ['espacio c' => 'lote lotes', '' => 'lote lotes lotizacion mapa'],
+        'p8' => ['espacio c' => 'domo domos cabana cabanas', '' => 'domos cabanas'],
+        'p9' => ['espacio c' => 'juego juegos infantil infantiles juegos-infantiles playground', '' => 'juegos'],
+        'p11' => ['espacio c' => 'carro', 'selfi c' => 'carro', '' => 'carro'],
+        'p12' => ['selfi c' => 'depa', '' => 'depa'],
+        'p13' => ['selfi c' => 'viaje'],
+    ];
+    private const GENERAL = 'vitrina tukanec com, hincha tukanec com vitrina, vitrina 3d, la vitrina 3d, de la vitrina 3d, 3d showroom, the 3d showroom, experiencias en el celular, realidad aumentada, augmented reality';
     private const PRECIO = 'precio, precios, costo, costos, cuanto cuesta, cuanto vale, cuanto sale, cuanto cobran, tarifa, tarifas, price, prices, pricing, cost, how much';
 
     public static function palabras(): string
     {
-        return self::GENERAL . ', ' . implode(', ', self::TEMAS);
+        return self::GENERAL . ', ' . implode(', ', array_map(self::tema(...), array_keys(self::TEMAS)));
+    }
+
+    /** Las frases de un tema y las páginas de la Vitrina que son de ese tema. */
+    private static function tema(string $paso): string
+    {
+        $r = [];
+        foreach (self::PAGINAS[$paso] ?? [] as $donde => $nombres) {
+            foreach (explode(' ', $nombres) as $n) {
+                $n = str_replace('-', ' ', $n);
+                $r[] = $donde === '' ? "tukanec com $n html" : str_replace(' c', ' html c', $donde) . " $n";
+                if ($donde === '') {
+                    $r[] = "tukanec com vitrina $n html";
+                }
+            }
+        }
+        return implode(', ', [self::TEMAS[$paso], ...$r]);
     }
 
     /** @return array{nombre:string, palabras:string, pasos:list<array>, tr:array} con la misma forma que ChatbotsTukan::definiciones() */
@@ -127,7 +157,7 @@ final class ChatbotsExperiencias
         $en = ['p1' => ['texto' => "Hi! 👋 Thanks for writing to *Tukán*. We make phone experiences and 3D demos, with nothing to install. It is a service: we build it for you, customized with your brand.\n\nWhat are you interested in?", 'opciones' => array_column($menu, 2)]];
         foreach ($t as $id => [$etq, $es, $ing]) {
             $pasos[] = ['id' => $id, 'tipo' => 'pregunta', 'texto' => $es, 'guardar' => 'notas', 'siguiente' => 'p16', 'etiqueta' => 'experiencias, ' . $etq, 'etapa' => 'interesado',
-                        'directo' => $id === 'p15' ? self::PRECIO : (self::TEMAS[$id] ?? ''), 'directo_ultimo' => $id === 'p15'];
+                        'directo' => $id === 'p15' ? self::PRECIO : (isset(self::TEMAS[$id]) ? self::tema($id) : ''), 'directo_ultimo' => $id === 'p15'];
             $en[$id] = ['texto' => $ing];
         }
         $pasos[] = ['id' => 'p16', 'tipo' => 'persona',
