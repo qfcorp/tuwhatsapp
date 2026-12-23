@@ -265,6 +265,9 @@ final class Flujos
             $directo = implode(', ', Reglas::listaPalabras((string) ($p['directo'] ?? '')));
             if ($directo !== '') {
                 $paso['directo'] = $directo;
+                if (!empty($p['directo_ultimo'])) {
+                    $paso['directo_ultimo'] = true;
+                }
             }
             $pasos[] = $paso;
         }
@@ -452,22 +455,26 @@ final class Flujos
     /**
      * (9 dic 2026) El paso al que el mensaje lleva directo (campo «directo»: palabras separadas por comas), o null.
      * Gana la palabra más larga que aparece; empate: el primer paso de la lista. Palabras completas, sin tildes ni mayúsculas.
+     * (23 dic 2026) Un paso con «directo_ultimo» solo se usa si ningún otro coincide: «¿cuánto cuesta lo de los inflables?» va a inflables.
      */
     public static function pasoDirecto(array $pasos, string $texto, string $menos = ''): ?string
     {
         $mejor = null;
         $largo = 0;
+        $ultimo = null;
         foreach ($pasos as $p) {
             if (empty($p['directo']) || $p['id'] === $menos) {
                 continue;
             }
             $n = Reglas::palabraMasLarga($texto, Reglas::listaPalabras((string) $p['directo']));
-            if ($n > $largo) {
+            if (!empty($p['directo_ultimo'])) {
+                $ultimo ??= $n > 0 ? (string) $p['id'] : null;
+            } elseif ($n > $largo) {
                 $mejor = (string) $p['id'];
                 $largo = $n;
             }
         }
-        return $mejor;
+        return $mejor ?? $ultimo;
     }
 
     /** A dónde va después de un paso: el elegido, el siguiente de la lista, o null (fin). */
@@ -538,7 +545,8 @@ final class Flujos
             }
         }
         if ($flujo === null) {
-            $flujo = self::elegir(self::lista($db, $lid), $texto, $idioma, $primerMensaje);
+            $todos = self::lista($db, $lid);
+            $flujo = ChatbotsExperiencias::preferir($todos, $contacto, self::elegir($todos, $texto, $idioma, $primerMensaje), $texto);   // (23 dic 2026)
             if ($flujo !== null) {
                 $db->prepare('UPDATE flujos SET usos = usos + 1 WHERE id = ?')->execute([$flujo['id']]);
             }
