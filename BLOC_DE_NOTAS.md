@@ -1,3 +1,11 @@
+## 23 dic 2026 · Bot de los negocios nuevos: experiencias y 3D (agencias BTL, bodas, inflables, lotes…)
+- [x] Pedido de dimi: un bot nuevo en el WhatsApp de Tukán para quien viene de las presentaciones y demos nuevas. SIN precios en ningún texto: «cada proyecto se cotiza» y pasa a una persona. Se vende el SERVICIO, no el programa; todo personalizado; se puede unir a la app de renta del cliente; medidas cerca del 90 % (cámara del celular, luz, piso y ángulo), confirmar con cinta.
+- [x] `src/ChatbotsExperiencias.php`: chatbot «Experiencias y 3D» (español e inglés), 12 enlaces cortos `w.php?c=` (marcas, novios, evento, fiesta, bounce, autos2, dumpst, lotes2, domos2, juegos, cromos, vitri3), lo que sabe la IA (bloque con marcas, no pisa lo demás) y `preferir()`: a quien ya vino por estos temas no le salen los precios de los programas.
+- [x] `Flujos::pasoDirecto`: campo `directo_ultimo` (ese paso solo si ningún otro coincide). `ChatbotsTukan::instalar` acepta otras definiciones. Los 30 chatbots de los programas quedan idénticos.
+- [x] Pruebas: `tests/prueba_chatbots_experiencias.php` (313, con más de 5000 mensajes de los programas que siguen llegando a donde llegaban) y el resto de `correr.sh`. Fallan igual en main: `prueba_resenas` (hora), `prueba_logica` (qpdf no instalado) y `prueba_equipo_marketing` (2, temas que faltan).
+- [ ] Instalar: `git pull`, `chgrp www-data` + `chmod g+r` a los archivos nuevos y `php deploy/chatbots_experiencias.php` (sin migraciones).
+- [ ] Falta: enlaces propios de lotes, contenedores, domos y juegos (hoy llevan a la portada de la Vitrina) y probar desde un celular real.
+
 ## 22 dic 2026 · Mensajes en otro idioma se traducen solos al abrir el chat (y kreyòl abreviado)
 - [x] Problema (dimi): «Mw bzwen kek bgy ki donk mw wèw tap ple de bgy football» no se traducía ni tocando Traducir. Causa: `Traductor::traducir` daba a la IA 200 + 1,5×letras de margen; con kreyòl abreviado el modelo se quedaba sin espacio y respondía vacío. Ahora 1500 + 3×letras (tope 4000), un reintento con 4000 si vuelve vacío, y el pedido explica el kreyòl abreviado de chat.
 - [x] `Traductor::traducirSolos`: al abrir el chat (con el extra de IA) los mensajes del cliente en otro idioma de los últimos 3 días se traducen solos (máx. 3 por vez; quedan guardados, no se paga dos veces). «Traducir» sigue para los más viejos.

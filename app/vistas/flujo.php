@@ -107,6 +107,7 @@ $destinos = function (string $actual, string $sel, bool $conSiguiente = true) us
         <details class="plegable-simple"<?= !empty($p['directo']) ? ' open' : '' ?>><summary>Ir directo a este paso (opcional)</summary>
             <label>Si el mensaje ya dice alguna de estas palabras, el chatbot salta aquí sin hacer las preguntas de antes
                 <textarea name="<?= $base ?>[directo]" rows="2" maxlength="4000" placeholder="peluquería, barbería, tusalon"><?= e($p['directo'] ?? '') ?></textarea></label>
+            <?php if (!empty($p['directo_ultimo'])): ?><input type="hidden" name="<?= $base ?>[directo_ultimo]" value="1"><?php endif; ?>
             <p class="suave pequeno">Separadas por comas. Sin importar tildes ni mayúsculas. Si varias coinciden, gana la más larga.</p>
         </details>
         <details class="plegable-simple"><summary>Etiqueta y embudo (opcional)</summary>

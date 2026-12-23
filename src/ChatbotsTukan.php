@@ -201,9 +201,10 @@ final class ChatbotsTukan
 
     /**
      * Crea los chatbots en el número o, si ya existen con ese nombre, les vuelve a poner los textos de fábrica. Quedan encendidos.
+     * (23 dic 2026) $definiciones: otros chatbots con la misma forma (ChatbotsExperiencias); sin eso, los de esta clase.
      * @return array{creados:list<string>, actualizados:list<string>, pdf:int, faltan:list<string>}
      */
-    public static function instalar(PDO $db, int $lineaId): array
+    public static function instalar(PDO $db, int $lineaId, ?array $definiciones = null): array
     {
         $st = $db->prepare('SELECT empresa_id FROM lineas WHERE id = ?');
         $st->execute([$lineaId]);
@@ -212,9 +213,12 @@ final class ChatbotsTukan
             throw new RuntimeException('Ese número no existe.');
         }
         $r = ['creados' => [], 'actualizados' => [], 'pdf' => 0, 'faltan' => []];
-        $db->beginTransaction();
+        $propia = !$db->inTransaction();   // quien la llama puede traer su propia transacción
+        if ($propia) {
+            $db->beginTransaction();
+        }
         try {
-            foreach (self::definiciones() as $d) {
+            foreach ($definiciones ?? self::definiciones() as $d) {
                 $st = $db->prepare('SELECT * FROM flujos WHERE linea_id = ? AND nombre = ? ORDER BY id LIMIT 1');
                 $st->execute([$lineaId, $d['nombre']]);
                 $antes = $st->fetch() ?: null;
@@ -234,9 +238,13 @@ final class ChatbotsTukan
                     $r['creados'][] = $d['nombre'];
                 }
             }
-            $db->commit();
+            if ($propia) {
+                $db->commit();
+            }
         } catch (\Throwable $e) {
-            $db->rollBack();
+            if ($propia) {
+                $db->rollBack();
+            }
             throw $e;
         }
         return $r;
@@ -249,7 +257,7 @@ final class ChatbotsTukan
         foreach ($pasos as $p) {
             $e = ['id' => $p['id'], 'tipo' => $p['tipo'], 'texto' => $p['texto'], 'siguiente' => $p['siguiente'] ?? '',
                   'guardar' => $p['guardar'] ?? 'notas', 'etiqueta' => $p['etiqueta'] ?? '', 'etapa' => $p['etapa'] ?? '', 'archivo' => $p['archivo'] ?? null,
-                  'directo' => $p['directo'] ?? ''];   // (9 dic 2026) palabras para ir directo a este paso
+                  'directo' => $p['directo'] ?? '', 'directo_ultimo' => $p['directo_ultimo'] ?? false];   // (9 dic 2026) palabras para ir directo a este paso
             foreach ($p['opciones'] ?? [] as [$titulo, $ir]) {
                 $e['op_titulo'][] = $titulo;
                 $e['op_ir'][] = $ir;
