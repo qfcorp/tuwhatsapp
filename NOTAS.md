@@ -28,6 +28,12 @@
 - Pruebas hechas: `tests/prueba_idiomas.php` (43), `tests/prueba_idiomas_api.php` (12), recorrido de pantallas con `TUWA_IDIOMA_PRUEBA=en` (de 688 textos sin traducir quedaron 392, casi todos texto legal, marcas y datos de prueba), `tests/correr.sh` en español: todo bien salvo `prueba_eventos.php`, que ya fallaba antes de este cambio en este entorno (avisos a un receptor local).
 - Pendiente: recorrer a mano en fr/pt/it las pantallas con más texto (revisión de redacción por una persona nativa); regenerar el manual PDF (`docs/Manual_WhatsApp_Tukan.pdf`) con la captura del botón 🌐; el texto «Procesando…» sale de `tukan-ui.js` compartido y sigue en español.
 
+## 🇬🇧 Inglés completo de los módulos nuevos (24 dic 2026)
+- 482 frases nuevas en `idiomas/en.php`: achicar enlaces, reseñas de Google, contenido para redes, equipo de marketing, recarga de IA, transcripción, Dímelo por voz (panel y errores), TuFactura, traductor y avisos sueltos. fr/pt/it no se tocaron.
+- Sigue en español a propósito: textos legales, historial de pagos y operaciones del súper usuario, datos y ejemplos de los clientes, marcas y direcciones.
+- **Pendiente:** las respuestas por WhatsApp al celular del dueño (Dímelo por voz y equipo de marketing) salen en español: no pasan por el traductor y las órdenes se entienden en español («arma la semana», «lunes 10:00»).
+- Pruebas: `tests/correr.sh` en español, todo bien salvo 2 de Reseñas que ya fallaban antes («Diana (ventana abierta)…» y «Como texto»); `tests/prueba_idiomas.php` 43 bien.
+
 ## 🔑 Súper usuario entra por el login normal con su clave y código de 2 pasos del Panel Tukán (25 nov 2026, rama super-login-central)
 - Antes: el personal de Tukán solo entraba con el botón «Entrar» del Panel Tukán Central (y con `TUKAN_SOLO_CENTRAL=1` el login normal lo rechazaba).
 - Ahora: si el ingreso normal falla y el programa está conectado al Panel Tukán, `?r=login` (`public/index.php`) le pregunta al panel (`TukanCentral::verificarSuper`, POST firmado v2 tipo `super` a `/super_api.php`, Anexo C del protocolo). WhatsApp Tukán NO compara esa clave: la revisa el panel (misma clave, mismo código de 2 pasos, mismo bloqueo de 5 fallos/15 min). Si es correcto crea o reutiliza al personal de Tukán (`superUsuario`, igual que el SSO) y abre «Clientes de Tukán». Con `TUKAN_SOLO_CENTRAL=1` el personal ya no entra con la clave guardada aquí, solo con la del panel.
