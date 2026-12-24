@@ -597,7 +597,7 @@ final class TukanFactura
                . '<div class="campo"><label for="tf-iva">IVA de lo que vendo</label><select id="tf-iva" name="iva">';
             foreach ([15 => '15 %', 5 => '5 %', 0 => '0 % (no grava IVA)'] as $v => $t) echo '<option value="' . $v . '"' . ((int) $con['iva'] === $v ? ' selected' : '') . '>' . $t . '</option>';
             echo '</select></div><p class="tf-fila"><button class="boton boton-chico" type="submit">Guardar</button></p></form>'
-               . '<form method="post" action="' . $acc . '" onsubmit="return confirm(\'¿Quitar la conexión con TuFactura? Las facturas hechas siguen en TuFactura.\')">' . $csrf
+               . '<form method="post" action="' . $acc . '" onsubmit="return confirm(' . htmlspecialchars((string) json_encode(function_exists('tukan_tr') && function_exists('tukan_idioma_actual') ? tukan_tr('¿Quitar la conexión con TuFactura? Las facturas hechas siguen en TuFactura.', tukan_idioma_actual()) : '¿Quitar la conexión con TuFactura? Las facturas hechas siguen en TuFactura.', JSON_UNESCAPED_UNICODE), ENT_QUOTES) . ')">' . $csrf
                . '<input type="hidden" name="tf_accion" value="desconectar"><button class="boton boton-claro boton-chico" type="submit">Quitar la conexión</button></form>';
         }
         echo '</section>';
