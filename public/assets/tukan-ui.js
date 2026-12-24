@@ -15,7 +15,7 @@
     if (f.dataset.tkEnviado) { e.preventDefault(); return; }
     f.dataset.tkEnviado = '1';
     var b = e.submitter || f.querySelector('button[type=submit], button:not([type])');
-    if (b) { setTimeout(function () { b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.textContent = b.getAttribute('data-ocupado') || 'Procesando…'; }, 0); }
+    if (b) { setTimeout(function () { b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.textContent = b.getAttribute('data-ocupado') || (function () { var t = 'Procesando…'; if (window.TR && TR(t) !== t) return TR(t); return { en: 'Processing…', fr: 'Traitement…', pt: 'Processando…', it: 'Elaborazione…' }[(document.documentElement.lang || '').slice(0, 2)] || t; })(); }, 0); }
   }, true);
   // Si el navegador vuelve atrás con la página guardada, los botones vuelven a la normalidad
   window.addEventListener('pageshow', function (e) { if (e.persisted) document.querySelectorAll('form[data-tk-enviado]').forEach(function (f) { delete f.dataset.tkEnviado; }); });
