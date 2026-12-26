@@ -191,6 +191,11 @@ ok($r === [200, ['ok' => true, 'entregados' => 1]], 'le llega al dueño en la ap
 $enviado = (string) file_get_contents((string) getenv('FCM_LOG'));
 ok(str_contains($enviado, 'Se llenaron los 50 cupos') && str_contains($enviado, 'Concierto de prueba'), 'dice cuántos cupos y qué concierto');
 ok(Inter::aviso($db, $x = json_encode(['evento' => 'otro']), $ts, LlamadaWeb::firmar($secreto, $ts, $x))[0] === 422, 'otro aviso: no se manda');
+file_put_contents((string) getenv('FCM_LOG'), '');
+$x = json_encode(['evento' => 'aviso', 'titulo' => 'El router no responde', 'texto' => 'Desde las 20:00']);
+ok(Inter::aviso($db, $x, $ts, LlamadaWeb::firmar($secreto, $ts, $x))[0] === 200 && str_contains((string) file_get_contents((string) getenv('FCM_LOG')), 'El router no responde'), 'aviso general del portal: llega con su título');
+$x = json_encode(['evento' => 'aviso', 'texto' => 'sin título']);
+ok(Inter::aviso($db, $x, $ts, LlamadaWeb::firmar($secreto, $ts, $x))[0] === 422, 'aviso sin título: no se manda');
 
 echo $mal === 0 ? "INTERNET: TODO BIEN ($bien)\n" : "INTERNET: $mal FALLAS ($bien bien)\n";
 exit($mal === 0 ? 0 : 1);
