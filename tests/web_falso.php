@@ -20,6 +20,22 @@ switch ($ruta) {
         echo json_encode(['datos' => ['nombre' => 'Ana María', 'estado' => 'En camino', 'total' => 12.5, 'activo' => true, 'anidado' => ['x' => 1], 'lista' => [['id' => 'A1'], ['id' => 'B2']],
                                      'raro' => "linea1\nlinea2 {negocio}"], 'ok' => true], JSON_UNESCAPED_UNICODE);
         break;
+    // El portal de internet de los conciertos (repo wifi-conciertos), para tests/prueba_chatbot_internet.php
+    case '/bot/info':
+        echo json_encode(['detalle' => 'Precio por celular, IVA incluido.', 'n1' => '*Concierto de prueba*: 05/03/2027, de 18:00 a 23:00. Preventa a USD 5,00.', 'n2' => '*Segunda noche*: 06/03/2027.', 'n3' => '']);
+        break;
+    case '/bot/codigo':
+    case '/bot/devolucion':
+        if (!str_contains(strtoupper((string) (json_decode($cuerpo, true)['ultima_respuesta'] ?? '')), 'ABC234')) {
+            http_response_code(404);
+            echo '{}';
+            break;
+        }
+        echo json_encode($ruta === '/bot/codigo' ? ['estado' => 'Tu código está pagado.'] : ['resumen' => 'Código ABC234, de USD 5,00.']);
+        break;
+    case '/bot/motivo':
+        echo json_encode(['caso' => '12']);
+        break;
     case '/lento':
         sleep(6);
         echo json_encode(['datos' => ['estado' => 'tarde']]);

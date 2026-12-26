@@ -1,3 +1,12 @@
+## 26 dic 2026 · Bot de ayuda del internet de los conciertos (wifi.tukanec.com)
+- [x] Pedido de dimi: que la ayuda del portal de internet vaya a WhatsApp Tukán con un bot que responda. `src/ChatbotInternet.php`, chatbot «Internet del concierto»: precio y fecha de cada noche, dónde funciona, cómo conectarse, revisar un código, código perdido, internet lento, pedir una devolución y hablar con alguien. Sin IA.
+- [x] Arranca solo con frases de «internet» o «wifi» del concierto o estadio. No cambia los demás chatbots.
+- [x] Precio, fecha y códigos los contesta el portal (repo wifi-conciertos, `/bot/...`, con firma): aquí no hay precios escritos. Las devoluciones las decide una persona; el bot solo las anota.
+- [x] `public/aviso_internet.php`: el portal avisa que se llenaron los cupos y sale por la app Tukán Mensajes, el navegador y Telegram a los administradores.
+- [x] Pruebas: `tests/prueba_chatbot_internet.php` (110), con el portal simulado y con el portal de verdad en local.
+- [ ] Encender, con el sí de dimi: publicar antes wifi-conciertos; `git pull`; `php deploy/chatbot_internet.php instalar NUMERO /var/www/wifi-conciertos/config/.env` (queda apagado); `php deploy/chatbot_internet.php encender NUMERO`. Para apagarlo: `apagar NUMERO`.
+- [ ] Falta: probar desde un celular real.
+
 ## 23 dic 2026 · Bot de los negocios nuevos: experiencias y 3D (agencias BTL, bodas, inflables, lotes…)
 - [x] Pedido de dimi: un bot nuevo en el WhatsApp de Tukán para quien viene de las presentaciones y demos nuevas. SIN precios en ningún texto: «cada proyecto se cotiza» y pasa a una persona. Se vende el SERVICIO, no el programa; todo personalizado; se puede unir a la app de renta del cliente; medidas cerca del 90 % (cámara del celular, luz, piso y ángulo), confirmar con cinta.
 - [x] `src/ChatbotsExperiencias.php`: chatbot «Experiencias y 3D» (español e inglés), 12 enlaces cortos `w.php?c=` (marcas, novios, evento, fiesta, bounce, autos2, dumpst, lotes2, domos2, juegos, cromos, vitri3), lo que sabe la IA (bloque con marcas, no pisa lo demás) y `preferir()`: a quien ya vino por estos temas no le salen los precios de los programas.
