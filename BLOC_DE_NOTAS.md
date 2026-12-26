@@ -4,7 +4,8 @@
 - [x] Precio, fecha y códigos los contesta el portal (repo wifi-conciertos, `/bot/...`, con firma): aquí no hay precios escritos. Las devoluciones las decide una persona; el bot solo las anota.
 - [x] `public/aviso_internet.php`: el portal avisa que se llenaron los cupos y sale por la app Tukán Mensajes, el navegador y Telegram a los administradores.
 - [x] Pruebas: `tests/prueba_chatbot_internet.php` (110), con el portal simulado y con el portal de verdad en local.
-- [ ] Encender, con el sí de dimi: publicar antes wifi-conciertos; `git pull`; `php deploy/chatbot_internet.php instalar NUMERO /var/www/wifi-conciertos/config/.env` (queda apagado); `php deploy/chatbot_internet.php encender NUMERO`. Para apagarlo: `apagar NUMERO`.
+- [x] Encendido en el número de Tukán el 26 dic, con el sí de dimi. Apagar: `php deploy/chatbot_internet.php apagar 6`. Volver a encender: `encender 6`.
+- [x] `ChatbotInternet::aviso` acepta también avisos con título y texto propios (router del estadio que no responde). Instalar: `git pull`.
 - [ ] Falta: probar desde un celular real.
 
 ## 23 dic 2026 · Bot de los negocios nuevos: experiencias y 3D (agencias BTL, bodas, inflables, lotes…)

@@ -119,7 +119,8 @@ final class ChatbotInternet
     }
 
     /**
-     * Aviso del portal: se llenaron los cupos de la preventa. Va a los administradores de la cuenta por la app Tukán Mensajes, el
+     * Avisos del portal: se llenaron los cupos de la preventa («cupos_llenos»), u otro con su título y texto («aviso», por ejemplo que
+     * el router del estadio no responde). Va a los administradores de la cuenta por la app Tukán Mensajes, el
      * navegador y Telegram (gratis, no es un WhatsApp).
      * @return array{0:int, 1:array} [código HTTP, respuesta]
      */
@@ -131,7 +132,15 @@ final class ChatbotInternet
             return [401, ['ok' => false]];
         }
         $d = json_decode($cuerpo, true);
-        if (!is_array($d) || ($d['evento'] ?? '') !== 'cupos_llenos' || !is_int($d['cupos'] ?? null)) {
+        $limpio = fn (string $k): string => PasosAvanzados::limpioValor(is_string($d[$k] ?? null) ? $d[$k] : '');
+        $evento = is_array($d) ? ($d['evento'] ?? '') : '';
+        if ($evento === 'cupos_llenos' && is_int($d['cupos'] ?? null)) {
+            [$titulo, $texto] = ['Se llenaron los ' . $d['cupos'] . ' cupos de la preventa', $limpio('concierto') . '. Decide si abres más cupos para el día del concierto.'];
+            [$icono, $tag] = ['🎟️', (string) (int) ($d['id'] ?? 0)];
+        } elseif ($evento === 'aviso' && $limpio('titulo') !== '') {
+            [$titulo, $texto] = [$limpio('titulo'), $limpio('texto')];
+            [$icono, $tag] = ['📡', 'aviso-' . crc32($titulo)];
+        } else {
             return [422, ['ok' => false]];
         }
         $st = $db->prepare("SELECT u.id, l.empresa_id FROM lineas l JOIN usuarios u ON u.empresa_id = l.empresa_id AND u.activo AND u.rol = 'admin' WHERE l.id = ?");
@@ -140,10 +149,8 @@ final class ChatbotInternet
         if (!$admins) {
             return [503, ['ok' => false, 'entregados' => 0]];
         }
-        $titulo = 'Se llenaron los ' . $d['cupos'] . ' cupos de la preventa';
-        $texto = PasosAvanzados::limpioValor(is_string($d['concierto'] ?? null) ? $d['concierto'] : '') . '. Decide si abres más cupos para el día del concierto.';
-        $n = Push::enviar($db, array_map('intval', array_column($admins, 'id')), ['titulo' => $titulo, 'texto' => $texto, 'url' => '/?r=bandeja', 'tag' => 'tuwa-internet-' . (int) ($d['id'] ?? 0)]);
-        $n += Telegram::avisarAdmins($db, (int) $admins[0]['empresa_id'], "🎟️ $titulo\n$texto", '/?r=bandeja', 'Abrir WhatsApp Tukán');
+        $n = Push::enviar($db, array_map('intval', array_column($admins, 'id')), ['titulo' => $titulo, 'texto' => $texto, 'url' => '/?r=bandeja', 'tag' => "tuwa-internet-$tag"]);
+        $n += Telegram::avisarAdmins($db, (int) $admins[0]['empresa_id'], "$icono $titulo\n$texto", '/?r=bandeja', 'Abrir WhatsApp Tukán');
         return [$n > 0 ? 200 : 503, ['ok' => $n > 0, 'entregados' => $n]];
     }
 }
